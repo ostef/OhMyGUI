@@ -29,7 +29,7 @@ TextEffects :: enum_flags u8 {
  * @see NodeStateFlags
  */
 NodeState :: enum u8 {
-    Disabled; ///> Unused for now. Block interactions.
+    Disabled; ///> Block interactions.
     Active;   ///> Dependent on the interaction type and what the user does with it but usually means a node is selected.
     Hot;      ///> Currently being interacted with (e.g. pressed an holding a button).
     Focused;  ///> Hovered by the mouse and capturing the mouse focus. @see NodeFlags.Focusable
