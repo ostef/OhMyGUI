@@ -1,5 +1,7 @@
 g_disabled: bool;
 
+g_toggle_value: bool;
+
 ButtonsGallery :: (parent: *OMG.Node) {
     buttons := OMG.GetNode(parent);
     OMG.SetSize(buttons, OMG.SizeFill(), OMG.SizeFit());
@@ -10,6 +12,8 @@ ButtonsGallery :: (parent: *OMG.Node) {
     OMG.Button(buttons, "Accent Button", style=OMG.GetStyle("button_accent", OMG.ButtonStyle));
     OMG.Button(buttons, "Positive Button", style=OMG.GetStyle("button_positive", OMG.ButtonStyle));
     OMG.Button(buttons, "Negative Button", style=OMG.GetStyle("button_negative", OMG.ButtonStyle));
+
+    OMG.Toggle(parent, "Toggle Me!", *g_toggle_value);
 }
 
 g_sliders_data_type: enum {
@@ -48,7 +52,7 @@ g_roboto_extended_font: *OMG.Font;
 g_text_font: *OMG.Font;
 g_text_size := 14.0;
 g_text_effects: OMG.TextEffects;
-g_text_flags: OMG.NodeTextFlags;
+g_text_flags := OMG.NodeTextFlags.WrapText | .JustifyText;
 g_text_language: enum {
     English;
     French;
@@ -358,6 +362,10 @@ WidgetsGallerySubwindow :: (window: *OMG.Window) {
             if new {
                 OMG.MenuItem(new, "Document");
                 OMG.MenuItem(new, "Folder");
+            }
+
+            if OMG.MenuItem(file, "Toggle Me!", selected=g_toggle_value) {
+                g_toggle_value = !g_toggle_value;
             }
 
             OMG.MenuItem(file, "Open");

@@ -218,6 +218,32 @@ Toggle :: (parent: *Node, text: string, value: *bool, style: *ButtonStyle = null
 }
 
 /**
+ * @brief Toggle widget with icon and text.
+ */
+Toggle :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, value: *bool, style: *ButtonStyle = null, location := #caller_location) -> clicked: bool, *Node {
+    EnsureStyle(*style, "toggle");
+
+    clicked, node := Toggle(parent, SizeFit(), SizeFit(), value, style, location);
+
+    icon_node := GetNode(node, "icon");
+    SetSize(icon_node, SizePx(icon_size), SizePx(icon_size));
+
+    if icon {
+        SetImage(icon_node, icon);
+        SetBackgroundColor(icon_node, 0xffffffff);
+    }
+
+    text_node := GetNode(node, "text");
+    SetText(text_node, text);
+
+    state := GetState(node);
+
+    Apply(text_node, style.states[state].text);
+
+    return clicked, node;
+}
+
+/**
  * @brief Style for nodes that use the DrawCheckmark drawing function.
  *
  * @see DrawCheckmark
