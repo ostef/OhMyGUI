@@ -1352,7 +1352,7 @@ DrawWrappedText :: (
         return;
     }
 
-    prev_texture := SetTexture(draw_list, font.texture, has_white_px=true);
+    SetTexture(draw_list, font.texture, has_white_px=true);
 
     sdf_range := font.sdf_range * size;
 
@@ -1373,8 +1373,6 @@ DrawWrappedText :: (
 
         DrawSDFGlyph(draw_list, bounds, color, color, color, color, it.uv_rect, sdf_range, blur_amount);
     }
-
-    SetTexture(draw_list, prev_texture);
 
     if effects {
         ResetPen(*iter);
