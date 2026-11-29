@@ -19,8 +19,6 @@ GridViewData :: struct {
  * Items are added with GridViewNextItem. When the number of items is known, rows that are far from the
  * visible area are replaced by spacers and GridViewNextItem returns null for their items, which keeps large grids cheap.
  *
- * @param item_count Number of items that will be added, or -1 if unknown (all items are declared).
- *
  * @see GridViewNextItem
  */
 GridView :: (parent: *Node, item_size: Vec2f, item_count := -1, style: *GridViewStyle = null, location := #caller_location) -> *Node {

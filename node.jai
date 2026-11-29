@@ -13,6 +13,11 @@ NodeFlags :: enum_flags u32 {
     NoPaddedClip; ///> Don't pad the clip box.
 }
 
+NodeTextFlags :: enum_flags u32 {
+    WrapText :: NodeFlags.WrapText;       ///> Wrap the text when it goes outside the node width.
+    JustifyText :: NodeFlags.JustifyText; ///> When wrapping text, stretch the spaces between words so that wrapped lines span the full node width.
+}
+
 TextEffects :: enum_flags u8 {
     Underline;
     Strikethrough;

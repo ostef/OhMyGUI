@@ -59,12 +59,19 @@ Image :: (parent: *Node, image: TextureHandle, width: u32, height: u32, uv_bound
 /**
  * @brief Text widget with string formatting.
  */
-Text :: (parent: *Node, fmt_str: string, args: ..Any, style: *TextStyle = null, location := #caller_location) -> *Node {
+Text :: (parent: *Node, fmt_str: string, args: ..Any, flags: NodeTextFlags = 0, style: *TextStyle = null, location := #caller_location) -> *Node {
     EnsureStyle(*style, "text");
 
     node := GetNode(parent, location);
     SetText(node, tprint(fmt_str, ..args));
-    SetSize(node, SizeFit(), SizeFit()); // Fit text
+
+    node.flags |= xx flags;
+    if flags & .WrapText {
+        SetWidth(node, SizeFill());
+    } else {
+        SetWidth(node, SizeFit());
+    }
+    SetHeight(node, SizeFit());
 
     Apply(node, style);
 

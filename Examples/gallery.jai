@@ -44,16 +44,11 @@ g_slider_u16: SliderValues(u16);
 g_slider_u32: SliderValues(u32);
 g_slider_u64: SliderValues(u64);
 
-TextFlags :: enum_flags u32 {
-    WrapText :: OMG.NodeFlags.WrapText;
-    JustifyText :: OMG.NodeFlags.JustifyText;
-}
-
 g_roboto_extended_font: *OMG.Font;
 g_text_font: *OMG.Font;
 g_text_size := 14.0;
 g_text_effects: OMG.TextEffects;
-g_text_flags: TextFlags;
+g_text_flags: OMG.NodeTextFlags;
 g_text_language: enum {
     English;
     French;
@@ -88,7 +83,15 @@ Pangrams :: string.[
 
 Lorem_Ipsum :: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.";
 
+Lorem_Ipsum1 :: "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur? Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur?";
+
+Lorem_Ipsum2 :: "At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident, similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et dolorum fuga. Et harum quidem rerum facilis est et expedita distinctio. Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est, omnis dolor repellendus. Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae. Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores alias consequatur aut perferendis doloribus asperiores repellat.";
+
+Lorem_Ipsum3 :: "Proin sagittis quis risus et venenatis. Nulla blandit nulla ac pretium dignissim. Integer viverra ligula in augue maximus malesuada. Cras non elit sed lacus pulvinar imperdiet vitae quis ipsum. Maecenas bibendum vel lectus sit amet auctor. Pellentesque lobortis fringilla pulvinar. Maecenas vel sapien ac eros tempor fermentum. Suspendisse maximus risus sed magna ullamcorper, vitae convallis eros iaculis. Nullam placerat sapien eu lorem rhoncus, a elementum ligula ultricies. Aliquam fringilla metus justo, et commodo felis condimentum vitae. Sed maximus pretium sollicitudin. Praesent a odio eget ex pulvinar euismod. Nunc gravida lectus vitae porta varius. Cras gravida libero vitae dolor malesuada convallis. Etiam eget iaculis tortor. Donec tristique ligula ac maximus congue. ";
+
 g_text_input_flags: OMG.TextInputFlags;
+
+g_grid_num_items := 10;
 
 SlidersGallery :: (parent: *OMG.Node, values: *SliderValues) {
     SlidersGallery(parent, *values.value, *values.min, *values.max, *values.step);
@@ -283,7 +286,58 @@ WidgetsGallery :: (parent: *OMG.Node) {
     trees := OMG.CollapsingHeader(scroll_view, "Trees");
     tables := OMG.CollapsingHeader(scroll_view, "Tables");
     grids := OMG.CollapsingHeader(scroll_view, "Grids");
+    if grids {
+        grid := OMG.GridView(grids, .{70, 90}, g_grid_num_items + 1);
+        for i: 0..g_grid_num_items - 1 {
+            cell := OMG.GridViewNextItem(grid);
+            if !cell {
+                continue;
+            }
+
+            OMG.SetPadding(cell, 2, 2);
+
+            node := OMG.GetNode(cell);
+            OMG.SetSize(node, OMG.SizeFill(), OMG.SizeFill());
+            OMG.SetCornerRadius(node, 4);
+            OMG.SetBackgroundColor(node, OMG.SetAlpha(0xffffffff, 0.3));
+            OMG.SetChildAlign(node, 0.5, 0.5);
+
+            OMG.Text(node, "Item %", i);
+        }
+
+        cell := OMG.GridViewNextItem(grid);
+        if cell {
+            OMG.SetPadding(cell, 2, 2);
+
+            add_item, add_item_btn := OMG.Button(cell, OMG.SizeFill(), OMG.SizeFill());
+            OMG.Text(add_item_btn, "+");
+
+            if add_item {
+                g_grid_num_items += 1;
+            }
+        }
+    }
+
     tabs := OMG.CollapsingHeader(scroll_view, "Tabs");
+    if tabs {
+        tab_bar := OMG.TabBar(tabs, "tabs_gallery");
+
+        if OMG.Tab(tab_bar, "One", "one") {
+            OMG.Text(tabs, Lorem_Ipsum, flags=.WrapText | .JustifyText);
+        }
+
+        if OMG.Tab(tab_bar, "Two", "two") {
+            OMG.Text(tabs, Lorem_Ipsum1, flags=.WrapText | .JustifyText);
+        }
+
+        if OMG.Tab(tab_bar, "Three", "three") {
+            OMG.Text(tabs, Lorem_Ipsum2, flags=.WrapText | .JustifyText);
+        }
+
+        if OMG.Tab(tab_bar, "Four", "four") {
+            OMG.Text(tabs, Lorem_Ipsum3, flags=.WrapText | .JustifyText);
+        }
+    }
 
     color := OMG.CollapsingHeader(scroll_view, "Color");
     if color {
