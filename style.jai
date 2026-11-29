@@ -1191,6 +1191,8 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
 
         for * tree_item.states {
             it.background.child_gap = .{8,0};
+
+            it.text.font = GetDefaultFontMedium();
         }
 
         indent = 0;
