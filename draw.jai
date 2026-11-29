@@ -333,6 +333,10 @@ SetTexture :: (draw_list: *DrawList, texture: DrawCall.Texture) -> previous: Dra
     return previous;
 }
 
+GetNumSegmentsForCircle :: inline (radius: float, circle_ratio: float) -> int {
+    return xx max(radius * context.omg.global_polygon_resolution * 4 * circle_ratio, 4 * circle_ratio * 3, 3);
+}
+
 DrawRect :: inline (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -456,12 +460,6 @@ DrawRect :: (
             return 0;
         }
 
-        num_segments: int = xx max(
-            (left_radius * 0.25 + blur_size) * context.omg.global_polygon_resolution,
-            (right_radius * 0.25 + blur_size) * context.omg.global_polygon_resolution,
-            3
-        );
-
         left_dominant := left_radius > right_radius;
         start_angle: float = ---;
         dominant_angle_sign: float = ---;
@@ -482,6 +480,8 @@ DrawRect :: (
             dominant_center = right;
             non_dominant_center = left;
         }
+
+        num_segments := GetNumSegmentsForCircle(dominant_radius + blur_size, 0.25);
 
         for i: 0..num_segments {
             #if #exists(context._Tracy) {
@@ -878,7 +878,7 @@ DrawRectOutline :: (
         center := position - .{sign(diagonal.x) * outer_radius, sign(diagonal.y) * outer_radius};
         inner_radius := outer_radius - thickness;
 
-        num_segments: u32 = xx max((outer_radius + outer_blur) * 0.25 * context.omg.global_polygon_resolution, 3);
+        num_segments: u32 = xx GetNumSegmentsForCircle(outer_radius + outer_blur, 0.25);
         num_inner_segments: u32 = xx ifx inner_radius > 0 then num_segments else 0;
         num_inner_blur_segments: u32 = xx ifx thickness + inner_blur < outer_radius then num_segments else 0;
 
@@ -2371,7 +2371,7 @@ PathPushArc :: (points: *[..]PathPoint, center: Vec2f, radius: float, start_angl
 
     if num_segments == 0 {
         num_quadrants := angle / (PI * 0.5);
-        num_segments = xx max(radius * num_quadrants * 0.25 * context.omg.global_polygon_resolution, num_quadrants * 4, 2);
+        num_segments = xx GetNumSegmentsForCircle(radius, num_quadrants * 0.25);
     }
 
     connected := angle == PI * 2;
