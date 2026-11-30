@@ -294,7 +294,7 @@ GetSubwindowDockNode :: (subwindow_id: ID) -> content: *Node, dock_node: *DockNo
 
 DockSpaceStyle :: struct {
     tab_bar: BoxStyle;
-    tab: ButtonStyle;
+    tab: TabStyle;
 
     resize_handle: StateStyle(BoxStyle);
     resize_handle_size := 5.0;

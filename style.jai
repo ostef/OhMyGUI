@@ -512,7 +512,7 @@ DefaultTheme :: struct {
     tree_node: TreeNodeStyle;
     collapsing_header: TreeNodeStyle;
     tab_bar: BoxStyle;
-    tab: ButtonStyle;
+    tab: TabStyle;
     dock_space: DockSpaceStyle;
     scroll_view: ScrollViewStyle;
     debug_view: DebugViewStyle;
@@ -1211,9 +1211,12 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
     {
         using theme.tab;
 
-        theme.tab = theme.button_accent;
+        button = theme.button_accent;
+        close_button = theme.button_small;
+        close_button_size = 20.0;
 
-        for * states {
+        for * button.states {
+            it.background.padding = .{10,6,6,6};
             it.background.corner_radiuses = rounding_factor * Vec4f.{6,6,0,0};
         }
     }

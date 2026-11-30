@@ -38,8 +38,8 @@ TabBarData :: struct {
  *
  * @see Tab
  */
-TabBar :: inline (parent: *Node, str_id: string, style: *BoxStyle = null) -> *Node {
-    return TabBar(parent, GetID(str_id), style);
+TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *BoxStyle = null) -> *Node {
+    return TabBar(parent, GetID(str_id), size, style);
 }
 
 /**
@@ -47,8 +47,8 @@ TabBar :: inline (parent: *Node, str_id: string, style: *BoxStyle = null) -> *No
  *
  * @see Tab
  */
-TabBar :: inline (parent: *Node, style: *BoxStyle = null, location := #caller_location) -> *Node {
-    return TabBar(parent, GetID(location), style);
+TabBar :: inline (parent: *Node, size := 0.0, style: *BoxStyle = null, location := #caller_location) -> *Node {
+    return TabBar(parent, GetID(location), size, style);
 }
 
 /**
@@ -56,12 +56,17 @@ TabBar :: inline (parent: *Node, style: *BoxStyle = null, location := #caller_lo
  *
  * @see Tab
  */
-TabBar :: (parent: *Node, local_id: ID, style: *BoxStyle = null) -> *Node {
+TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *BoxStyle = null) -> *Node {
     EnsureStyle(*style, "tab_bar");
+
+    if size <= 0 {
+        text := GetStyle("text", TextStyle);
+        size = text.text_size / 14.0 * 40.0;
+    }
 
     node := GetNode(parent, local_id);
     {
-        SetSize(node, SizeFill(), SizeFit());
+        SetSize(node, SizeFill(), SizePx(size));
         node.flags |= .SortChildren;
 
         data := GetTabBarData(node.id);
@@ -74,17 +79,28 @@ TabBar :: (parent: *Node, local_id: ID, style: *BoxStyle = null) -> *Node {
     return node;
 }
 
+TabStyle :: struct {
+    button: ButtonStyle;
+    close_button: ButtonStyle;
+    close_button_size: float;
+}
+
 /**
  * @brief Tab widget
  *
  * @see TabBar
  */
-Tab :: (parent: *Node, label: string, str_id: string, style: *ButtonStyle = null) -> bool, *Node {
+Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, style: *TabStyle = null) -> bool, *Node {
     EnsureStyle(*style, "tab");
+
+    if opened && !opened.* {
+        return false, null;
+    }
 
     node, is_new := GetNode(parent, str_id);
     {
         SetSize(node, SizeFit(), SizeFit());
+        SetChildAlign(node, 0.5, 0.5);
 
         // z_index must be even to leave room when we move tabs
         node.z_index *= 2;
@@ -142,8 +158,16 @@ Tab :: (parent: *Node, label: string, str_id: string, style: *ButtonStyle = null
 
         state := GetState(node);
 
-        Apply(node, style.states[state].background);
-        Text(node, "%", label, style=*style.states[state].text);
+        Apply(node, style.button.states[state].background);
+        Text(node, "%", label, style=*style.button.states[state].text);
+
+        if opened && CloseButton(node, style.close_button_size, style=*style.close_button) {
+            opened.* = false;
+
+            if data.next_active_tab == node.id {
+                data.next_active_tab = 0;
+            }
+        }
 
         return active, node;
     }

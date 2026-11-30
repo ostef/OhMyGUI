@@ -97,6 +97,11 @@ g_text_input_flags: OMG.TextInputFlags;
 
 g_grid_num_items := 10;
 
+g_tab1_opened := true;
+g_tab2_opened := true;
+g_tab3_opened := true;
+g_tab4_opened := true;
+
 SlidersGallery :: (parent: *OMG.Node, values: *SliderValues) {
     SlidersGallery(parent, *values.value, *values.min, *values.max, *values.step);
 }
@@ -324,21 +329,28 @@ WidgetsGallery :: (parent: *OMG.Node) {
 
     tabs := OMG.CollapsingHeader(scroll_view, "Tabs");
     if tabs {
+        if OMG.Button(tabs, "Open All Tabs") {
+            g_tab1_opened = true;
+            g_tab2_opened = true;
+            g_tab3_opened = true;
+            g_tab4_opened = true;
+        }
+
         tab_bar := OMG.TabBar(tabs, "tabs_gallery");
 
-        if OMG.Tab(tab_bar, "One", "one") {
+        if OMG.Tab(tab_bar, "One", "one", *g_tab1_opened) {
             OMG.Text(tabs, Lorem_Ipsum, flags=.WrapText | .JustifyText);
         }
 
-        if OMG.Tab(tab_bar, "Two", "two") {
+        if OMG.Tab(tab_bar, "Two", "two", *g_tab2_opened) {
             OMG.Text(tabs, Lorem_Ipsum1, flags=.WrapText | .JustifyText);
         }
 
-        if OMG.Tab(tab_bar, "Three", "three") {
+        if OMG.Tab(tab_bar, "Three", "three", *g_tab3_opened) {
             OMG.Text(tabs, Lorem_Ipsum2, flags=.WrapText | .JustifyText);
         }
 
-        if OMG.Tab(tab_bar, "Four", "four") {
+        if OMG.Tab(tab_bar, "Four", "four", *g_tab4_opened) {
             OMG.Text(tabs, Lorem_Ipsum3, flags=.WrapText | .JustifyText);
         }
     }
