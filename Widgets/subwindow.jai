@@ -492,7 +492,12 @@ Subwindow :: (
             return null, null;
         }
 
-        tab_active, tab := Tab(tab_bar, title, tprint("tab.%", str_id));
+        tab_opened := true;
+        tab_active, tab := Tab(tab_bar, title, tprint("tab.%", str_id), ifx opened then *tab_opened);
+
+        if opened && !tab_opened {
+            data.wants_close = true;
+        }
 
         if tab && IsCapturingMouse(tab) {
             start := context.omg.mouse_captured_at;
