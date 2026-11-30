@@ -231,7 +231,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
 
         OMG.Spacing(text, 10);
 
-        text_node := OMG.Text(text, "%", Pangrams[g_text_language]);
+        _, _, text_node := OMG.ClickableText(text, "%", Pangrams[g_text_language]);
         OMG.SetSize(text_node, OMG.SizeFill(), OMG.SizeFit());
 
         text_node.text_size = g_text_size;
