@@ -12,26 +12,35 @@ SubwindowData :: struct {
 
 GlobalSubwindowsData :: struct {
     entries: [..]SubwindowData;
+    subwindow_spawn_position_cursors: HT.Table(*Window, Vec2f);
 
     Destroy :: (node: *Node, data: *void) {
         using _ := cast(*GlobalSubwindowsData, data);
         array_reset(*entries);
+        HT.table_reset(*subwindow_spawn_position_cursors);
     }
 }
 
-GetSubwindowData :: (id: ID) -> *SubwindowData, is_new: bool {
-    storage, new := AddGlobalUserData(GlobalSubwindowsData);
+GetGlobalSubwindowsData :: () -> *GlobalSubwindowsData {
+    global, new := AddGlobalUserData(GlobalSubwindowsData);
     if new {
-        storage.entries.allocator = context.omg.general_purpose_allocator;
+        global.entries.allocator = context.omg.general_purpose_allocator;
+        global.subwindow_spawn_position_cursors.allocator = context.omg.general_purpose_allocator;
     }
 
-    for * storage.entries {
+    return global;
+}
+
+GetSubwindowData :: (id: ID) -> *SubwindowData, is_new: bool {
+    global := GetGlobalSubwindowsData();
+
+    for * global.entries {
         if it.id == id {
             return it, false;
         }
     }
 
-    result := array_add(*storage.entries);
+    result := array_add(*global.entries);
     result.id = id;
 
     return result, true;
@@ -302,7 +311,6 @@ Subwindow :: (
     title: string,
     str_id: string,
     opened: *bool = null,
-    initial_position: Vec2f = .{50, 50},
     initial_size: Vec2f = .{300,300},
     min_size: Vec2f = .{32,32},
     flags: SubwindowFlags = 0,
@@ -379,7 +387,20 @@ Subwindow :: (
 
             if !data || is_new_data || data.was_docked {
                 SetSize(subwindow, SizePx(initial_size.x), SizePx(initial_size.y));
-                subwindow.offset = initial_position;
+
+                global := GetGlobalSubwindowsData();
+                cursor := HT.find_or_add(*global.subwindow_spawn_position_cursors, window);
+                cursor.* += .{50, 50};
+
+                window_w, window_h := PlatformGetWindowSize(window.platform_handle);
+                if cursor.x + initial_size.x > xx window_w {
+                    cursor.x = 50;
+                    cursor.y = 50;
+                } else if cursor.y + initial_size.y > xx window_h {
+                    cursor.y = 50;
+                }
+
+                subwindow.offset = cursor;
             } else {
                 SetSize(subwindow, SizePx(data.size.x), SizePx(data.size.y));
                 subwindow.offset = data.position;
