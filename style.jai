@@ -1218,7 +1218,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
         close_button_size = 20.0;
 
         for * button.states {
-            it.background.padding = .{10,6,6,6};
+            it.background.padding = .{8,6,8,6};
             it.background.corner_radiuses = rounding_factor * Vec4f.{6,6,0,0};
         }
     }

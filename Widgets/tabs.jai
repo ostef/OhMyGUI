@@ -105,7 +105,7 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
 
     node, is_new := GetNode(parent, str_id);
     {
-        SetSize(node, SizeFit(), SizeFit());
+        SetSize(node, SizeFit(), SizeFill());
         SetChildAlign(node, 0.5, 0.5);
 
         if is_new {
