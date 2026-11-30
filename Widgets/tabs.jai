@@ -102,12 +102,12 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
         SetSize(node, SizeFit(), SizeFit());
         SetChildAlign(node, 0.5, 0.5);
 
+        if is_new {
+            node.z_index = parent.num_children;
+        }
+
         // z_index must be even to leave room when we move tabs
         node.z_index *= 2;
-
-        if is_new {
-            BringForward(node);
-        }
 
         data := GetTabBarData(parent.id);
         assert(data != null);
@@ -131,18 +131,17 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
             mouse := GetMousePosition(node.window);
             prev := node.tree_last_frame.prev_sibling;
 
-            // Move the tab left only if the mouse enters where the rect would be,
-            // otherwise it can cause the tab to move left then right then left...
-            // each frame
+            // Move the tab left only if the mouse enters where the rect would be, otherwise
+            // it can cause the tab to move left then right then left... each frame
             if prev {
                 prev_limit := prev.rect.x + node.size.x;
                 if mouse.x < prev_limit {
-                    node.z_index -= 3;
+                    node.z_index -= 3; // Decrease by 3 so our index is one below the tab on the left
                 }
             }
 
             if mouse.x > node.rect.z {
-                node.z_index += 3;
+                node.z_index += 3; // Increase by 3 so our index is one above the tab on the right
             }
         }
 
