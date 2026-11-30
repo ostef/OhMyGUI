@@ -51,7 +51,6 @@ DrawList :: struct {
     vertices: [..]Vertex;
     indices: [..]u32;        ///> List of indices into the vertices array. Must form triangles.
     path: [..]PathPoint;     ///> Local PathPoint array provided for convenience and performance, recycled for each drawing.
-    anti_alias_margin := 1.0; ///> Margin used for anti-aliasing. Drawings are anti-aliased with additional polygons at the edges of shapes.
 }
 
 InitDrawList :: (draw_list: *DrawList) {
@@ -407,7 +406,7 @@ DrawRect :: (
         return;
     }
 
-    blur_size = max(blur_size, draw_list.anti_alias_margin, 0.0);
+    blur_size = max(blur_size, context.omg.anti_alias_margin, 0.0);
 
     half_size := (bounds.zw - bounds.xy) * 0.5;
     max_radius := min(half_size.x, half_size.y);
@@ -824,7 +823,7 @@ DrawRectOutline :: (
         return;
     }
 
-    aa := draw_list.anti_alias_margin;
+    aa := context.omg.anti_alias_margin;
 
     outer_blur := ifx blur_sides & .Exterior then max(blur_size, aa) else aa;
     inner_blur := ifx blur_sides & .Interior then max(blur_size, aa) else aa;
@@ -1596,7 +1595,7 @@ DrawPolygonLine :: (
         return;
     }
 
-    aa := draw_list.anti_alias_margin;
+    aa := context.omg.anti_alias_margin;
 
     thickness = max(thickness, 1);
     blur_size = max(blur_size, 0);
@@ -1907,7 +1906,7 @@ DrawConvexPolygon :: (
     first_inner := GetCurrentIndex(draw_list);
     first_outer := first_inner + 1;
 
-    blur_size = max(blur_size, draw_list.anti_alias_margin, 0.0);
+    blur_size = max(blur_size, context.omg.anti_alias_margin, 0.0);
 
     num_indices := cast(u32, (points.count - 2) * 3);
     if blur_size > 0 {

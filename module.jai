@@ -53,6 +53,7 @@ Context :: struct {
     disabled_stack: [..]bool;
 
     global_polygon_resolution := 1.0; ///> Global polygon resolution multiplier.
+    anti_alias_margin := 1.0;         ///> Margin used for anti-aliasing. Drawings are anti-aliased with additional polygons at the edges of shapes.
 
     mouse_hovered_nodes: [..]*Node; ///> All the nodes under the mouse in the current frame.
     mouse_hovered_node: *Node; ///> Node directly under the mouse in the current frame.
