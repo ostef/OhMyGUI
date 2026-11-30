@@ -17,6 +17,7 @@ OMG_GL :: #import "OhMyGUI/GL";
 }
 
 #load "gallery.jai";
+#load "draw.jai";
 #load "node_editor.jai";
 
 g_quit := false;
@@ -29,11 +30,6 @@ g_delta_time: float;
 g_gpu_time: float;
 g_user_time: float;
 g_slow_down: bool;
-
-g_rect_corner_radiuses: OMG.Vec4f;
-g_rect_blur := 0.0;
-g_rect_blur_sides := OMG.LineSides.All;
-g_rect_thickness := 10.0;
 
 g_current_timestamp_query: int;
 g_timestamp_queries: [2][2]GLuint;
@@ -155,44 +151,7 @@ main :: () {
         // EditorFrame();
 
         WidgetsGallerySubwindow(OMG.GetWindow(g_window));
-
-        rect_test := OMG.Subwindow(window, "Rect Test", "rect_test");
-        if rect_test {
-            OMG.SetLayout(rect_test, .TopToBottom);
-
-            top_left := OMG.LabelAndContent(rect_test, "Top-left");
-            OMG.FloatInput(top_left, *g_rect_corner_radiuses.x, 0, 1000, 1);
-
-            top_right := OMG.LabelAndContent(rect_test, "Top-right");
-            OMG.FloatInput(top_right, *g_rect_corner_radiuses.y, 0, 1000, 1);
-
-            bottom_left := OMG.LabelAndContent(rect_test, "Bottom-left");
-            OMG.FloatInput(bottom_left, *g_rect_corner_radiuses.z, 0, 1000, 1);
-
-            bottom_right := OMG.LabelAndContent(rect_test, "Bottom-right");
-            OMG.FloatInput(bottom_right, *g_rect_corner_radiuses.w, 0, 1000, 1);
-
-            thickness := OMG.LabelAndContent(rect_test, "Thickness");
-            OMG.FloatInput(thickness, *g_rect_thickness, 0, 1000, 1);
-
-            blur_sides := OMG.LabelAndContent(rect_test, "Blur Sides");
-            OMG.EnumCombo(blur_sides, *g_rect_blur_sides);
-
-            blur := OMG.LabelAndContent(rect_test, "Blur");
-            OMG.FloatInput(blur, *g_rect_blur, 0, 1000, 1);
-
-            rect := OMG.GetNode(rect_test);
-            OMG.SetSize(rect, OMG.SizeFill(), OMG.SizeFill());
-            OMG.SetDraw(rect, (draw_list: *OMG.DrawList, node: *OMG.Node) -> bool {
-                if OMG.IsClipped(draw_list, node.rect) {
-                    return false;
-                }
-
-                OMG.DrawRectOutline(draw_list, node.rect, 0xffffffff, g_rect_thickness, g_rect_corner_radiuses, blur_size=g_rect_blur, blur_sides=g_rect_blur_sides);
-
-                return true;
-            });
-        }
+        DrawingExamplesSubwindow(OMG.GetWindow(g_window));
 
         if g_node_graph_window {
             ShowNodeGraphWindow(OMG.GetWindow(g_node_graph_window));
