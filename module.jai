@@ -58,8 +58,8 @@ Context :: struct {
     mouse_hovered_nodes: [..]*Node; ///> All the nodes under the mouse in the current frame.
     mouse_hovered_node: *Node; ///> Node directly under the mouse in the current frame.
     mouse_hover_time: float;
-    mouse_focus_time: float;
     mouse_focused_node: *Node;
+    mouse_focus_time: float;
     mouse_capturing_node: *Node;
     mouse_captured_this_frame: bool;
     mouse_captured_at: Vec2f = .{FLOAT32_NAN, FLOAT32_NAN};

@@ -310,9 +310,31 @@ MouseHitsNode :: (node: *Node) -> bool {
     return node.hit_test(node, mouse);
 }
 
-// IsHovered :: (node: *Node) -> bool {
-//     return context.omg.mouse_hovered_node == node;
-// }
+/**
+ * @brief Is the node the first focusable node directly under the mouse?
+ *
+ * Is the node the first focusable node directly under the mouse? Different from
+ * mouse_focused_node, because when capturing the mouse a node might also set the
+ * mouse focus. It's different from mouse_hovered_node because this take into account
+ * non focusable nodes. Use this function when you want a 'is hovered' for interactions.
+ */
+IsTopmostHoveredFocusable :: (node: *Node) -> bool {
+    if !(node.flags & .Focusable) {
+        return false;
+    }
+
+    for < context.omg.mouse_hovered_nodes {
+        if it.flags & .Focusable {
+            return it == node;
+        }
+    }
+
+    return false;
+}
+
+IsHovered :: (node: *Node) -> bool {
+    return context.omg.mouse_hovered_node == node;
+}
 
 /**
  * @brief Check if a Node is a descendant of another.
