@@ -511,7 +511,7 @@ DefaultTheme :: struct {
     progress_bar: ProgressBarStyle;
     tree_node: TreeNodeStyle;
     collapsing_header: TreeNodeStyle;
-    tab_bar: BoxStyle;
+    tab_bar: TabBarStyle;
     tab: TabStyle;
     dock_space: DockSpaceStyle;
     scroll_view: ScrollViewStyle;
@@ -1202,9 +1202,11 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
     {
         using theme.tab_bar;
 
-        child_gap = .{2,0};
-        padding = .{6,6,6,0};
-        SetColors(*background_colors, base_background_color);
+        background.child_gap = .{2,0};
+        background.padding = .{6,6,6,0};
+        SetColors(*background.background_colors, base_background_color);
+
+        child_align = .{0,1};
     }
     SetStyle(theme, "tab_bar", theme.tab_bar);
 

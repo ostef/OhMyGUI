@@ -33,12 +33,23 @@ TabBarData :: struct {
     next_active_tab: ID;
 }
 
+TabBarStyle :: struct {
+    background: BoxStyle;
+    child_align: Vec2f;
+}
+
+TabStyle :: struct {
+    button: ButtonStyle;
+    close_button: ButtonStyle;
+    close_button_size: float;
+}
+
 /**
  * @brief Tab bar widget
  *
  * @see Tab
  */
-TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *BoxStyle = null) -> *Node {
+TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *TabBarStyle = null) -> *Node {
     return TabBar(parent, GetID(str_id), size, style);
 }
 
@@ -47,7 +58,7 @@ TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *BoxStyle =
  *
  * @see Tab
  */
-TabBar :: inline (parent: *Node, size := 0.0, style: *BoxStyle = null, location := #caller_location) -> *Node {
+TabBar :: inline (parent: *Node, size := 0.0, style: *TabBarStyle = null, location := #caller_location) -> *Node {
     return TabBar(parent, GetID(location), size, style);
 }
 
@@ -56,7 +67,7 @@ TabBar :: inline (parent: *Node, size := 0.0, style: *BoxStyle = null, location 
  *
  * @see Tab
  */
-TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *BoxStyle = null) -> *Node {
+TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *TabBarStyle = null) -> *Node {
     EnsureStyle(*style, "tab_bar");
 
     if size <= 0 {
@@ -67,22 +78,17 @@ TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *BoxStyle = null) ->
     node := GetNode(parent, local_id);
     {
         SetSize(node, SizeFill(), SizePx(size));
+        SetChildAlign(node, style.child_align);
         node.flags |= .SortChildren;
 
         data := GetTabBarData(node.id);
         data.active_tab = data.next_active_tab;
         data.next_active_tab = 0;
 
-        Apply(node, style);
+        Apply(node, style.background);
     }
 
     return node;
-}
-
-TabStyle :: struct {
-    button: ButtonStyle;
-    close_button: ButtonStyle;
-    close_button_size: float;
 }
 
 /**
