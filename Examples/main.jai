@@ -150,8 +150,11 @@ main :: () {
 
         // EditorFrame();
 
-        WidgetsGallerySubwindow(OMG.GetWindow(g_window));
-        DrawingExamplesSubwindow(OMG.GetWindow(g_window));
+        root := OMG.GetNode(window);
+        OMG.DockSpace(root, "dock_space");
+
+        WidgetsGallerySubwindow(window);
+        DrawingExamplesSubwindow(window);
 
         if g_node_graph_window {
             ShowNodeGraphWindow(OMG.GetWindow(g_node_graph_window));
