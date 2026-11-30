@@ -648,7 +648,7 @@ NewFrame :: (delta_time: float) {
     FindMouseFocus :: (node: *Node) {
         omg := context.omg;
 
-        if node.parent && IsHovered(node) {
+        if node.parent && MouseHitsNode(node) {
             array_add(*omg.mouse_hovered_nodes, node);
             omg.mouse_hovered_node = node;
 

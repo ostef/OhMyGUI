@@ -95,8 +95,8 @@ ButtonBehavior :: (node: *Node) -> ButtonResult {
     result: ButtonResult;
     if node.state_flags & .Hot {
         result.down = true;
-        result.pressed = IsHovered(node) && IsMouseButtonPressed(.Left);
-        result.released = IsHovered(node) && IsMouseButtonReleased(.Left);
+        result.pressed = MouseHitsNode(node) && IsMouseButtonPressed(.Left);
+        result.released = MouseHitsNode(node) && IsMouseButtonReleased(.Left);
     }
 
     return result;

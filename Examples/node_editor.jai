@@ -421,7 +421,7 @@ NodeGraphPort :: (parent: *OMG.Node, port: *GraphNodePort) -> *OMG.Node {
         }
     }
 
-    if OMG.IsHovered(container) && dragging_port && CanPortsConnect(port, dragging_port) {
+    if OMG.MouseHitsNode(container) && dragging_port && CanPortsConnect(port, dragging_port) {
         focused = true;
 
         if OMG.IsMouseButtonReleased(.Left) {

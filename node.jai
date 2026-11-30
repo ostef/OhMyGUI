@@ -296,8 +296,7 @@ DefaultHitTest :: (node: *Node, point: Vec2f) -> bool {
     return IsInsideRect(point, node.clipped_rect);
 }
 
-// @Todo @Fix: this function ignores overlapping nodes
-IsHovered :: (node: *Node) -> bool {
+MouseHitsNode :: (node: *Node) -> bool {
     if !node.hit_test {
         return false;
     }
@@ -310,6 +309,10 @@ IsHovered :: (node: *Node) -> bool {
 
     return node.hit_test(node, mouse);
 }
+
+// IsHovered :: (node: *Node) -> bool {
+//     return context.omg.mouse_hovered_node == node;
+// }
 
 /**
  * @brief Check if a Node is a descendant of another.

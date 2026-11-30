@@ -46,7 +46,7 @@ ButtonBehavior :: (node: *Node, mouse_button := MouseButton.Left) -> ButtonResul
         node.state_flags |= .Hot;
 
         if !(node.state_flags & .Disabled) {
-            is_hovered := IsHovered(node);
+            is_hovered := MouseHitsNode(node);
             result.pressed = is_hovered && IsMouseButtonPressed(mouse_button);
             result.double_clicked = is_hovered && IsMouseButtonDoubleClicked(mouse_button);
             result.released = is_hovered && IsMouseButtonReleased(mouse_button);

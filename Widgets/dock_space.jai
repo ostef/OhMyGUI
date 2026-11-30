@@ -494,26 +494,26 @@ DockSpace :: (parent: *Node, id: ID, dock_node: *DockNode, style: *DockSpaceStyl
 GetHoveredDockSpaceAndSplit :: () -> *DockNode, is_hovering_split: bool, DockNodeSplit {
     FindHoveredDockSpaceAndSplit :: (dock_node: *DockNode, mouse_position: Vec2f) -> *DockNode, bool, DockNodeSplit {
         if dock_node.split_dir == .None {
-            if IsHovered(dock_node.split_hints.left) {
+            if MouseHitsNode(dock_node.split_hints.left) {
                 return dock_node, true, .Left;
             }
-            if IsHovered(dock_node.split_hints.right) {
+            if MouseHitsNode(dock_node.split_hints.right) {
                 return dock_node, true, .Right;
             }
-            if IsHovered(dock_node.split_hints.top) {
+            if MouseHitsNode(dock_node.split_hints.top) {
                 return dock_node, true, .Top;
             }
-            if IsHovered(dock_node.split_hints.bottom) {
+            if MouseHitsNode(dock_node.split_hints.bottom) {
                 return dock_node, true, .Bottom;
             }
-            if IsHovered(dock_node.split_hints.center) {
+            if MouseHitsNode(dock_node.split_hints.center) {
                 return dock_node, true, .None;
             }
-            if dock_node.tab_bar && IsHovered(dock_node.tab_bar) {
+            if dock_node.tab_bar && MouseHitsNode(dock_node.tab_bar) {
                 return dock_node, true, .None;
             }
 
-            if IsHovered(dock_node.node) {
+            if MouseHitsNode(dock_node.node) {
                 return dock_node, false, .None;
             }
         } else {
