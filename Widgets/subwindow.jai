@@ -375,7 +375,7 @@ Subwindow :: (
         defer data.was_undocked_using_mouse = false;
 
         if is_new {
-            BringForward(subwindow);
+            subwindow.z_index = subwindow.parent.num_children;
 
             if !data || is_new_data || data.was_docked {
                 SetSize(subwindow, SizePx(initial_size.x), SizePx(initial_size.y));
