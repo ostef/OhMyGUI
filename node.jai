@@ -293,7 +293,51 @@ PrevFrameChildren :: (node: *Node, body: Code, flags: For_Flags) #expand {
 }
 
 DefaultHitTest :: (node: *Node, point: Vec2f) -> bool {
-    return IsInsideRect(point, node.clipped_rect);
+    if !IsInsideRect(point, node.clipped_rect) {
+        return false;
+    }
+
+    // @Todo: cache the text layout results
+    if node.flags & .TextNode {
+        if !node.font || node.text_size == 0 {
+            return false;
+        }
+
+        iter: TextGlyphIterator;
+        iter.font = node.font;
+        iter.font_size = node.text_size;
+        iter.text = node.text;
+        iter.bounds = node.size;
+        iter.justify = node.flags & .JustifyText != 0;
+
+        if node.flags & .WrapText {
+            for :WordWrappedLines iter {
+                line_bounds := Vec4f.{
+                    xy=node.rect.xy + it.line_pen_start - Vec2f.{0,iter.font.ascent * iter.font_size},
+                    zw=node.rect.xy + it.line_pen_end   + Vec2f.{0,iter.font.descent * iter.font_size},
+                };
+
+                if IsInsideRect(point, line_bounds) {
+                    return true;
+                }
+            }
+        } else {
+            for :Lines iter {
+                line_bounds := Vec4f.{
+                    xy=node.rect.xy + it.line_pen_start - Vec2f.{0,iter.font.ascent * iter.font_size},
+                    zw=node.rect.xy + it.line_pen_end   + Vec2f.{0,iter.font.descent * iter.font_size},
+                };
+
+                if IsInsideRect(point, line_bounds) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    return true;
 }
 
 MouseHitsNode :: (node: *Node) -> bool {

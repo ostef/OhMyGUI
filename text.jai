@@ -422,6 +422,9 @@ Newline :: (iter: *TextGlyphIterator) {
     iter.computed_size.y = max(iter.computed_size.y, iter.pen.y + iter.font.descent * iter.font_size);
 }
 
+/**
+ * @brief Iterate over text glyphs.
+ */
 for_expansion :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
     `it: *Glyph;
 
@@ -529,7 +532,9 @@ ComputeJustifiedLineSpacing :: (iter: *TextGlyphIterator, text: string) -> extra
     return 0, 0;
 } @Profile
 
-// for_expansion
+/**
+ * @brief Iterate over word wrapped text glyphs.
+ */
 WordWrap :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
     if !iter.font {
         return;
@@ -603,6 +608,53 @@ WordWrap :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
     iter.computed_size.y = max(iter.computed_size.y, iter.pen.y + iter.font.descent * iter.font_size);
 }
 
+/**
+ * @brief Iterate over text lines.
+ */
+Lines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
+    `it: struct {
+        line_pen_start: Vec2f;
+        line_pen_end: Vec2f;
+    };
+    `it_index := 0;
+
+    prev_include_newlines := iter.include_newlines;
+    defer iter.include_newlines = prev_include_newlines;
+
+    iter.include_newlines = true;
+
+    // @Todo @Hack
+    if iter.pen == .{} {
+        iter.pen.y = iter.font.ascent * iter.font_size;
+    }
+
+    it.line_pen_start = iter.pen;
+    it.line_pen_end = iter.pen;
+
+    prev_pen := iter.pen;
+    for glyph, glyph_index: iter {
+        if it.line_pen_end != iter.pen && iter.pen.x == 0 {
+            #insert body;
+
+            it.line_pen_start = iter.pen;
+        }
+
+        it.line_pen_end = iter.pen;
+        prev_pen = iter.pen;
+    }
+
+    if it.line_pen_end != iter.pen && iter.pen.x == 0 {
+        #insert body;
+    } else if it.line_pen_start != it.line_pen_end {
+        it.line_pen_end = iter.pen;
+
+        #insert body;
+    }
+}
+
+/**
+ * @brief Iterate over text word wrapped lines.
+ */
 WordWrappedLines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
     `it: struct {
         line_pen_start: Vec2f;
