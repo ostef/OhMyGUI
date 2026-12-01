@@ -33,11 +33,6 @@ TabBarData :: struct {
     next_active_tab: ID;
 }
 
-TabBarStyle :: struct {
-    background: BoxStyle;
-    child_align: Vec2f;
-}
-
 TabStyle :: struct {
     button: ButtonStyle;
     close_button: ButtonStyle;
@@ -49,7 +44,7 @@ TabStyle :: struct {
  *
  * @see Tab
  */
-TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *TabBarStyle = null) -> *Node {
+TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *BoxStyle = null) -> *Node {
     return TabBar(parent, GetID(str_id), size, style);
 }
 
@@ -58,7 +53,7 @@ TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *TabBarStyl
  *
  * @see Tab
  */
-TabBar :: inline (parent: *Node, size := 0.0, style: *TabBarStyle = null, location := #caller_location) -> *Node {
+TabBar :: inline (parent: *Node, size := 0.0, style: *BoxStyle = null, location := #caller_location) -> *Node {
     return TabBar(parent, GetID(location), size, style);
 }
 
@@ -67,7 +62,7 @@ TabBar :: inline (parent: *Node, size := 0.0, style: *TabBarStyle = null, locati
  *
  * @see Tab
  */
-TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *TabBarStyle = null) -> *Node {
+TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *BoxStyle = null) -> *Node {
     EnsureStyle(*style, "tab_bar");
 
     if size <= 0 {
@@ -78,14 +73,13 @@ TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *TabBarStyle = null)
     node := GetNode(parent, local_id);
     {
         SetSize(node, SizeFill(), SizePx(size));
-        SetChildAlign(node, style.child_align);
         node.flags |= .SortChildren;
 
         data := GetTabBarData(node.id);
         data.active_tab = data.next_active_tab;
         data.next_active_tab = 0;
 
-        Apply(node, style.background);
+        Apply(node, style);
     }
 
     return node;
@@ -134,20 +128,23 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
 
         // Move tab
         if down {
-            mouse := GetMousePosition(node.window);
-            prev := node.tree_last_frame.prev_sibling;
+            delta := GetMousePosition().x - context.omg.mouse_captured_at.x;
+            if abs(delta) > 6 {
+                mouse := GetMousePosition(node.window);
+                prev := node.tree_last_frame.prev_sibling;
 
-            // Move the tab left only if the mouse enters where the rect would be, otherwise
-            // it can cause the tab to move left then right then left... each frame
-            if prev {
-                prev_limit := prev.rect.x + node.size.x;
-                if mouse.x < prev_limit {
-                    node.z_index -= 3; // Decrease by 3 so our index is one below the tab on the left
+                // Move the tab left only if the mouse enters where the rect would be, otherwise
+                // it can cause the tab to move left then right then left... each frame
+                if prev {
+                    prev_limit := prev.rect.x + node.size.x;
+                    if mouse.x < prev_limit {
+                        node.z_index -= 3; // Decrease by 3 so our index is one below the tab on the left
+                    }
                 }
-            }
 
-            if mouse.x > node.rect.z {
-                node.z_index += 3; // Increase by 3 so our index is one above the tab on the right
+                if mouse.x > node.rect.z {
+                    node.z_index += 3; // Increase by 3 so our index is one above the tab on the right
+                }
             }
         }
 
