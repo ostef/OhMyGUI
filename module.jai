@@ -3,6 +3,7 @@
 #import "Bucket_Array";
 HT :: #import "Hash_Table";
 using,only(.["for_expansion"]) HT;
+#import "Pool";
 #import "String";
 
 #load "math.jai";
@@ -34,17 +35,22 @@ Context :: struct {
     default_draw_node: type_of(Node.draw) = DrawNodeDefault; ///> Global default Node draw function.
 
     general_purpose_allocator: Allocator; ///> Allocator used for non temporary things. Initialized to the context's allocator.
+    node_text_pool: Pool;                 ///> Pool used to allocate text for Nodes. Reset in NewFrame after mouse hit tests has been performed.
+    node_text_allocator: Allocator;       ///> Allocator used to allocate text for Nodes.
 
     mouse_wheel_multiplier := 10.0; ///> Multiplier value for the mouse wheel.
 
     input: InputContext;
     cursor_this_frame: PlatformCursorHandle;
 
-    windows: *Window; ///> Linked list of windows.
+    windows: *Window;        ///> Linked list of windows.
     hovered_window: *Window; ///> Window under the mouse in the current frame.
+
     fonts: *Font;     ///> Linked list of loaded fonts.
+
     node_pool: Bucket_Array(Node, 300);
     nodes_by_id: HT.Table(ID, *Node);
+
     user_data: *NodeUserData; ///> Global attached user data list.
 
     theme: *Theme; ///> Active theme.
@@ -542,6 +548,8 @@ Init :: (platform_funcs: PlatformFunctions, renderer_funcs: RendererFunctions) {
     context.omg.node_pool.allocator = context.allocator;
     context.omg.platform_funcs = platform_funcs;
     context.omg.renderer_funcs = renderer_funcs;
+    set_allocators(*context.omg.node_text_pool, context.allocator);
+    context.omg.node_text_allocator = .{pool_allocator_proc, *context.omg.node_text_pool};
 
     InitInput(*context.omg.input);
 
@@ -598,6 +606,8 @@ Terminate :: () {
 
     DestroyInput(*context.omg.input);
     DestroySystemCursors();
+
+    release(*context.omg.node_text_pool);
 
     HT.table_reset(*context.omg.nodes_by_id);
     bucket_array_reset(*context.omg.node_pool);
@@ -698,11 +708,6 @@ NewFrame :: (delta_time: float) {
     omg.mouse_focused_node = null;
     omg.scroll_focused_node = null;
 
-    for * omg.node_pool {
-        it.state_flags = (it.state_flags & .CurrentFrame) << (Num_Node_States - 1);
-        it.interacting_mouse_buttons = (it.interacting_mouse_buttons & .CurrentFrame) << 3;
-    }
-
     for :Windows omg {
         it.hovered_area = .None;
 
@@ -717,6 +722,15 @@ NewFrame :: (delta_time: float) {
         if it.popup_root_node {
             FindMouseFocus(it.popup_root_node);
         }
+    }
+
+    // Reset the text pool after performing mouse hit test, because the hit test reads the text
+    reset(*omg.node_text_pool);
+
+    for * omg.node_pool {
+        it.text = ""; // Text pool has been reset so this points to invalid memory. Clear it.
+        it.state_flags = (it.state_flags & .CurrentFrame) << (Num_Node_States - 1);
+        it.interacting_mouse_buttons = (it.interacting_mouse_buttons & .CurrentFrame) << 3;
     }
 
     if omg.mouse_hovered_node && prev_mouse_hovered_node == omg.mouse_hovered_node {

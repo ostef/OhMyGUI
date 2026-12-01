@@ -194,7 +194,7 @@ Node :: struct {
      */
     using properties: struct {
         font: *Font;
-        text: string;
+        text: string;     ///> Text used for drawing, layout and hit test. Owned by `Context.node_text_pool`.
         text_size: float;
 
         flags: NodeFlags;
@@ -1012,13 +1012,13 @@ SetLayout :: inline (node: *Node, mode: LayoutMode) {
 
 SetText :: inline (node: *Node, text: string) {
     node.flags |= .TextNode;
-    node.text = text;
+    node.text = copy_string(text ,, context.omg.node_text_allocator);
 }
 
 SetText :: inline (node: *Node, font: *Font, size: float, text: string) {
     node.flags |= .TextNode;
     node.font = font;
-    node.text = text;
+    node.text = copy_string(text ,, context.omg.node_text_allocator);
     node.text_size = size;
 }
 
