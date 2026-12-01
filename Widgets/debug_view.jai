@@ -81,7 +81,7 @@ DebugViewNodeTree :: (data: *DebugViewData, parent: *Node) {
         PushID(GetID(it));
         defer PopID();
 
-        window_tree := TreeNode(parent, PlatformGetWindowTitle(it.platform_handle ,, temp));
+        window_tree := TreeNode(parent, GetWindowTitle(it));
         if !window_tree {
             continue;
         }

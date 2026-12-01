@@ -241,18 +241,22 @@ g_system_cursors: [SystemCursor.Count]PlatformCursorHandle;
 Eyedropper_Contents :: #run EmbedFileContents("eyedropper-cursor.png");
 
 InitSystemCursors :: () {
-    g_system_cursors[SystemCursor.Arrow] = PlatformCreateSystemCursor(.Arrow);
-    g_system_cursors[SystemCursor.IBeam] = PlatformCreateSystemCursor(.IBeam);
-    g_system_cursors[SystemCursor.Busy] = PlatformCreateSystemCursor(.Busy);
-    g_system_cursors[SystemCursor.Crosshair] = PlatformCreateSystemCursor(.Crosshair);
-    g_system_cursors[SystemCursor.ArrowBusy] = PlatformCreateSystemCursor(.ArrowBusy);
-    g_system_cursors[SystemCursor.ResizeNWSE] = PlatformCreateSystemCursor(.ResizeNWSE);
-    g_system_cursors[SystemCursor.ResizeNESW] = PlatformCreateSystemCursor(.ResizeNESW);
-    g_system_cursors[SystemCursor.ResizeHorizontal] = PlatformCreateSystemCursor(.ResizeHorizontal);
-    g_system_cursors[SystemCursor.ResizeVertical] = PlatformCreateSystemCursor(.ResizeVertical);
-    g_system_cursors[SystemCursor.ResizeAll] = PlatformCreateSystemCursor(.ResizeAll);
-    g_system_cursors[SystemCursor.Forbidden] = PlatformCreateSystemCursor(.Forbidden);
-    g_system_cursors[SystemCursor.Hand] = PlatformCreateSystemCursor(.Hand);
+    if context.omg.platform_funcs.CreateSystemCursor {
+        CreateSystemCursor := context.omg.platform_funcs.CreateSystemCursor;
+
+        g_system_cursors[SystemCursor.Arrow] = CreateSystemCursor(.Arrow);
+        g_system_cursors[SystemCursor.IBeam] = CreateSystemCursor(.IBeam);
+        g_system_cursors[SystemCursor.Busy] = CreateSystemCursor(.Busy);
+        g_system_cursors[SystemCursor.Crosshair] = CreateSystemCursor(.Crosshair);
+        g_system_cursors[SystemCursor.ArrowBusy] = CreateSystemCursor(.ArrowBusy);
+        g_system_cursors[SystemCursor.ResizeNWSE] = CreateSystemCursor(.ResizeNWSE);
+        g_system_cursors[SystemCursor.ResizeNESW] = CreateSystemCursor(.ResizeNESW);
+        g_system_cursors[SystemCursor.ResizeHorizontal] = CreateSystemCursor(.ResizeHorizontal);
+        g_system_cursors[SystemCursor.ResizeVertical] = CreateSystemCursor(.ResizeVertical);
+        g_system_cursors[SystemCursor.ResizeAll] = CreateSystemCursor(.ResizeAll);
+        g_system_cursors[SystemCursor.Forbidden] = CreateSystemCursor(.Forbidden);
+        g_system_cursors[SystemCursor.Hand] = CreateSystemCursor(.Hand);
+    }
 
     g_system_cursors[SystemCursor.EyeDropper] = CreateCursorFromFileContents(Eyedropper_Contents, 0, 1);
 
@@ -261,7 +265,7 @@ InitSystemCursors :: () {
 
 DestroySystemCursors :: () {
     for * g_system_cursors {
-        PlatformDestroyCursor(it.*);
+        DestroyCursor(it.*);
         it.* = null;
     }
 }
@@ -289,6 +293,10 @@ HasCursorControl :: (node: *Node) -> bool {
  * @param hot_y_01 Y offset of the cursor tip between 0 and 1.
  */
 CreateCursorFromFileContents :: (contents: string, hot_x_01: float, hot_y_01: float) -> PlatformCursorHandle {
+    if !context.omg.platform_funcs.CreateRGBA8Cursor {
+        return null;
+    }
+
     #import "stb_image";
 
     w, h: s32;
@@ -301,7 +309,7 @@ CreateCursorFromFileContents :: (contents: string, hot_x_01: float, hot_y_01: fl
 
     defer stbi_image_free(data);
 
-    return PlatformCreateRGBA8Cursor(data, xx w, xx h, hot_x_01, hot_y_01);
+    return context.omg.platform_funcs.CreateRGBA8Cursor(data, xx w, xx h, hot_x_01, hot_y_01);
 }
 
 /**
@@ -309,6 +317,10 @@ CreateCursorFromFileContents :: (contents: string, hot_x_01: float, hot_y_01: fl
  * @param hot_y_01 Y offset of the cursor tip between 0 and 1.
  */
 CreateCursorFromFile :: (filename: string, hot_x_01: float, hot_y_01: float) -> PlatformCursorHandle {
+    if !context.omg.platform_funcs.CreateRGBA8Cursor {
+        return null;
+    }
+
     #import "stb_image";
 
     w, h: s32;
@@ -321,7 +333,13 @@ CreateCursorFromFile :: (filename: string, hot_x_01: float, hot_y_01: float) -> 
 
     defer stbi_image_free(data);
 
-    return PlatformCreateRGBA8Cursor(data, xx w, xx h, hot_x_01, hot_y_01);
+    return context.omg.platform_funcs.CreateRGBA8Cursor(data, xx w, xx h, hot_x_01, hot_y_01);
+}
+
+DestroyCursor :: inline (cursor: PlatformCursorHandle) {
+    if context.omg.platform_funcs.DestroyCursor {
+        context.omg.platform_funcs.DestroyCursor(cursor);
+    }
 }
 
 AnimFunc :: enum u8 {

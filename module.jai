@@ -46,7 +46,7 @@ Context :: struct {
     windows: *Window;        ///> Linked list of windows.
     hovered_window: *Window; ///> Window under the mouse in the current frame.
 
-    fonts: *Font;     ///> Linked list of loaded fonts.
+    fonts: *Font; ///> Linked list of loaded fonts.
 
     node_pool: Bucket_Array(Node, 300);
     nodes_by_id: HT.Table(ID, *Node);
@@ -83,146 +83,44 @@ PlatformWindowFlags :: enum_flags {
     HasMouseFocus;
     Minimized;
     Maximized;
+    Resizable;
 }
 
+/**
+ * @brief Hooks for platform layer implementation.
+ */
 PlatformFunctions :: struct {
-    DestroyWindowData: (window: *Window);
-    GetWindowTitle: (handle: PlatformWindowHandle) -> string;
-    SetWindowTitle: (handle: PlatformWindowHandle, title: string);
-    GetWindowPosition: (handle: PlatformWindowHandle) -> int, int;
-    SetWindowPosition: (handle: PlatformWindowHandle, x: int, y: int);
-    GetWindowSize: (handle: PlatformWindowHandle) -> int, int;
-    SetWindowSize: (handle: PlatformWindowHandle, width: int, height: int);
-    GetWindowFlags: (handle: PlatformWindowHandle) -> PlatformWindowFlags;
+    InitWindow: (window: *Window);
+    UninitWindow: (window: *Window);
+    EnableCustomWindowDecorations: (window: *Window) -> bool;
+    DisableCustomWindowDecorations: (window: *Window);
+    GetWindowTitle: (window: *Window) -> string;
+    SetWindowTitle: (window: *Window, title: string);
+    GetWindowPosition: (window: *Window) -> int, int;
+    SetWindowPosition: (window: *Window, x: int, y: int);
+    GetWindowSize: (window: *Window) -> int, int;
+    SetWindowSize: (window: *Window, width: int, height: int);
+    GetWindowFlags: (window: *Window) -> PlatformWindowFlags;
     GetMousePosition: () -> int, int;
     CaptureMouse: (capture: bool);
-    SetCursor: (handle: PlatformCursorHandle);
+    SetCursor: (window: PlatformCursorHandle);
     CreateRGBA8Cursor: (pixels: *void, width: u32, height: u32, hot_x_01: float, hot_y_01: float) -> PlatformCursorHandle;
     CreateSystemCursor: (system_cursor: SystemCursor) -> PlatformCursorHandle;
     DestroyCursor: (cursor: PlatformCursorHandle);
     GetClipboardText: () -> string;
     SetClipboardText: (text: string);
     HasClipboardText: () -> bool;
-    EnableCustomWindowDecorations: (window: *Window) -> bool;
-    DisableCustomWindowDecorations: (window: *Window);
 }
 
-PlatformDestroyWindowData :: inline (window: *Window) {
-    if context.omg.platform_funcs.DestroyWindowData {
-        context.omg.platform_funcs.DestroyWindowData(window);
-    }
-}
-
-PlatformGetWindowTitle :: inline (handle: PlatformWindowHandle) -> string {
-    if context.omg.platform_funcs.GetWindowTitle {
-        return context.omg.platform_funcs.GetWindowTitle(handle);
-    }
-    return "";
-}
-
-PlatformSetWindowTitle :: inline (handle: PlatformWindowHandle, title: string) {
-    if context.omg.platform_funcs.SetWindowTitle {
-        context.omg.platform_funcs.SetWindowTitle(handle, title);
-    }
-}
-
-PlatformGetWindowPosition :: inline (handle: PlatformWindowHandle) -> int, int {
-    if context.omg.platform_funcs.GetWindowPosition {
-        x, y := context.omg.platform_funcs.GetWindowPosition(handle);
-        return x, y;
-    }
-
-    return 0, 0;
-}
-
-PlatformSetWindowPosition :: inline (handle: PlatformWindowHandle, x: int, y: int) {
-    if context.omg.platform_funcs.SetWindowPosition {
-        context.omg.platform_funcs.SetWindowPosition(handle, x, y);
-    }
-}
-
-PlatformGetWindowSize :: inline (handle: PlatformWindowHandle) -> int, int {
-    if context.omg.platform_funcs.GetWindowSize {
-        w, h := context.omg.platform_funcs.GetWindowSize(handle);
-        return w, h;
-    }
-
-    return 0, 0;
-}
-
-PlatformSetWindowSize :: inline (handle: PlatformWindowHandle, width: int, height: int) {
-    if context.omg.platform_funcs.SetWindowSize {
-        context.omg.platform_funcs.SetWindowSize(handle, width, height);
-    }
-}
-
-PlatformGetWindowFlags :: inline (handle: PlatformWindowHandle) -> PlatformWindowFlags {
-    if context.omg.platform_funcs.GetWindowFlags {
-        return context.omg.platform_funcs.GetWindowFlags(handle);
-    }
-
-    return 0;
-}
-
-PlatformGetMousePosition :: inline () -> int, int {
-    if context.omg.platform_funcs.GetMousePosition {
-        x, y := context.omg.platform_funcs.GetMousePosition();
-        return x, y;
-    }
-
-    return 0, 0;
-}
-
-PlatformCaptureMouse :: inline (capture: bool) {
-    if context.omg.platform_funcs.CaptureMouse {
-        context.omg.platform_funcs.CaptureMouse(capture);
-    }
-}
-
-PlatformSetCursor :: inline (handle: PlatformCursorHandle) {
-    if context.omg.platform_funcs.SetCursor {
-        context.omg.platform_funcs.SetCursor(handle);
-    }
-}
-
-PlatformCreateSystemCursor :: inline (system_cursor: SystemCursor) -> PlatformCursorHandle {
-    if context.omg.platform_funcs.CreateSystemCursor {
-        return context.omg.platform_funcs.CreateSystemCursor(system_cursor);
-    }
-    return null;
-}
-
-PlatformCreateRGBA8Cursor :: inline (pixels: *void, width: u32, height: u32, hot_x_01: float, hot_y_01: float) -> PlatformCursorHandle {
-    if context.omg.platform_funcs.CreateRGBA8Cursor {
-        return context.omg.platform_funcs.CreateRGBA8Cursor(pixels, width, height, hot_x_01, hot_y_01);
-    }
-    return null;
-}
-
-PlatformDestroyCursor :: inline (cursor: PlatformCursorHandle) {
-    if context.omg.platform_funcs.DestroyCursor {
-        context.omg.platform_funcs.DestroyCursor(cursor);
-    }
-}
-
-PlatformGetClipboardText :: inline () -> string {
-    if context.omg.platform_funcs.GetClipboardText {
-        return context.omg.platform_funcs.GetClipboardText();
-    }
-    return "";
-}
-
-PlatformSetClipboardText :: inline (text: string) {
-    if context.omg.platform_funcs.SetClipboardText {
-        context.omg.platform_funcs.SetClipboardText(text);
-    }
-}
-
-PlatformHasClipboardText :: inline () -> bool {
-    if context.omg.platform_funcs.HasClipboardText {
-        return context.omg.platform_funcs.HasClipboardText();
-    }
-    return false;
+/**
+ * @brief Hooks for renderer layer implementation.
+ */
+RendererFunctions :: struct {
+    InitWindow: (window: *Window);
+    UninitWindow: (window: *Window);
+    CreateR8Texture: (name: string, data: *void, width: u32, height: u32) -> TextureHandle;
+    CreateRGBA8Texture: (name: string, data: *void, width: u32, height: u32) -> TextureHandle;
+    DestroyTexture: (texture: TextureHandle);
 }
 
 EnableCustomWindowDecorations :: inline (window: *Window) -> bool {
@@ -249,37 +147,75 @@ DisableCustomWindowDecorations :: inline (window: *Window) {
     window.has_custom_decorations = false;
 }
 
-RendererFunctions :: struct {
-    CreateR8Texture: (name: string, data: *void, width: u32, height: u32) -> TextureHandle;
-    CreateRGBA8Texture: (name: string, data: *void, width: u32, height: u32) -> TextureHandle;
-    DestroyTexture: (texture: TextureHandle);
-    DestroyWindowData: (window: *Window);
+GetWindowTitle :: inline (window: *Window) -> string {
+    if context.omg.platform_funcs.GetWindowTitle {
+        return context.omg.platform_funcs.GetWindowTitle(window);
+    }
+    return "";
 }
 
-RendererCreateR8Texture :: inline (name: string, data: *void, width: u32, height: u32) -> TextureHandle {
-    if context.omg.renderer_funcs.CreateR8Texture {
-        return context.omg.renderer_funcs.CreateR8Texture(name, data, width, height);
+SetWindowTitle :: inline (window: *Window, title: string) {
+    if context.omg.platform_funcs.SetWindowTitle {
+        context.omg.platform_funcs.SetWindowTitle(window, title);
     }
+}
+
+GetWindowPosition :: inline (window: *Window) -> int, int {
+    if context.omg.platform_funcs.GetWindowPosition {
+        x, y := context.omg.platform_funcs.GetWindowPosition(window);
+        return x, y;
+    }
+
+    return 0, 0;
+}
+
+SetWindowPosition :: inline (window: *Window, x: int, y: int) {
+    if context.omg.platform_funcs.SetWindowPosition {
+        context.omg.platform_funcs.SetWindowPosition(window, x, y);
+    }
+}
+
+GetWindowSize :: inline (window: *Window) -> int, int {
+    if context.omg.platform_funcs.GetWindowSize {
+        w, h := context.omg.platform_funcs.GetWindowSize(window);
+        return w, h;
+    }
+
+    return 0, 0;
+}
+
+SetWindowSize :: inline (window: *Window, width: int, height: int) {
+    if context.omg.platform_funcs.SetWindowSize {
+        context.omg.platform_funcs.SetWindowSize(window, width, height);
+    }
+}
+
+GetWindowFlags :: inline (window: *Window) -> PlatformWindowFlags {
+    if context.omg.platform_funcs.GetWindowFlags {
+        return context.omg.platform_funcs.GetWindowFlags(window);
+    }
+
     return 0;
 }
 
-RendererCreateRGBA8Texture :: inline (name: string, data: *void, width: u32, height: u32) -> TextureHandle {
-    if context.omg.renderer_funcs.CreateRGBA8Texture {
-        return context.omg.renderer_funcs.CreateRGBA8Texture(name, data, width, height);
+GetClipboardText :: inline () -> string {
+    if context.omg.platform_funcs.GetClipboardText {
+        return context.omg.platform_funcs.GetClipboardText();
     }
-    return 0;
+    return "";
 }
 
-RendererDestroyTexture :: inline (texture: TextureHandle) {
-    if context.omg.renderer_funcs.DestroyTexture {
-        context.omg.renderer_funcs.DestroyTexture(texture);
+SetClipboardText :: inline (text: string) {
+    if context.omg.platform_funcs.SetClipboardText {
+        context.omg.platform_funcs.SetClipboardText(text);
     }
 }
 
-RendererDestroyWindowData :: inline (window: *Window) {
-    if context.omg.renderer_funcs.DestroyWindowData {
-        context.omg.renderer_funcs.DestroyWindowData(window);
+HasClipboardText :: inline () -> bool {
+    if context.omg.platform_funcs.HasClipboardText {
+        return context.omg.platform_funcs.HasClipboardText();
     }
+    return false;
 }
 
 GetTheme :: inline () -> *Theme {
@@ -318,12 +254,14 @@ Window :: struct {
     next: *Window;
 
     has_custom_decorations: bool;
-    hovered_area: WindowArea; ///> What part of the OS window is hovered. Only when custom window decorations are enabled.
+    hovered_area: WindowArea; ///> What part of the OS window is hovered. Only used when custom window decorations are enabled.
 
     root_node: *Node;
     popup_root_node: *Node;
     draw_list: DrawList;
-    renderer_data: *void;
+
+    platform_data: *void; ///> Platform implementation specific data
+    renderer_data: *void; ///> Renderer implementation specific data
 }
 
 /**
@@ -348,7 +286,7 @@ Windows :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
  */
 GetMouseFocusedWindow :: () -> *Window {
     for :Windows context.omg {
-        if PlatformGetWindowFlags(it.platform_handle) & .HasMouseFocus {
+        if GetWindowFlags(it) & .HasMouseFocus {
             return it;
         }
     }
@@ -379,6 +317,13 @@ GetWindow :: (handle: PlatformWindowHandle, create := true) -> *Window {
     }
     context.omg.windows = w;
 
+    if context.omg.platform_funcs.InitWindow {
+        context.omg.platform_funcs.InitWindow(w);
+    }
+    if context.omg.renderer_funcs.InitWindow {
+        context.omg.renderer_funcs.InitWindow(w);
+    }
+
     return w;
 }
 
@@ -398,8 +343,13 @@ DestroyWindow :: (window: *Window) {
         context.omg.hovered_window = null;
     }
 
-    RendererDestroyWindowData(window);
-    PlatformDestroyWindowData(window);
+    if context.omg.renderer_funcs.UninitWindow {
+        context.omg.renderer_funcs.UninitWindow(window);
+    }
+
+    if context.omg.platform_funcs.UninitWindow {
+        context.omg.platform_funcs.UninitWindow(window);
+    }
 
     DestroyDrawList(*window.draw_list);
 
@@ -418,7 +368,7 @@ DestroyWindow :: (window: *Window) {
  * @brief Convert a point from screen-space to window-space.
  */
 ScreenToWindow :: (window: *Window, point: Vec2f) -> Vec2f {
-    wx, wy := PlatformGetWindowPosition(window.platform_handle);
+    wx, wy := GetWindowPosition(window);
 
     return point - Vec2f.{xx wx, xx wy};
 }
@@ -427,7 +377,7 @@ ScreenToWindow :: (window: *Window, point: Vec2f) -> Vec2f {
  * @brief Convert a rectangle from screen-space to window-space.
  */
 ScreenToWindow :: (window: *Window, rect: Vec4f) -> Vec4f {
-    wx, wy := PlatformGetWindowPosition(window.platform_handle);
+    wx, wy := GetWindowPosition(window);
 
     return .{
         xy=rect.xy - Vec2f.{xx wx, xx wy},
@@ -439,7 +389,7 @@ ScreenToWindow :: (window: *Window, rect: Vec4f) -> Vec4f {
  * @brief Convert a point from window-space to screen-space.
  */
 WindowToScreen :: (window: *Window, point: Vec2f) -> Vec2f {
-    wx, wy := PlatformGetWindowPosition(window.platform_handle);
+    wx, wy := GetWindowPosition(window);
 
     return point + Vec2f.{xx wx, xx wy};
 }
@@ -448,7 +398,7 @@ WindowToScreen :: (window: *Window, point: Vec2f) -> Vec2f {
  * @brief Convert a rectangle from window-space to screen-space.
  */
 WindowToScreen :: (window: *Window, rect: Vec4f) -> Vec4f {
-    wx, wy := PlatformGetWindowPosition(window.platform_handle);
+    wx, wy := GetWindowPosition(window);
 
     return .{
         xy=rect.xy + Vec2f.{xx wx, xx wy},
@@ -544,10 +494,10 @@ GetGlobalUserData :: (id: ID, size: int, create := false) -> *void, is_new: bool
 
 Init :: (platform_funcs: PlatformFunctions, renderer_funcs: RendererFunctions) {
     context.omg = New(Context);
-    context.omg.general_purpose_allocator = context.allocator;
-    context.omg.node_pool.allocator = context.allocator;
     context.omg.platform_funcs = platform_funcs;
     context.omg.renderer_funcs = renderer_funcs;
+    context.omg.general_purpose_allocator = context.allocator;
+    context.omg.node_pool.allocator = context.allocator;
     set_allocators(*context.omg.node_text_pool, context.allocator);
     context.omg.node_text_allocator = .{pool_allocator_proc, *context.omg.node_text_pool};
 
@@ -777,16 +727,25 @@ Render :: () {
 
     if !omg.mouse_captured_this_frame {
         omg.mouse_capturing_node = null;
-        PlatformCaptureMouse(false);
+
+        if context.omg.platform_funcs.CaptureMouse {
+            context.omg.platform_funcs.CaptureMouse(false);
+        }
     } else {
-        PlatformCaptureMouse(true);
+        if context.omg.platform_funcs.CaptureMouse {
+            context.omg.platform_funcs.CaptureMouse(true);
+        }
     }
     omg.mouse_captured_this_frame = false;
 
     if omg.cursor_this_frame {
-        PlatformSetCursor(omg.cursor_this_frame);
+        if context.omg.platform_funcs.SetCursor {
+            context.omg.platform_funcs.SetCursor(omg.cursor_this_frame);
+        }
     } else {
-        PlatformSetCursor(GetSystemCursor(.Arrow));
+        if context.omg.platform_funcs.SetCursor {
+            context.omg.platform_funcs.SetCursor(GetSystemCursor(.Arrow));
+        }
     }
 
     for * omg.node_pool {
@@ -794,7 +753,7 @@ Render :: () {
     }
 
     for :Windows omg {
-        w, h := PlatformGetWindowSize(it.platform_handle);
+        w, h := GetWindowSize(it);
 
         layout_start := current_time_monotonic();
 
@@ -857,6 +816,10 @@ LoadImageFromFile :: (filename: string) -> TextureHandle, width: u32, height: u3
 } @Profile
 
 LoadImageFromFileContents :: (filename: string, contents: string) -> TextureHandle, width: u32, height: u32 {
+    if !context.omg.renderer_funcs.CreateRGBA8Texture {
+        return 0, 0, 0;
+    }
+
     w, h: s32;
     stbi_set_flip_vertically_on_load(0);
     data := stbi_load_from_memory(contents.data, xx contents.count, *w, *h, null, 4);
@@ -867,10 +830,16 @@ LoadImageFromFileContents :: (filename: string, contents: string) -> TextureHand
 
     defer stbi_image_free(data);
 
-    handle := RendererCreateRGBA8Texture(tprint("Texture '%'", filename), data, xx w, xx h);
+    handle := context.omg.renderer_funcs.CreateRGBA8Texture(tprint("Texture '%'", filename), data, xx w, xx h);
 
     return handle, xx w, xx h;
 } @Profile
+
+DestroyTexture :: inline (texture: TextureHandle) {
+    if context.omg.renderer_funcs.DestroyTexture {
+        context.omg.renderer_funcs.DestroyTexture(texture);
+    }
+}
 
 EmbedFileContents :: (filename: string, location := #caller_location) -> string {
     #import "File";

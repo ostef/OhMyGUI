@@ -513,15 +513,15 @@ TextInputBehavior :: (node: *Node, activate_on: enum { Press; Release; } = .Pres
             utf32.count = end - start;
 
             text := EncodeStringAsUtf8(utf32 ,, temp);
-            PlatformSetClipboardText(text);
+            SetClipboardText(text);
 
             if cut {
                 Delete(input);
             }
         }
 
-        if IsKeyPressed(.V) && GetModState() == .Ctrl && PlatformHasClipboardText() {
-            text := PlatformGetClipboardText(,, temp);
+        if IsKeyPressed(.V) && GetModState() == .Ctrl && HasClipboardText() {
+            text := GetClipboardText(,, temp);
 
             Insert(input, MakeUtf8String(text));
         }

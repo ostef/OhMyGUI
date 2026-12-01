@@ -2,11 +2,10 @@
 
 Win32 :: #import "Windows";
 
-CustomWindowDecorations :: struct {
-    window: *Window;
+WindowsWindowData :: struct {
     hwnd: Win32.HWND;
-    event_context: *#Context;
-    prev_window_proc: *void;
+    window_proc_event_context: *#Context;
+    initial_window_proc: *void;
 }
 
 WindowHitTestResult :: enum {
@@ -23,78 +22,107 @@ WindowHitTestResult :: enum {
     ResizeBottomRight;
 }
 
-g_custom_window_decorations: [..]*CustomWindowDecorations;
+g_windows: [..]*Window;
 
-InitCustomWindowDecorations :: (window: *Window) -> bool {
+InitWindowsWindow :: (window: *Window) {
+    using _ := cast(*WindowData, window.platform_data);
+
     info: SDL_SysWMinfo;
     SDL_VERSION(*info.version);
     if !SDL_GetWindowWMInfo(window.platform_handle, *info) {
         log_error("SDL_GetWindowWMInfo failed: %", to_string(SDL_GetError()));
-        return false;
+        return;
     }
+
+    hwnd = info.info.win.window;
+
+    array_add(*g_windows, window);
+}
+
+UninitWindowsWindow :: (window: *Window) {
+    if window.has_custom_decorations {
+        DisableCustomWindowDecorations(window, reset_frame=false);
+    }
+
+    for g_windows {
+        if it == windows {
+            remove it;
+        }
+    }
+}
+
+EnableCustomWindowDecorations :: (window: *Window) -> bool {
+    using _ := cast(*WindowData, window.platform_data);
 
     client_width, client_height: s32;
     SDL_GetWindowSize(window.platform_handle, *client_width, *client_height);
 
-    decorations := New(CustomWindowDecorations);
-    decorations.window = window;
-    decorations.hwnd = info.info.win.window;
-    decorations.event_context = *context;
-    decorations.prev_window_proc = xx Win32.SetWindowLongPtrW(decorations.hwnd, Win32.GWL_WNDPROC, xx cast(*void, CustomWindowDecorationsProc));
-    SDL_SetWindowData(window, "CustomWindowDecorations", decorations);
+    window_proc_event_context = *context;
+    initial_window_proc = xx Win32.SetWindowLongPtrW(hwnd, Win32.GWL_WNDPROC, xx cast(*void, CustomWindowDecorationsProc));
     array_add(*g_custom_window_decorations, decorations);
 
-    Win32.SetWindowPos(decorations.hwnd, null, 0, 0, 0, 0, Win32.SWP_FRAMECHANGED | Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
+    Win32.SetWindowPos(hwnd, null, 0, 0, 0, 0, Win32.SWP_FRAMECHANGED | Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
 
-    SetCustomWindowDecorationsSize(window.platform_handle, client_width, client_height);
+    SetCustomWindowDecorationsSize(window, client_width, client_height);
 
     return true;
 }
 
-SetCustomWindowDecorationsSize :: (window: *SDL_Window, width: s32, height: s32) -> bool {
-    decorations: *CustomWindowDecorations = SDL_GetWindowData(window, "CustomWindowDecorations");
-    if !decorations {
-        return false;
+DisableCustomWindowDecorations :: (window: *Window, reset_frame := true) {
+    using _ := cast(*WindowData, window.platform_data);
+
+    Win32.SetWindowLongPtrW(hwnd, Win32.GWL_WNDPROC, xx initial_window_proc);
+
+    if reset_frame {
+        Win32.SetWindowPos(hwnd, null, 0, 0, 0, 0, Win32.SWP_FRAMECHANGED | Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
     }
 
+    window_proc_event_context = null;
+    initial_window_proc = null;
+}
+
+SetCustomWindowDecorationsSize :: (window: *Window, width: s32, height: s32) {
+    using _ := cast(*WindowData, window.platform_data);
+
     window_rect, client_rect: Win32.RECT;
-    Win32.GetWindowRect(decorations.hwnd, *window_rect);
-    Win32.GetClientRect(decorations.hwnd, *client_rect);
+    Win32.GetWindowRect(hwnd, *window_rect);
+    Win32.GetClientRect(hwnd, *client_rect);
 
     frame_width := (window_rect.right - window_rect.left) - client_rect.right;
     frame_height := (window_rect.bottom - window_rect.top) - client_rect.bottom;
-    Win32.SetWindowPos(decorations.hwnd, null, 0, 0, width + frame_width, height + frame_height, Win32.SWP_NOMOVE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
-
-    return true;
+    Win32.SetWindowPos(hwnd, null, 0, 0, width + frame_width, height + frame_height, Win32.SWP_NOMOVE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
 }
 
 CustomWindowDecorationsProc :: (hwnd: Win32.HWND, message: u32, wparam: Win32.WPARAM, lparam: Win32.LPARAM) -> Win32.LRESULT #c_call {
-    decorations: *CustomWindowDecorations;
-    for g_custom_window_decorations {
-        if it.hwnd == hwnd {
-            decorations = it;
+    window: *Window;
+    for g_windows {
+        data := cast(*WindowData, it.platform_data);
+        if data.hwnd == hwnd {
+            window = it;
             break;
         }
     }
 
-    if !decorations {
+    if !window {
         return Win32.DefWindowProcW(hwnd, message, wparam, lparam);
     }
 
-    push_context,defer_pop decorations.event_context.*;
+    data := cast(*WindowData, it.platform_data);
+
+    push_context,defer_pop data.window_proc_event_context.*;
 
     if message == {
     case Win32.WM_NCCALCSIZE;
         if wparam {
             params := cast(*NCCALCSIZE_PARAMS, lparam);
             original_top := params.rgrc[0].top;
-            CallWindowProcW(xx decorations.prev_window_proc, hwnd, message, wparam, lparam);
+            CallWindowProcW(xx data.initial_window_proc, hwnd, message, wparam, lparam);
 
             params.rgrc[0].top = original_top;
 
             // Maximized windows' top edge go outside the bounds of the screen for some reason
             // Replicate that behavior
-            if IsZoomed(decorations.hwnd) {
+            if IsZoomed(data.hwnd) {
                 params.rgrc[0].top += GetMaximizedWindowTopInset(hwnd);
             }
 
@@ -102,32 +130,35 @@ CustomWindowDecorationsProc :: (hwnd: Win32.HWND, message: u32, wparam: Win32.WP
         }
 
     case Win32.WM_NCHITTEST;
-        result := CallWindowProcW(xx decorations.prev_window_proc, hwnd, message, wparam, lparam);
+        result := CallWindowProcW(xx data.initial_window_proc, hwnd, message, wparam, lparam);
         if result != HTCLIENT {
             return result;
         }
 
         cursor := Win32.POINT.{xx cast,trunc(s16, lparam), xx cast,trunc(s16, lparam >> 16)};
-        area := CustomWindowDecorationsHitTest(decorations, cursor);
+        area := CustomWindowDecorationsHitTest(window, cursor);
+
         return WindowHitTestResultToWin32(area);
     }
 
-    return CallWindowProcW(xx decorations.prev_window_proc, hwnd, message, wparam, lparam);
+    return CallWindowProcW(xx data.initial_window_proc, hwnd, message, wparam, lparam);
 }
 
-CustomWindowDecorationsHitTest :: (decorations: *CustomWindowDecorations, screen_point: Win32.POINT) -> WindowHitTestResult {
+CustomWindowDecorationsHitTest :: (window: *Window, screen_point: Win32.POINT) -> WindowHitTestResult {
+    using _ := cast(*WindowData, window.platform_data);
+
     point := screen_point;
-    Win32.ScreenToClient(decorations.hwnd, *point);
+    Win32.ScreenToClient(hwnd, *point);
 
     client: Win32.RECT;
-    Win32.GetClientRect(decorations.hwnd, *client);
+    Win32.GetClientRect(hwnd, *client);
     if point.x < 0 || point.y < 0 || point.x >= client.right || point.y >= client.bottom {
-        result := Win32.DefWindowProcW(decorations.hwnd, Win32.WM_NCHITTEST, 0, cast(s64, screen_point.y << 16) | (screen_point.x & 0xffff));
+        result := Win32.DefWindowProcW(hwnd, Win32.WM_NCHITTEST, 0, cast(s64, screen_point.y << 16) | (screen_point.x & 0xffff));
         return Win32ToWindowHitTestResult(result);
     }
 
-    if !IsZoomed(decorations.hwnd) {
-        dpi := GetDpiForWindow(decorations.hwnd);
+    if !IsZoomed(hwnd) {
+        dpi := GetDpiForWindow(hwnd);
         band := GetSystemMetricsForDpi(Win32.SM_CYFRAME, dpi);
 
         if point.y < band {
@@ -144,7 +175,7 @@ CustomWindowDecorationsHitTest :: (decorations: *CustomWindowDecorations, screen
         }
     }
 
-    if #complete decorations.window.hovered_area == {
+    if #complete window.hovered_area == {
     case .None; return .Client;
     case .Draggable; return .Caption;
     }

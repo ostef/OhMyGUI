@@ -392,7 +392,7 @@ Subwindow :: (
                 cursor := HT.find_or_add(*global.subwindow_spawn_position_cursors, window);
                 cursor.* += .{50, 50};
 
-                window_w, window_h := PlatformGetWindowSize(window.platform_handle);
+                window_w, window_h := GetWindowSize(window);
                 if cursor.x + initial_size.x > xx window_w {
                     cursor.x = 50;
                     cursor.y = 50;

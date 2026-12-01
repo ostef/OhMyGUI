@@ -169,7 +169,9 @@ LoadFontFromMemory :: (name: string, data: string, config: FontConfig) -> *Font 
         }
     }
 
-    font.texture = RendererCreateRGBA8Texture(tprint("Font SDF Texture '%'", font.name), packer.data, packer.width, packer.height);
+    if context.omg.renderer_funcs.CreateRGBA8Texture {
+        font.texture = context.omg.renderer_funcs.CreateRGBA8Texture(tprint("Font SDF Texture '%'", font.name), packer.data, packer.width, packer.height);
+    }
 
     font.next = context.omg.fonts;
     if font.next {
@@ -192,7 +194,9 @@ DestroyFont :: (font: *Font) {
         context.omg.fonts = font.next;
     }
 
-    RendererDestroyTexture(font.texture);
+    if context.omg.renderer_funcs.DestroyTexture {
+        context.omg.renderer_funcs.DestroyTexture(font.texture);
+    }
 
     HT.deinit(*font.glyph_map);
 

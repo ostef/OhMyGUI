@@ -5,10 +5,10 @@
 
 GetRendererFuncs :: inline () -> RendererFunctions {
     return .{
-        CreateR8Texture=CreateR8Texture,
+        InitWindow=InitWindow,
+        UninitWindow=UninitWindow,
         CreateRGBA8Texture=CreateRGBA8Texture,
         DestroyTexture=DestroyTexture,
-        DestroyWindowData=DestroyWindowData,
     };
 }
 
@@ -32,20 +32,16 @@ WindowData :: struct {
     indices_buffer: GLuint;
 }
 
-GetWindowData :: (window: *Window) -> *WindowData {
-    if !window.renderer_data {
-        data := New(WindowData);
-        glGenBuffers(1, *data.clip_boxes_buffer);
-        glGenBuffers(1, *data.vertices_buffer);
-        glGenBuffers(1, *data.indices_buffer);
+InitWindow :: (window: *Window) {
+    data := New(WindowData);
+    glGenBuffers(1, *data.clip_boxes_buffer);
+    glGenBuffers(1, *data.vertices_buffer);
+    glGenBuffers(1, *data.indices_buffer);
 
-        window.renderer_data = data;
-    }
-
-    return window.renderer_data;
+    window.renderer_data = data;
 }
 
-DestroyWindowData :: (window: *Window) {
+UninitWindow :: (window: *Window) {
     data := cast(*WindowData, window.renderer_data);
     if !data {
         return;
@@ -300,10 +296,6 @@ Init :: () {
 }
 
 Terminate :: () {
-    for :Windows context.omg {
-        DestroyWindowData(it);
-    }
-
     glDeleteProgram(g_shader.handle);
     g_shader.handle = 0;
 
@@ -322,7 +314,7 @@ Render :: (window: *Window, viewport_w: u32, viewport_h: u32) {
         return;
     }
 
-    data := GetWindowData(window);
+    data := cast(*WindowData, window.renderer_data);
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
@@ -384,25 +376,6 @@ SendDrawCommands :: (draw_list: *DrawList, viewport_w: u32, viewport_h: u32) {
         indices_offset := it.index_offset * size_of(u32);
         glDrawElements(GL_TRIANGLES, xx it.num_indices, GL_UNSIGNED_INT, cast(*void, indices_offset));
     }
-}
-
-CreateR8Texture :: (name: string, data: *void, width: u32, height: u32) -> TextureHandle {
-    result: GLuint;
-    glCreateTextures(GL_TEXTURE_2D, 1, *result);
-    glTextureStorage2D(result, 1, GL_R8, width, height);
-
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTextureSubImage2D(result, 0, 0, 0, width, height, GL_RED, GL_UNSIGNED_BYTE, data);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-
-    glTextureParameteri(result, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glTextureParameteri(result, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glTextureParameteri(result, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-    glTextureParameteri(result, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-
-    glObjectLabel(GL_TEXTURE, result, xx name.count, name.data);
-
-    return result;
 }
 
 CreateRGBA8Texture :: (name: string, data: *void, width: u32, height: u32) -> TextureHandle {

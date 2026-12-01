@@ -8,47 +8,80 @@
 
 }
 
+WindowData :: struct {
+    #if OS == .WINDOWS {
+        #as using windows: WindowsWindowData;
+    }
+}
+
 GetPlatformFuncs :: () -> PlatformFunctions {
     using funcs: PlatformFunctions;
 
-    GetWindowTitle = (handle: PlatformWindowHandle) -> string {
-        title := SDL_GetWindowTitle(handle);
+    InitWindow = (window: *Window) {
+        window.platform_data = New(WindowData);
+        #if OS == .WINDOWS {
+            InitWindowsWindow(window);
+        }
+    }
+
+    UninitWindow = (window: *Window) {
+        #if OS == .WINDOWS {
+            UninitWindowsWindow(window);
+        }
+
+        free(window.platform_data);
+        window.platform_data = null;
+    }
+
+    #if OS == .WINDOWS {
+        EnableCustomWindowDecorations = (window: *Window) -> bool {
+            return EnableCustomWindowDecorations(window);
+        }
+
+        DisableCustomWindowDecorations = (window: *Window) {
+            DisableCustomWindowDecorations(window);
+        }
+    }
+
+    GetWindowTitle = (window: *Window) -> string {
+        title := SDL_GetWindowTitle(window.platform_handle);
         return copy_string(to_string(title));
     }
 
-    SetWindowTitle = (handle: PlatformWindowHandle, title: string) {
+    SetWindowTitle = (window: *Window, title: string) {
         ctitle := to_c_string(title ,, temp);
-        SDL_SetWindowTitle(handle, ctitle);
+        SDL_SetWindowTitle(window.platform_handle, ctitle);
     }
 
-    GetWindowPosition = (handle: PlatformWindowHandle) -> int, int {
+    GetWindowPosition = (window: *Window) -> int, int {
         x, y: s32;
-        SDL_GetWindowPosition(handle, *x, *y);
+        SDL_GetWindowPosition(window.platform_handle, *x, *y);
         return x, y;
     }
 
-    SetWindowPosition = (handle: PlatformWindowHandle, x: int, y: int) {
-        SDL_SetWindowPosition(handle, xx x, xx y);
+    SetWindowPosition = (window: *Window, x: int, y: int) {
+        SDL_SetWindowPosition(window.platform_handle, xx x, xx y);
     }
 
-    GetWindowSize = (handle: PlatformWindowHandle) -> int, int {
+    GetWindowSize = (window: *Window) -> int, int {
         w, h: s32;
-        SDL_GetWindowSize(handle, *w, *h);
+        SDL_GetWindowSize(window.platform_handle, *w, *h);
         return w, h;
     }
 
-    SetWindowSize = (handle: PlatformWindowHandle, width: int, height: int) {
+    SetWindowSize = (window: *Window, width: int, height: int) {
         #if OS == .WINDOWS {
-            if SetCustomWindowDecorationsSize(handle, xx width, xx height) {
+            if window.has_custom_decorations {
+                SetCustomWindowDecorationsSize(window, xx width, xx height);
                 return;
             }
         }
 
-        SDL_SetWindowSize(handle, xx width, xx height);
+        SDL_SetWindowSize(window.platform_handle, xx width, xx height);
     }
 
-    GetWindowFlags = (handle: PlatformWindowHandle) -> PlatformWindowFlags {
-        flags := SDL_GetWindowFlags(handle);
+    GetWindowFlags = (window: *Window) -> PlatformWindowFlags {
+        flags := SDL_GetWindowFlags(window.platform_handle);
 
         result: PlatformWindowFlags;
         if flags & SDL_WINDOW_MINIMIZED {
@@ -56,6 +89,9 @@ GetPlatformFuncs :: () -> PlatformFunctions {
         }
         if flags & SDL_WINDOW_MAXIMIZED {
             result |= .Maximized;
+        }
+        if flags & SDL_WINDOW_RESIZABLE {
+            result |= .Resizable;
         }
         if flags & SDL_WINDOW_MOUSE_FOCUS {
             result |= .HasMouseFocus;
@@ -143,14 +179,6 @@ GetPlatformFuncs :: () -> PlatformFunctions {
 
     HasClipboardText = () -> bool {
         return xx SDL_HasClipboardText();
-    }
-
-    EnableCustomWindowDecorations = (window: *Window) -> bool {
-        #if OS == .WINDOWS {
-            return InitCustomWindowDecorations(window);
-        } else {
-            return false;
-        }
     }
 
     return funcs;

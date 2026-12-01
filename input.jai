@@ -63,7 +63,11 @@ ResetInput :: (using input: *InputContext) {
 InputNewFrame :: (using input: *InputContext) {
     old_mouse_pos := mouse_position;
 
-    mx, my := PlatformGetMousePosition();
+    mx, my: int;
+    if context.omg.platform_funcs.GetMousePosition {
+        mx, my = context.omg.platform_funcs.GetMousePosition();
+    }
+
     mouse_position = .{xx mx, xx my};
 
     mouse_delta = mouse_position - old_mouse_pos;
@@ -74,7 +78,7 @@ GetMousePosition :: inline () -> Vec2f {
 }
 
 GetMousePosition :: inline (window: *Window) -> Vec2f {
-    wx, wy := PlatformGetWindowPosition(window.platform_handle);
+    wx, wy := GetWindowPosition(window);
 
     return context.omg.input.mouse_position - Vec2f.{xx wx, xx wy};
 }

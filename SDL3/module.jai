@@ -21,7 +21,7 @@ GetPlatformFuncs :: () -> PlatformFunctions {
 
     GetWindowTitle = (handle: PlatformWindowHandle) -> string {
         title := SDL_GetWindowTitle(handle);
-        return copy_string(to_string(title));
+        return copy_string(to_string(title) ,, temp);
     }
 
     SetWindowTitle = (handle: PlatformWindowHandle, title: string) {
