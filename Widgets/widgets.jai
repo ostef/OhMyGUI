@@ -1,3 +1,4 @@
+#load "default_theme.jai";
 #load "buttons.jai";
 #load "text_input.jai";
 #load "sliders.jai";
