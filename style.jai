@@ -574,12 +574,12 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
 
         hot = focused;
         active = focused;
-        disabled = focused;
 
         normal.text.text_color = ChooseTextColor(base_background_color);
         focused.text.text_color = base_accent_color;
         hot.text.text_color = Whiten(base_accent_color, 0.05);
         active.text.text_color = Whiten(base_accent_color, 0.1);
+        disabled.text.text_color = SetAlpha(normal.text.text_color, 0.5);
     }
     SetStyle(theme, "clickable_text", theme.clickable_text);
 
