@@ -1376,31 +1376,33 @@ DrawWrappedText :: (
     if effects {
         ResetPen(*iter);
 
-        underline_thickness := max(font.desired_underline_thickness * size, 1);
+        line_thickness := max(Round(font.desired_underline_thickness * size), 1);
         underline_position := font.desired_underline_position * size;
-        if underline_thickness == 1 {
-            underline_position = ceil(underline_position);
-        }
+        strikethrough_position := font.ascent * 0.35 * size;
 
         for :WordWrappedLines iter {
             if effects & .Underline {
                 start := it.line_pen_start + position;
-                start.y += (underline_position + underline_thickness * 0.5);
+                start.y += underline_position;
+                start.y = Round(start.y) + line_thickness * 0.5;
 
                 end := it.line_pen_end + position;
-                end.y += (underline_position + underline_thickness * 0.5);
+                end.y += underline_position;
+                end.y = Round(end.y) + line_thickness * 0.5;
 
-                DrawLine(draw_list, start, end, underline_thickness, color, color);
+                DrawLine(draw_list, start, end, line_thickness, color, color);
             }
 
             if effects & .Strikethrough {
                 start := it.line_pen_start + position;
-                start.y -= font.ascent * 0.35 * size;
+                start.y -= strikethrough_position;
+                start.y = Round(start.y) - line_thickness * 0.5;
 
                 end := it.line_pen_end + position;
-                end.y -= font.ascent * 0.35 * size;
+                end.y -= strikethrough_position;
+                end.y = Round(end.y) - line_thickness * 0.5;
 
-                DrawLine(draw_list, start, end, underline_thickness, color, color);
+                DrawLine(draw_list, start, end, line_thickness, color, color);
             }
         }
     }
