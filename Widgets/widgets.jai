@@ -99,6 +99,7 @@ ClickableText :: (parent: *Node, fmt_str: string, args: ..Any, style: *Clickable
 
     state := GetState(node);
     Apply(node, style.states[state].text);
+
     if HasCursorControl(node) {
         SetCursor(style.states[state].cursor);
     }
@@ -423,22 +424,23 @@ ScrollView :: (parent: *Node, flags: ScrollViewFlags = 0, style: *ScrollViewStyl
 /**
  * @brief Perform mouse drag interaction logic for a Node.
  */
-DragBehavior :: (subwindow: *Node, node: *Node, avail_area := Vec4f.{-FLOAT32_INFINITY,-FLOAT32_INFINITY,FLOAT32_INFINITY,FLOAT32_INFINITY}) -> ButtonResult {
+DragBehavior :: (target: *Node, node: *Node, avail_area := Vec4f.{-FLOAT32_INFINITY,-FLOAT32_INFINITY,FLOAT32_INFINITY,FLOAT32_INFINITY}) -> ButtonResult,  delta: Vec2f {
     interaction := ButtonBehavior(node);
 
     if interaction.pressed {
-        context.omg.mouse_captured_node_value = .{xy=subwindow.offset};
+        context.omg.mouse_captured_node_value = .{xy=target.offset};
     }
 
+    delta: Vec2f;
     if interaction.down {
-        mouse_delta := GetMousePosition() - context.omg.mouse_captured_at;
+        delta = GetMousePosition() - context.omg.mouse_captured_at;
         original_offset := context.omg.mouse_captured_node_value.xy;
-        subwindow.offset = original_offset + mouse_delta;
+        target.offset = original_offset + delta;
 
-        subwindow.offset = clamp(subwindow.offset, avail_area.xy, avail_area.zw);
+        target.offset = clamp(target.offset, avail_area.xy, avail_area.zw);
     }
 
-    return interaction;
+    return interaction, delta;
 }
 
 ProgressBarStyle :: struct {

@@ -460,7 +460,11 @@ Subwindow :: (
                 context.omg.mouse_captured_node_value = .{xy=subwindow.offset};
             }
 
-            interaction := DragBehavior(subwindow, title_bar, .{xy=avail_area.xy, zw=avail_area.zw - title_bar_size});
+            interaction, drag_delta := DragBehavior(subwindow, title_bar, .{xy=avail_area.xy, zw=avail_area.zw - title_bar_size});
+            if drag_delta != .{} {
+                BringForward(subwindow);
+            }
+
             if !(flags & .NoDocking) && !IsKeyDown(.Shift) && (interaction.down || interaction.released) {
                 hovered_dock_node, is_hovering_split, hovered_split := GetHoveredDockSpaceAndSplit();
                 if hovered_dock_node {
@@ -554,7 +558,10 @@ Subwindow :: (
         }
 
         if subwindow && !(flags & .NoMove) && !(flags & .NoMoveFromBackground) {
-            DragBehavior(subwindow, content, .{xy=avail_area.xy, zw=avail_area.zw - title_bar_size});
+            _, drag_delta := DragBehavior(subwindow, content, .{xy=avail_area.xy, zw=avail_area.zw - title_bar_size});
+            if drag_delta != .{} {
+                BringForward(subwindow);
+            }
         }
 
         axes: AxisFlags;
