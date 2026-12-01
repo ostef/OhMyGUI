@@ -979,6 +979,7 @@ ColorPickerSubwindow :: () {
 }
 
 ColorInputFlags :: enum_flags {
+    IntegerMode;
     NoAlpha;
     NoPreview;
     NoColorPickerWindow;
@@ -995,7 +996,7 @@ ColorInputStyle :: struct {
 ColorInput :: (
     parent: *Node,
     value: *RGBA8,
-    flags: ColorInputFlags = 0,
+    flags: ColorInputFlags = .IntegerMode,
     style: *ColorInputStyle = null,
     location := #caller_location
 ) -> modified: bool {
@@ -1052,17 +1053,57 @@ ColorInput :: (
         SetChildGap(inputs, style.number_input_gap);
 
         r_field := LabelAndContent(inputs, "R", style=*style.label_and_content);
-        modified |= FloatInput(r_field, *value.x, 0, 1, 0.1, style=*style.number_input);
+
+        if flags & .IntegerMode {
+            v := cast(u8, clamp(value.x * 255, 0, 255));
+
+            modified |= IntInput(r_field, *v, 0, 255, 1, style=*style.number_input);
+            if modified {
+                value.x = v / 255.0;
+            }
+        } else {
+            modified |= FloatInput(r_field, *value.x, 0, 1, 0.1, style=*style.number_input);
+        }
 
         g_field := LabelAndContent(inputs, "G", style=*style.label_and_content);
-        modified |= FloatInput(g_field, *value.y, 0, 1, 0.1, style=*style.number_input);
+
+        if flags & .IntegerMode {
+            v := cast(u8, clamp(value.y * 255, 0, 255));
+
+            modified |= IntInput(g_field, *v, 0, 255, 1, style=*style.number_input);
+            if modified {
+                value.y = v / 255.0;
+            }
+        } else {
+            modified |= FloatInput(g_field, *value.y, 0, 1, 0.1, style=*style.number_input);
+        }
 
         b_field := LabelAndContent(inputs, "B", style=*style.label_and_content);
-        modified |= FloatInput(b_field, *value.z, 0, 1, 0.1, style=*style.number_input);
+
+        if flags & .IntegerMode {
+            v := cast(u8, clamp(value.y * 255, 0, 255));
+
+            modified |= IntInput(b_field, *v, 0, 255, 1, style=*style.number_input);
+            if modified {
+                value.y = v / 255.0;
+            }
+        } else {
+            modified |= FloatInput(b_field, *value.y, 0, 1, 0.1, style=*style.number_input);
+        }
 
         if !(flags & .NoAlpha) {
             a_field := LabelAndContent(inputs, "A", style=*style.label_and_content);
-            modified |= FloatInput(a_field, *value.w, 0, 1, 0.1, style=*style.number_input);
+
+            if flags & .IntegerMode {
+                v := cast(u8, clamp(value.w * 255, 0, 255));
+
+                modified |= IntInput(a_field, *v, 0, 255, 1, style=*style.number_input);
+                if modified {
+                    value.w = v / 255.0;
+                }
+            } else {
+                modified |= FloatInput(a_field, *value.w, 0, 1, 0.1, style=*style.number_input);
+            }
         }
 
         if !(flags & .NoPreview) {
