@@ -365,7 +365,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
 }
 
 WidgetsGallerySubwindow :: (window: *OMG.Window) {
-    subwindow := OMG.Subwindow(window, "Widgets Gallery", "widgets_gallery");
+    subwindow := OMG.Subwindow(window, "Widgets Gallery", "widgets_gallery", initial_size=.{500,600});
     if subwindow {
         menu_bar := OMG.MenuBar(subwindow, "menu_bar");
         file := OMG.Menu(menu_bar, "File");

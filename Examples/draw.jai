@@ -7,7 +7,7 @@ g_rect_outline_thickness := 10.0;
 g_drawing_examples_opened := true;
 
 DrawingExamplesSubwindow :: (window: *OMG.Window) {
-    subwindow := OMG.Subwindow(window, "Drawing", "drawing", opened=*g_drawing_examples_opened);
+    subwindow := OMG.Subwindow(window, "Drawing", "drawing", initial_size=.{500,600}, opened=*g_drawing_examples_opened);
     if !subwindow {
         return;
     }
