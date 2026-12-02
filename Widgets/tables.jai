@@ -181,26 +181,32 @@ Table :: (parent: *Node, flags: TableFlags = 0, style: *TableStyle = null, locat
         SetBorderSize(table, style.border_size);
         SetPadding(table, style.padding);
 
-        content_and_vscrollbar := GetNode(table, "content_and_vscrollbar");
-        {
-            SetSize(content_and_vscrollbar, SizeFill(), SizeFill());
-            SetLayout(content_and_vscrollbar, .LeftToRight);
-
-            content_container := GetNode(content_and_vscrollbar, "content_container");
+        if flags & .FitContent {
+            data.content = GetNode(table, "content");
+            SetSize(data.content, SizeFill(), SizeFit());
+            SetLayout(data.content, .LeftToRight);
+        } else {
+            content_and_vscrollbar := GetNode(table, "content_and_vscrollbar");
             {
-                SetSize(content_container, SizeFill(), SizeFill());
+                SetSize(content_and_vscrollbar, SizeFill(), SizeFill());
+                SetLayout(content_and_vscrollbar, .LeftToRight);
 
-                data.content = GetNode(content_container, "content");
+                content_container := GetNode(content_and_vscrollbar, "content_container");
                 {
-                    SetSize(data.content, SizeFill(), SizeFit());
-                    SetLayout(data.content, .LeftToRight);
+                    SetSize(content_container, SizeFill(), SizeFill());
+
+                    data.content = GetNode(content_container, "content");
+                    {
+                        SetSize(data.content, SizeFill(), SizeFit());
+                        SetLayout(data.content, .LeftToRight);
+                    }
                 }
-            }
 
-            ScrollViewBehavior(content_container, .Y);
+                ScrollViewBehavior(content_container, .Y);
 
-            if content_container.children_size.y > content_container.size.y - content_container.padding.y - content_container.padding.w {
-                Scrollbar(content_and_vscrollbar, content_container, .Y);
+                if content_container.children_size.y > content_container.size.y - content_container.padding.y - content_container.padding.w {
+                    Scrollbar(content_and_vscrollbar, content_container, .Y);
+                }
             }
         }
 
