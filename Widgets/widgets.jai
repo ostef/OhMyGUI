@@ -368,6 +368,9 @@ ScrollViewFlags :: enum_flags {
 ScrollView :: (parent: *Node, flags: ScrollViewFlags = 0, style: *ScrollViewStyle = null, location := #caller_location) -> *Node, container: *Node {
     EnsureStyle(*style, "scroll_view");
 
+    PushDisabled(false);
+    defer PopDisabled();
+
     node := GetNode(parent, location);
     {
         SetSize(node, SizeFill(), SizeFill());
@@ -405,9 +408,6 @@ ScrollView :: (parent: *Node, flags: ScrollViewFlags = 0, style: *ScrollViewStyl
         if !(flags & .NoScrollY) {
             scroll_view_axes |= .Y;
         }
-
-        PushDisabled(false);
-        defer PopDisabled();
 
         ScrollViewBehavior(content, scroll_view_axes);
 
