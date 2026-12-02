@@ -213,7 +213,7 @@ GetUtf8EncodingSize :: inline (str: []u32) -> s64 {
 
 EncodeStringAsUtf8 :: (str: []u32) -> string, UnicodeResult {
     length := GetUtf8EncodingSize(str);
-    buffer := NewArray(length, u8, initialized=false);
+    buffer := NewArray(length, u8, initialize=false);
 
     written, result := EncodeStringAsUtf8(str, buffer);
     assert(written == buffer.count);
