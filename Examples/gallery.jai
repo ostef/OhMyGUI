@@ -191,6 +191,12 @@ g_tab2_opened := true;
 g_tab3_opened := true;
 g_tab4_opened := true;
 
+g_tree_node_flags: enum_flags {
+    NoIndent :: OMG.TreeNodeFlags.NoIndent;
+    OpenOnArrowClick :: OMG.TreeNodeFlags.OpenOnArrowClick;
+    OpenOnDoubleClick :: OMG.TreeNodeFlags.OpenOnDoubleClick;
+}
+
 SlidersGallery :: (parent: *OMG.Node, values: *SliderValues) {
     SlidersGallery(parent, *values.value, *values.min, *values.max, *values.step);
 }
@@ -382,6 +388,39 @@ WidgetsGallery :: (parent: *OMG.Node) {
     }
 
     trees := OMG.CollapsingHeader(scroll_view, "Trees");
+    if trees {
+        flags := OMG.LabelAndContent(trees, "Flags");
+        OMG.EnumCombo(flags, *g_tree_node_flags);
+
+        tree1 := OMG.TreeNode(trees, "1", flags=.OpenByDefault | xx g_tree_node_flags);
+        if tree1 {
+            tree1_1 := OMG.TreeNode(tree1, "1.1", flags=xx g_tree_node_flags);
+            if tree1_1 {
+                OMG.TreeNode(tree1_1, "1.1.1", .Leaf | xx g_tree_node_flags);
+            }
+
+            OMG.TreeNode(tree1, "1.2", .Leaf | xx g_tree_node_flags);
+        }
+
+        tree2 := OMG.TreeNode(trees, "2", flags=xx g_tree_node_flags);
+        if tree2 {
+            tree2_1 := OMG.TreeNode(tree2, "2.1", flags=xx g_tree_node_flags);
+            if tree2_1 {
+                OMG.TreeNode(tree2_1, "2.1.1", .Leaf | xx g_tree_node_flags);
+            }
+
+            OMG.TreeNode(tree2, "2.2", .Leaf | xx g_tree_node_flags);
+        }
+
+        InfiniteTreeNode :: (parent: *OMG.Node) {
+            tree := OMG.TreeNode(parent, "Infinity Tree", flags=xx g_tree_node_flags);
+            if tree {
+                InfiniteTreeNode(tree);
+            }
+        }
+
+        InfiniteTreeNode(trees);
+    }
 
     tables := OMG.CollapsingHeader(scroll_view, "Tables");
     if tables {
