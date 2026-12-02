@@ -260,6 +260,9 @@ SetColors :: (using style: *ScrollbarStyle, base_background_color: RGBA8, base_h
 Scrollbar :: (parent: *Node, target: *Node, axis: Axis, style: *ScrollbarStyle = null, location := #caller_location) -> background: *Node, handle: *Node {
     EnsureStyle(*style, "scrollbar");
 
+    PushDisabled(false);
+    defer PopDisabled();
+
     background, handle: *Node;
 
     size := target.size[axis];
