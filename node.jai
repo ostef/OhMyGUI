@@ -425,7 +425,10 @@ UserData :: (node: *Node, body: Code, flags: For_Flags) #expand {
 
     while it {
         next := it.next;
-        defer it = next;
+        defer {
+            it = next;
+            it_index += 1;
+        }
 
         #insert body;
     }
@@ -533,6 +536,7 @@ GetUserData :: (node: *Node, id: ID, size: int, create := false) -> *void, is_ne
     ptr := alloc(size + size_of(NodeUserData) ,, context.omg.general_purpose_allocator);
 
     list_node := cast(*NodeUserData, ptr);
+    list_node.* = .{};
     list_node.id = id;
 
     list_node.next = node.user_data;

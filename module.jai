@@ -415,7 +415,10 @@ UserData :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
 
     while it {
         next := it.next;
-        defer it = next;
+        defer {
+            it = next;
+            it_index += 1;
+        }
 
         #insert body;
     }
