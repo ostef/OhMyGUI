@@ -2,7 +2,7 @@
 // @Todo: close tabs
 
 GlobalTabBarData :: struct {
-    tab_bars: HT.Table(ID, *TabBarData);
+    tab_bars: HashMap(ID, *TabBarData);
 
     Destroy :: (node: *Node, data: *void) {
         using _ := cast(*GlobalTabBarData, data);
@@ -10,7 +10,7 @@ GlobalTabBarData :: struct {
             free(it ,, context.omg.general_purpose_allocator);
         }
 
-        HT.table_reset(*tab_bars);
+        HashMapFree(*tab_bars);
     }
 }
 
@@ -20,7 +20,7 @@ GetTabBarData :: (id: ID) -> *TabBarData {
         global.tab_bars.allocator = context.omg.general_purpose_allocator;
     }
 
-    ptr := HT.find_or_add(*global.tab_bars, id);
+    ptr := HashMapInsert(*global.tab_bars, id);
     if !ptr.* {
         ptr.* = New(TabBarData ,, context.omg.general_purpose_allocator);
     }

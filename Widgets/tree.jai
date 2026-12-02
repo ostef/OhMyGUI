@@ -1,9 +1,9 @@
 GlobalTreeNodeData :: struct {
-    tree_node_open_states: HT.Table(ID, bool);
+    tree_node_open_states: HashMap(ID, bool);
 
     Destroy :: (node: *Node, data: *void) {
         using _ := cast(*GlobalTreeNodeData, data);
-        HT.table_reset(*tree_node_open_states);
+        HashMapFree(*tree_node_open_states);
     }
 }
 
@@ -13,23 +13,18 @@ IsTreeNodeOpened :: (id: ID) -> bool {
         return false;
     }
 
-    ok, result := HT.table_find(*global.tree_node_open_states, id);
-    if !ok {
-        return false;
-    }
-
-    return result;
+    return HashMapGet(*global.tree_node_open_states, id);
 }
 
 SetTreeNodeOpened :: (id: ID, opened: bool) {
     global := AddGlobalUserData(GlobalTreeNodeData);
-    HT.table_set(*global.tree_node_open_states, id, opened);
+    HashMapInsert(*global.tree_node_open_states, id, opened);
 }
 
 AddTreeNodeState :: (id: ID, default_value: bool) -> opened: bool {
     global := AddGlobalUserData(GlobalTreeNodeData);
-    entry, new := HT.find_or_add(*global.tree_node_open_states, id);
-    if new {
+    entry, is_new := HashMapInsert(*global.tree_node_open_states, id);
+    if is_new {
         entry.* = default_value;
     }
 

@@ -226,7 +226,7 @@ MergeDockNode :: (parent: *DockNode, child_index: int) -> bool {
 }
 
 GlobalDockSpaceData :: struct {
-    root_dock_nodes: HT.Table(ID, *DockNode);
+    root_dock_nodes: HashMap(ID, *DockNode);
 
     Destroy :: (_: *Node, data: *void) {
         using _ := cast(*GlobalDockSpaceData, data);
@@ -247,7 +247,7 @@ GlobalDockSpaceData :: struct {
             FreeNodeTree(it);
         }
 
-        HT.table_reset(*root_dock_nodes);
+        HashMapFree(*root_dock_nodes);
     }
 }
 
@@ -307,7 +307,7 @@ DockSpaceStyle :: struct {
 DockSpace :: (parent: *Node, str_id: string, style: *DockSpaceStyle = null) -> *Node, *DockNode {
     global := AddGlobalUserData(GlobalDockSpaceData);
     id := GetID(str_id);
-    dock_node_ptr := HT.find_or_add(*global.root_dock_nodes, id);
+    dock_node_ptr := HashMapInsert(*global.root_dock_nodes, id);
 
     dock_node := dock_node_ptr.*;
     if !dock_node {

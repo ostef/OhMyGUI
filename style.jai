@@ -7,14 +7,14 @@
  * @see Context.theme
  */
 Theme :: struct {
-    styles: HT.Table(string, Any); ///> Record of style name to Any value. Values are not owned by this table.
+    styles: HashMap(string, Any); ///> Record of style name to Any value. Values are not owned by this map.
 }
 
 /**
- * @brief Set a value in the Theme's styles table
+ * @brief Set a value in the Theme's styles map
  */
 SetStyle :: (theme: *Theme, name: string, value: Any) {
-    HT.table_set(*theme.styles, name, value);
+    HashMapInsert(*theme.styles, name, value);
 }
 
 /**
@@ -44,7 +44,7 @@ GetStyle :: (theme: *Theme, name: string, $T: Type) -> *T {
         return null;
     }
 
-    exists, any := HT.table_find(*theme.styles, name);
+    any, exists := HashMapGet(*theme.styles, name);
     if !exists {
         return null;
     }

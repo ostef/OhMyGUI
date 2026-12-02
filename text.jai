@@ -8,7 +8,7 @@ Font :: struct {
 
     filename: string;
     name: string;
-    glyph_map: HT.Table(u32, Glyph);
+    glyph_map: HashMap(u32, Glyph);
     resolution: u32;
     ascent, descent: float;
     space_advance: float;
@@ -198,7 +198,7 @@ DestroyFont :: (font: *Font) {
         context.omg.renderer_funcs.DestroyTexture(font.texture);
     }
 
-    HT.deinit(*font.glyph_map);
+    HashMapFree(*font.glyph_map);
 
     free(font);
 } @Profile
@@ -232,7 +232,7 @@ GetGlyph :: (font: *Font, codepoint: u32, replace_if_missing := true) -> *Glyph 
         return null;
     }
 
-    glyph := HT.table_find_pointer(*font.glyph_map, codepoint);
+    glyph := HashMapGetPtr(*font.glyph_map, codepoint);
     if !glyph && replace_if_missing {
         return *font.unicode_replacement_glyph;
     }
@@ -321,7 +321,7 @@ LoadGlyph :: (font: *Font, codepoint: u32, ft_face: FT_Face, packer: *RectPacker
             return existing_glyph;
         }
     } else {
-        existing_glyph := HT.table_find_pointer(*font.glyph_map, codepoint);
+        existing_glyph := HashMapGetPtr(*font.glyph_map, codepoint);
         if existing_glyph {
             return existing_glyph;
         }
@@ -382,7 +382,7 @@ LoadGlyph :: (font: *Font, codepoint: u32, ft_face: FT_Face, packer: *RectPacker
         font.ascii_glyphs[codepoint] = glyph;
         return *font.ascii_glyphs[codepoint];
     } else {
-        return HT.table_add(*font.glyph_map, codepoint, glyph);
+        return HashMapInsert(*font.glyph_map, codepoint, glyph);
     }
 } @Profile
 

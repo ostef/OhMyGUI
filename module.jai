@@ -1,14 +1,13 @@
 #import "Basic";
 #import "Math";
 #import "Bucket_Array";
-HT :: #import "Hash_Table";
-using,only(.["for_expansion"]) HT;
 #import "Pool";
 #import "String";
 
 #load "math.jai";
 #load "color.jai";
 #load "unicode.jai";
+#load "hash_map.jai";
 #load "input.jai";
 #load "draw.jai";
 #load "text.jai";
@@ -49,7 +48,7 @@ Context :: struct {
     fonts: *Font; ///> Linked list of loaded fonts.
 
     node_pool: Bucket_Array(Node, 300);
-    nodes_by_id: HT.Table(ID, *Node);
+    nodes_by_id: HashMap(ID, *Node);
 
     user_data: *NodeUserData; ///> Global attached user data list.
 
@@ -562,7 +561,7 @@ Terminate :: () {
 
     release(*context.omg.node_text_pool);
 
-    HT.table_reset(*context.omg.nodes_by_id);
+    HashMapFree(*context.omg.nodes_by_id);
     bucket_array_reset(*context.omg.node_pool);
 
     free(context.omg);

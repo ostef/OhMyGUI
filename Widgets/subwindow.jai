@@ -12,12 +12,12 @@ SubwindowData :: struct {
 
 GlobalSubwindowsData :: struct {
     entries: [..]SubwindowData;
-    subwindow_spawn_position_cursors: HT.Table(*Window, Vec2f);
+    subwindow_spawn_position_cursors: HashMap(*Window, Vec2f);
 
     Destroy :: (node: *Node, data: *void) {
         using _ := cast(*GlobalSubwindowsData, data);
         array_reset(*entries);
-        HT.table_reset(*subwindow_spawn_position_cursors);
+        HashMapFree(*subwindow_spawn_position_cursors);
     }
 }
 
@@ -389,7 +389,7 @@ Subwindow :: (
                 SetSize(subwindow, SizePx(initial_size.x), SizePx(initial_size.y));
 
                 global := GetGlobalSubwindowsData();
-                cursor := HT.find_or_add(*global.subwindow_spawn_position_cursors, window);
+                cursor := HashMapInsert(*global.subwindow_spawn_position_cursors, window);
                 cursor.* += .{50, 50};
 
                 window_w, window_h := GetWindowSize(window);
