@@ -66,6 +66,95 @@ g_text_language: enum {
 
 g_color_value := OMG.Vec4f.{1,1,1,1};
 
+Entity :: struct {
+    id: int;
+    name: string;
+    type: string;
+    visible: bool;
+}
+
+g_entity_table: [..]Entity;
+g_table_flags: OMG.TableFlags;
+
+SortEntities :: (params: *OMG.TableSortParams) {
+    #import "Sort";
+    #import "String";
+
+    for params.column_params {
+        if it.str_id == {
+        case "id";
+            if it.direction == .Ascending {
+                quick_sort(g_entity_table, (a, b) => a.id - b.id);
+            } else {
+                quick_sort(g_entity_table, (a, b) => b.id - a.id);
+            }
+        case "name";
+            if it.direction == .Ascending {
+                quick_sort(g_entity_table, (a, b) => compare(a.name, b.name));
+            } else {
+                quick_sort(g_entity_table, (a, b) => -compare(a.name, b.name));
+            }
+        case "type";
+            if it.direction == .Ascending {
+                quick_sort(g_entity_table, (a, b) => compare(a.type, b.type));
+            } else {
+                quick_sort(g_entity_table, (a, b) => -compare(a.type, b.type));
+            }
+        }
+    }
+
+    if params.column_params.count == 0 {
+        quick_sort(g_entity_table, (a, b) => a.id - b.id);
+    }
+
+    params.modified = false;
+}
+
+FillEntities :: () {
+    Random :: #import "Random";
+
+    RandomName :: () -> string {
+        Names :: string.[
+            "",
+            "Enemy",
+            "Wall",
+            "Floor",
+            "Tree",
+            "Rock",
+            "Foliage",
+            "Light",
+        ];
+
+        index := Random.random_get() % Names.count;
+        suffix := Random.random_get() % 100;
+
+        return ifx suffix > 0 && index > 0 then sprint("%.%", Names[index], suffix) else Names[index];
+    }
+
+    RandomType :: () -> string {
+        Types :: string.[
+            "Static Mesh",
+            "Skinned Mesh",
+            "Point Light",
+            "Directional Light",
+            "Spot Light",
+            "Particle Emitter",
+        ];
+
+        index := Random.random_get() % Types.count;
+
+        return Types[index];
+    }
+
+    for i: 0..100 {
+        e := array_add(*g_entity_table);
+        e.id = i + 1;
+        e.name = RandomName();
+        e.type = RandomType();
+        e.visible = Random.random_get_zero_to_one() > 0.5;
+    }
+}
+
 Pangrams :: string.[
     // English
     "Pack my box with five dozen liquor jugs.",
@@ -293,7 +382,56 @@ WidgetsGallery :: (parent: *OMG.Node) {
     }
 
     trees := OMG.CollapsingHeader(scroll_view, "Trees");
+
     tables := OMG.CollapsingHeader(scroll_view, "Tables");
+    if tables {
+        if g_entity_table.count == 0 {
+            FillEntities();
+        }
+
+        flags := OMG.LabelAndContent(tables, "Flags");
+        OMG.EnumCombo(flags, *g_table_flags);
+
+        table := OMG.Table(tables, g_table_flags);
+
+        if !g_table_flags & .FitContent {
+            OMG.SetHeight(table, OMG.SizePx(500));
+        }
+
+        OMG.TableAddColumn(table, "ID", "id", OMG.SizeFill(0.2), flags=.Sortable);
+        OMG.TableAddColumn(table, "Name", "name", OMG.SizeFill(0.4), flags=.Sortable);
+        OMG.TableAddColumn(table, "Type", "type", OMG.SizeFill(0.4), flags=.Sortable);
+        OMG.TableAddColumn(table, "Visible", "visible", OMG.SizePx(40));
+        OMG.TableHeadersRow(table);
+
+        sort_params := OMG.GetTableSortParams(table);
+        if sort_params && sort_params.modified {
+            SortEntities(sort_params);
+        }
+
+        for * g_entity_table {
+            cell := OMG.TableNextRow(table);
+
+            OMG.Text(cell, "%", it.id);
+
+            cell = OMG.TableNextColumn(table);
+
+            if it.name {
+                OMG.Text(cell, "%", it.name);
+            } else {
+                text := OMG.Text(cell, "Unnamed");
+                OMG.SetAlpha(*text.text_color, 0.5);
+            }
+
+            cell = OMG.TableNextColumn(table);
+
+            OMG.Text(cell, "%", it.type);
+
+            cell = OMG.TableNextColumn(table);
+            OMG.Checkbox(cell, *it.visible, 15);
+        }
+    }
+
     grids := OMG.CollapsingHeader(scroll_view, "Grids");
     if grids {
         grid := OMG.GridView(grids, .{70, 90}, g_grid_num_items + 1);
