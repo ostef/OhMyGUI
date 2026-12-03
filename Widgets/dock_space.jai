@@ -385,7 +385,9 @@ DockSpace :: (parent: *Node, id: ID, dock_node: *DockNode, style: *DockSpaceStyl
             SetSize(content, SizeFill(), SizeFill());
             SetLayout(content, .TopToBottom);
 
-            dock_node.tab_bar = TabBar(content, "docked_subwindows_tab_bar", style=*style.tab_bar);
+            if dock_node.docked_subwindows.count > 0 {
+                dock_node.tab_bar = TabBar(content, "docked_subwindows_tab_bar", style=*style.tab_bar);
+            }
 
             if dock_node.show_target_split {
                 if dock_node.target_split == .None {
