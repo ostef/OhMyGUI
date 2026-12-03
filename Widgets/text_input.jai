@@ -840,6 +840,9 @@ NumberInput :: (
     modified: bool;
     submitted: bool;
 
+    real_min := Min(min, max);
+    real_max := Max(min, max);
+
     allow_dragging := (flags & .NoDragging) == 0;
 
     node := GetNode(parent, location=location);
@@ -865,9 +868,9 @@ NumberInput :: (
 
             prev_value := value.*;
 
-            value.* = xx clamp(context.omg.mouse_captured_node_value.x + delta * step * 0.1, xx min, xx max);
+            value.* = xx clamp(context.omg.mouse_captured_node_value.x + delta * step * 0.1, xx real_min, xx real_max);
             if GetModState() != .Shift {
-                value.* = xx clamp(Snap(cast(float, value.*), xx step), xx min, xx max);
+                value.* = xx clamp(Snap(cast(float, value.*), xx step), xx real_min, xx real_max);
             }
 
             modified |= value.* != prev_value;
