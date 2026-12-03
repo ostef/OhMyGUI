@@ -1057,7 +1057,7 @@ ColorInput :: (
         if flags & .IntegerMode {
             v := cast(u8, clamp(value.x * 255, 0, 255));
 
-            modified |= IntInput(r_field, *v, 0, 255, 1, style=*style.number_input);
+            modified |= IntInput(r_field, *v, 0, 255, 10, style=*style.number_input);
             if modified {
                 value.x = v / 255.0;
             }
@@ -1070,7 +1070,7 @@ ColorInput :: (
         if flags & .IntegerMode {
             v := cast(u8, clamp(value.y * 255, 0, 255));
 
-            modified |= IntInput(g_field, *v, 0, 255, 1, style=*style.number_input);
+            modified |= IntInput(g_field, *v, 0, 255, 10, style=*style.number_input);
             if modified {
                 value.y = v / 255.0;
             }
@@ -1081,11 +1081,11 @@ ColorInput :: (
         b_field := LabelAndContent(inputs, "B", style=*style.label_and_content);
 
         if flags & .IntegerMode {
-            v := cast(u8, clamp(value.y * 255, 0, 255));
+            v := cast(u8, clamp(value.z * 255, 0, 255));
 
-            modified |= IntInput(b_field, *v, 0, 255, 1, style=*style.number_input);
+            modified |= IntInput(b_field, *v, 0, 255, 10, style=*style.number_input);
             if modified {
-                value.y = v / 255.0;
+                value.z = v / 255.0;
             }
         } else {
             modified |= FloatInput(b_field, *value.y, 0, 1, 0.1, style=*style.number_input);
@@ -1097,7 +1097,7 @@ ColorInput :: (
             if flags & .IntegerMode {
                 v := cast(u8, clamp(value.w * 255, 0, 255));
 
-                modified |= IntInput(a_field, *v, 0, 255, 1, style=*style.number_input);
+                modified |= IntInput(a_field, *v, 0, 255, 10, style=*style.number_input);
                 if modified {
                     value.w = v / 255.0;
                 }
