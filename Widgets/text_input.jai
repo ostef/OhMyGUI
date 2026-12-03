@@ -866,8 +866,8 @@ NumberInput :: (
             prev_value := value.*;
 
             value.* = xx clamp(context.omg.mouse_captured_node_value.x + delta * step * 0.1, xx min, xx max);
-            if GetModState() != .Shift {
-                value.* = xx Snap(cast(float, value.*), cast(float, step));
+            if GetModState() != .Shift && value.* != min && value.* != max {
+                value.* = xx Snap(value.*, step);
             }
 
             modified |= value.* != prev_value;
