@@ -4,6 +4,7 @@ g_rect_corner_radiuses: OMG.Vec4f;
 g_rect_blur := 0.0;
 g_rect_outline_blur_sides := OMG.LineSides.All;
 g_rect_outline_thickness := 10.0;
+g_rect_outline_edges := OMG.RectEdges.All;
 g_drawing_examples_opened := true;
 
 DrawingExamplesSubwindow :: (window: *OMG.Window) {
@@ -63,6 +64,9 @@ DrawingExamplesSubwindow :: (window: *OMG.Window) {
         blur := OMG.LabelAndContent(rect_outline, "Blur");
         OMG.FloatInput(blur, *g_rect_blur, 0, 1000, 1);
 
+        edges := OMG.LabelAndContent(rect_outline, "Edges");
+        OMG.EnumCombo(edges, *g_rect_outline_edges);
+
         color := OMG.LabelAndContent(rect_outline, "Color");
         OMG.ColorInput(color, *g_rect_color);
 
@@ -81,7 +85,7 @@ DrawingExamplesSubwindow :: (window: *OMG.Window) {
             center := (node.rect.zw + node.rect.xy) * 0.5;
             bounds := OMG.Vec4f.{xy=center - g_rect_size * 0.5, zw=center + g_rect_size * 0.5};
 
-            OMG.DrawRectOutline(draw_list, bounds, g_rect_color, g_rect_outline_thickness, g_rect_corner_radiuses, blur_size=g_rect_blur, blur_sides=g_rect_outline_blur_sides);
+            OMG.DrawRectOutline(draw_list, bounds, g_rect_color, g_rect_outline_thickness, g_rect_corner_radiuses, blur_size=g_rect_blur, blur_sides=g_rect_outline_blur_sides, edges=g_rect_outline_edges);
 
             return true;
         });

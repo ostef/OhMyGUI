@@ -730,6 +730,10 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
         child_gap = .{2,0};
         padding = .{6,6,6,0};
         SetColors(*background_colors, base_background_color);
+
+        styling_flags |= .NoTopBorder | .NoLeftBorder | .NoRightBorder;
+        border_size = 1;
+        SetColors(*border_colors, base_accent_color);
     }
     SetStyle(theme, "tab_bar", theme.tab_bar);
 

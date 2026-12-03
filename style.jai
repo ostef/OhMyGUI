@@ -133,6 +133,7 @@ BoxStyle :: struct {
     outer_shadow_color: RGBA8;
     inner_shadow_size: float;
     inner_shadow_color: RGBA8;    ///> Size of the inner shadow. Warning: Currently a size greater than the smallest corner radius will produce visual artifacts (except for a size or min corner radius of 0)
+    styling_flags: NodeStylingFlags;
 }
 
 SetColors :: (using style: *StateStyle(BoxStyle), base_background_color: RGBA8) {
@@ -159,6 +160,7 @@ Apply :: inline (node: *Node, style: BoxStyle) {
     node.outer_shadow_color = style.outer_shadow_color;
     node.inner_shadow_size = style.inner_shadow_size;
     node.inner_shadow_color = style.inner_shadow_color;
+    node.styling_flags |= style.styling_flags;
 }
 
 /**
@@ -183,7 +185,7 @@ Apply :: inline (node: *Node, style: TextStyle) {
     node.font = style.font;
     node.text_size = style.text_size;
     node.text_color = style.text_color;
-    node.text_effects = style.text_effects;
+    node.styling_flags |= GetNodeStylingFlags(style.text_effects);
     node.outer_shadow_size = style.outer_shadow_size;
     node.outer_shadow_offset = style.outer_shadow_offset;
 }

@@ -743,6 +743,15 @@ DrawRect :: (
     }
 } @Profile
 
+RectEdges :: enum_flags u8 {
+    Left;
+    Right;
+    Top;
+    Bottom;
+
+    All :: Left | Right | Top | Bottom;
+}
+
 DrawRectOutline :: inline (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -751,9 +760,10 @@ DrawRectOutline :: inline (
     corner_radiuses: Vec4f = .{0,0,0,0},
     uv_bounds: Vec4f = .{0,0,0,0},
     blur_size := 0.0,
-    blur_sides := LineSides.All
+    blur_sides := LineSides.All,
+    edges := RectEdges.All
 ) {
-    DrawRectOutline(draw_list, bounds, color, color, color, color, thickness, corner_radiuses, uv_bounds, blur_size, blur_sides);
+    DrawRectOutline(draw_list, bounds, color, color, color, color, thickness, corner_radiuses, uv_bounds, blur_size, blur_sides, edges);
 }
 
 DrawRectOutline :: inline (
@@ -764,9 +774,10 @@ DrawRectOutline :: inline (
     corner_radiuses: Vec4f = .{0,0,0,0},
     uv_bounds: Vec4f = .{0,0,0,0},
     blur_size := 0.0,
-    blur_sides := LineSides.All
+    blur_sides := LineSides.All,
+    edges := RectEdges.All
 ) {
-    DrawRectOutline(draw_list, bounds, colors.top_left, colors.top_right, colors.bottom_left, colors.bottom_right, thickness, corner_radiuses, uv_bounds, blur_size, blur_sides);
+    DrawRectOutline(draw_list, bounds, colors.top_left, colors.top_right, colors.bottom_left, colors.bottom_right, thickness, corner_radiuses, uv_bounds, blur_size, blur_sides, edges);
 }
 
 DrawRectOutline :: (
@@ -780,7 +791,8 @@ DrawRectOutline :: (
     corner_radiuses: Vec4f = .{0,0,0,0},
     uv_bounds: Vec4f = .{0,0,0,0},
     blur_size := 0.0,
-    blur_sides := LineSides.All
+    blur_sides := LineSides.All,
+    edges := RectEdges.All
 ) {
     // We don't use path + DrawPolygonLine here because this produces geometry
     // that can overlap when a corner radius is smaller than the thickness
@@ -807,6 +819,10 @@ DrawRectOutline :: (
         return;
     }
 
+    if edges == 0 {
+        return;
+    }
+
     if blur_size <= 0 {
         blur_sides = 0;
         blur_size = 0;
@@ -823,10 +839,18 @@ DrawRectOutline :: (
         return;
     }
 
+    has_left   := (edges & .Left)   != 0;
+    has_right  := (edges & .Right)  != 0;
+    has_top    := (edges & .Top)    != 0;
+    has_bottom := (edges & .Bottom) != 0;
+
     aa := context.omg.anti_alias_margin;
 
     outer_blur := ifx blur_sides & .Exterior then max(blur_size, aa) else aa;
     inner_blur := ifx blur_sides & .Interior then max(blur_size, aa) else aa;
+
+    // Length of the fade-out that is added where an edge is cut
+    cut_blur := max(outer_blur, inner_blur);
 
     // @Todo: do not emit triangles for the middle part when the thickness is smaller than the anti-alias margins
     thickness = max(thickness - (aa + aa) * 0.5 , 0);
@@ -849,15 +873,76 @@ DrawRectOutline :: (
     PushCornerVertices :: (
         draw_list: *DrawList,
         position: Vec2f, outer_radius: float,
-        $start_angle: float
-    ) -> num_outer_segments: u32, num_inner_segments: u32, num_inner_blur_segments: u32 #expand {
+        $start_angle: float,
+        cut_first: bool, cut_last: bool
+    ) -> num_outer_segments: u32, num_inner_segments: u32, num_inner_blur_segments: u32, cap_start_index: u32 #expand {
         `outer_blur;
         `inner_blur;
+        `cut_blur;
         `thickness;
 
+        if cut_first && cut_last {
+            return 0, 0, 0, 0;
+        }
+
+        has_cut := cut_first || cut_last;
+
         diagonal :: #run SampleCosSinTable(-(start_angle + PI * 0.25));
+        first_direction :: #run SampleCosSinTable(-start_angle);
+
+        // Is the edge that touches the first sample horizontal or vertical?
+        first_is_horizontal := abs(first_direction.y) > 0.5;
 
         if outer_radius <= 0 {
+            if has_cut {
+                // No rounding: end the remaining edge with a straight cut instead of a diagonal.
+                // The remaining edge is the one on the side that is not cut.
+                remaining_is_horizontal := ifx cut_first then !first_is_horizontal else first_is_horizontal;
+
+                s := sign(diagonal);
+
+                normal := ifx remaining_is_horizontal then Vec2f.{0, s.y} else Vec2f.{s.x, 0};
+                cut_direction := ifx remaining_is_horizontal then Vec2f.{s.x, 0} else Vec2f.{0, s.y};
+                cap_offset := cut_direction * cut_blur;
+
+                if outer_blur > 0 {
+                    v := PushVertex(draw_list, position + outer_blur * normal);
+                    v.color &= 0xffffff00;
+                }
+
+                PushVertex(draw_list, position);
+                PushVertex(draw_list, position - thickness * normal);
+
+                if inner_blur > 0 {
+                    v := PushVertex(draw_list, position - (thickness + inner_blur) * normal);
+                    v.color &= 0xffffff00;
+                }
+
+                zero_cap_start := GetCurrentIndex(draw_list);
+
+                if outer_blur > 0 {
+                    v := PushVertex(draw_list, position + outer_blur * normal + cap_offset);
+                    v.color &= 0xffffff00;
+                }
+
+                {
+                    v := PushVertex(draw_list, position + cap_offset);
+                    v.color &= 0xffffff00;
+                }
+
+                {
+                    v := PushVertex(draw_list, position - thickness * normal + cap_offset);
+                    v.color &= 0xffffff00;
+                }
+
+                if inner_blur > 0 {
+                    v := PushVertex(draw_list, position - (thickness + inner_blur) * normal + cap_offset);
+                    v.color &= 0xffffff00;
+                }
+
+                return 0, 0, 0, zero_cap_start;
+            }
+
             if outer_blur > 0 {
                 v := PushVertex(draw_list, position + outer_blur * sign(diagonal));
                 v.color &= 0xffffff00;
@@ -871,20 +956,34 @@ DrawRectOutline :: (
                 v.color &= 0xffffff00;
             }
 
-            return 0, 0, 0;
+            return 0, 0, 0, 0;
         }
 
         center := position - .{sign(diagonal.x) * outer_radius, sign(diagonal.y) * outer_radius};
         inner_radius := outer_radius - thickness;
 
-        num_segments: u32 = xx GetNumSegmentsForCircle(outer_radius + outer_blur, 0.25);
+        // A cut corner only draws half of the arc
+        num_full_segments: u32 = xx GetNumSegmentsForCircle(outer_radius + outer_blur, 0.25);
+        num_segments := ifx has_cut then max((num_full_segments + 1) / 2, 1) else num_full_segments;
+
+        t_begin := ifx cut_first then 0.5 else 0.0;
+        t_end   := ifx cut_last  then 0.5 else 1.0;
+
         num_inner_segments: u32 = xx ifx inner_radius > 0 then num_segments else 0;
         num_inner_blur_segments: u32 = xx ifx thickness + inner_blur < outer_radius then num_segments else 0;
 
+        // Index of the sample that lies on the cut
+        cut_sample: u32 = ifx cut_first then cast(u32, 0) else num_segments;
+        cut_p := Vec2f.{0, 0};
+
         for i: 0..num_segments {
-            t := i / cast(float, num_segments);
+            t := t_begin + (t_end - t_begin) * (i / cast(float, num_segments));
             angle := start_angle + t * PI * 0.5;
             p := SampleCosSinTable(-angle);
+
+            if has_cut && i == cut_sample {
+                cut_p = p;
+            }
 
             if outer_blur > 0 {
                 v := PushVertex(draw_list, center + (outer_radius + outer_blur) * p);
@@ -912,24 +1011,69 @@ DrawRectOutline :: (
             v.color &= 0xffffff00;
         }
 
-        return num_segments, num_inner_segments, num_inner_blur_segments;
+        arc_cap_start: u32 = 0;
+
+        if has_cut {
+            arc_cap_start = GetCurrentIndex(draw_list);
+
+            tangent := Vec2f.{cut_p.y, -cut_p.x};
+            cap_offset := ifx cut_first then -cut_blur * tangent else cut_blur * tangent;
+
+            if outer_blur > 0 {
+                v := PushVertex(draw_list, center + (outer_radius + outer_blur) * cut_p + cap_offset);
+                v.color &= 0xffffff00;
+            }
+
+            {
+                v := PushVertex(draw_list, center + outer_radius * cut_p + cap_offset);
+                v.color &= 0xffffff00;
+            }
+
+            {
+                inner_position := ifx num_inner_segments > 0
+                    then center + inner_radius * cut_p
+                    else position - thickness * sign(diagonal);
+
+                v := PushVertex(draw_list, inner_position + cap_offset);
+                v.color &= 0xffffff00;
+            }
+
+            if inner_blur > 0 {
+                inner_blur_position := ifx num_inner_blur_segments > 0
+                    then center + (inner_radius - inner_blur) * cut_p
+                    else position - (thickness + inner_blur) * sign(diagonal);
+
+                v := PushVertex(draw_list, inner_blur_position + cap_offset);
+                v.color &= 0xffffff00;
+            }
+        }
+
+        return num_segments, num_inner_segments, num_inner_blur_segments, arc_cap_start;
     }
 
+    tl_cut_first := !has_top;
+    tl_cut_last  := !has_left;
     tl_start_index := GetCurrentIndex(draw_list);
-    tl_outer_segments, tl_inner_segments, tl_inner_blur_segments
-        := PushCornerVertices(draw_list, top_left, outer_radiuses.x, PI * 0.5);
+    tl_outer_segments, tl_inner_segments, tl_inner_blur_segments, tl_cap_start
+        := PushCornerVertices(draw_list, top_left, outer_radiuses.x, PI * 0.5, tl_cut_first, tl_cut_last);
 
+    tr_cut_first := !has_right;
+    tr_cut_last  := !has_top;
     tr_start_index := GetCurrentIndex(draw_list);
-    tr_outer_segments, tr_inner_segments, tr_inner_blur_segments
-        := PushCornerVertices(draw_list, top_right, outer_radiuses.y, 0);
+    tr_outer_segments, tr_inner_segments, tr_inner_blur_segments, tr_cap_start
+        := PushCornerVertices(draw_list, top_right, outer_radiuses.y, 0, tr_cut_first, tr_cut_last);
 
+    bl_cut_first := !has_left;
+    bl_cut_last  := !has_bottom;
     bl_start_index := GetCurrentIndex(draw_list);
-    bl_outer_segments, bl_inner_segments, bl_inner_blur_segments
-        := PushCornerVertices(draw_list, bottom_left, outer_radiuses.z, PI);
+    bl_outer_segments, bl_inner_segments, bl_inner_blur_segments, bl_cap_start
+        := PushCornerVertices(draw_list, bottom_left, outer_radiuses.z, PI, bl_cut_first, bl_cut_last);
 
+    br_cut_first := !has_bottom;
+    br_cut_last  := !has_right;
     br_start_index := GetCurrentIndex(draw_list);
-    br_outer_segments, br_inner_segments, br_inner_blur_segments
-        := PushCornerVertices(draw_list, bottom_right, outer_radiuses.w, PI * 1.5);
+    br_outer_segments, br_inner_segments, br_inner_blur_segments, br_cap_start
+        := PushCornerVertices(draw_list, bottom_right, outer_radiuses.w, PI * 1.5, br_cut_first, br_cut_last);
 
     CornerIndices :: struct {
         first_outer: u32;
@@ -946,10 +1090,16 @@ DrawRectOutline :: (
     PushCornerIndices :: (
         draw_list: *DrawList,
         start_index: u32,
-        num_outer_segments: u32, num_inner_segments: u32, num_inner_blur_segments: u32
+        num_outer_segments: u32, num_inner_segments: u32, num_inner_blur_segments: u32,
+        cut_first: bool, cut_last: bool
     ) -> CornerIndices #expand {
         `outer_blur;
         `inner_blur;
+
+        // Corner is not drawn
+        if cut_first && cut_last {
+            return .{};
+        }
 
         using result: CornerIndices = ---;
 
@@ -1032,6 +1182,113 @@ DrawRectOutline :: (
         return result;
     }
 
+    PushCutCapIndices :: (
+        draw_list: *DrawList,
+        indices: CornerIndices,
+        cap_start_index: u32,
+        cut_first: bool, cut_last: bool
+    ) #expand {
+        `outer_blur;
+        `inner_blur;
+
+        if cut_first == cut_last {
+            return;
+        }
+
+        profile: [4]u32;
+        count := 0;
+
+        if cut_first {
+            if outer_blur > 0 {
+                profile[count] = indices.first_outer_blur;
+                count += 1;
+            }
+
+            profile[count] = indices.first_outer;
+            count += 1;
+
+            profile[count] = indices.first_inner;
+            count += 1;
+
+            if inner_blur > 0 {
+                profile[count] = indices.first_inner_blur;
+                count += 1;
+            }
+        } else {
+            if outer_blur > 0 {
+                profile[count] = indices.last_outer_blur;
+                count += 1;
+            }
+
+            profile[count] = indices.last_outer;
+            count += 1;
+
+            profile[count] = indices.last_inner;
+            count += 1;
+
+            if inner_blur > 0 {
+                profile[count] = indices.last_inner_blur;
+                count += 1;
+            }
+        }
+
+        for k: 0..count - 2 {
+            p0 := profile[k];
+            p1 := profile[k + 1];
+            c0 := cap_start_index + cast(u32, k);
+            c1 := c0 + 1;
+
+            // p0 is transparent in the first strip of the exterior blur, p1 in the last strip of the
+            // interior blur. The diagonal must start at the opaque one. For strips where both
+            // are opaque, either diagonal works.
+            p1_is_blur := inner_blur > 0 && k == count - 2;
+
+            if cut_first {
+                // The cap lies in front of the cross section
+                if p1_is_blur {
+                    // Diagonal p0 - c1
+                    PushIndex(draw_list, p0);
+                    PushIndex(draw_list, c0);
+                    PushIndex(draw_list, c1);
+
+                    PushIndex(draw_list, p0);
+                    PushIndex(draw_list, c1);
+                    PushIndex(draw_list, p1);
+                } else {
+                    // Diagonal c0 - p1
+                    PushIndex(draw_list, p0);
+                    PushIndex(draw_list, c0);
+                    PushIndex(draw_list, p1);
+
+                    PushIndex(draw_list, p1);
+                    PushIndex(draw_list, c0);
+                    PushIndex(draw_list, c1);
+                }
+            } else {
+                // The cap lies behind the cross section
+                if p1_is_blur {
+                    // Diagonal p0 - c1
+                    PushIndex(draw_list, c0);
+                    PushIndex(draw_list, p0);
+                    PushIndex(draw_list, c1);
+
+                    PushIndex(draw_list, c1);
+                    PushIndex(draw_list, p0);
+                    PushIndex(draw_list, p1);
+                } else {
+                    // Diagonal c0 - p1
+                    PushIndex(draw_list, c0);
+                    PushIndex(draw_list, p0);
+                    PushIndex(draw_list, p1);
+
+                    PushIndex(draw_list, c0);
+                    PushIndex(draw_list, p1);
+                    PushIndex(draw_list, c1);
+                }
+            }
+        }
+    }
+
     PushEdgeIndices :: (draw_list: *DrawList, a: CornerIndices, b: CornerIndices) #expand {
         if `outer_blur > 0 {
             PushIndex(draw_list, a.first_outer_blur);
@@ -1062,28 +1319,35 @@ DrawRectOutline :: (
         }
     }
 
-    tl_indices := PushCornerIndices(draw_list, tl_start_index, tl_outer_segments, tl_inner_segments, tl_inner_blur_segments);
-    tr_indices := PushCornerIndices(draw_list, tr_start_index, tr_outer_segments, tr_inner_segments, tr_inner_blur_segments);
-    bl_indices := PushCornerIndices(draw_list, bl_start_index, bl_outer_segments, bl_inner_segments, bl_inner_blur_segments);
-    br_indices := PushCornerIndices(draw_list, br_start_index, br_outer_segments, br_inner_segments, br_inner_blur_segments);
+    tl_indices := PushCornerIndices(draw_list, tl_start_index, tl_outer_segments, tl_inner_segments, tl_inner_blur_segments, tl_cut_first, tl_cut_last);
+    PushCutCapIndices(draw_list, tl_indices, tl_cap_start, tl_cut_first, tl_cut_last);
+
+    tr_indices := PushCornerIndices(draw_list, tr_start_index, tr_outer_segments, tr_inner_segments, tr_inner_blur_segments, tr_cut_first, tr_cut_last);
+    PushCutCapIndices(draw_list, tr_indices, tr_cap_start, tr_cut_first, tr_cut_last);
+
+    bl_indices := PushCornerIndices(draw_list, bl_start_index, bl_outer_segments, bl_inner_segments, bl_inner_blur_segments, bl_cut_first, bl_cut_last);
+    PushCutCapIndices(draw_list, bl_indices, bl_cap_start, bl_cut_first, bl_cut_last);
+
+    br_indices := PushCornerIndices(draw_list, br_start_index, br_outer_segments, br_inner_segments, br_inner_blur_segments, br_cut_first, br_cut_last);
+    PushCutCapIndices(draw_list, br_indices, br_cap_start, br_cut_first, br_cut_last);
 
     // Top edge
-    if bounds.z - bounds.x > outer_radiuses.x + outer_radiuses.y {
+    if has_top && bounds.z - bounds.x > outer_radiuses.x + outer_radiuses.y {
         PushEdgeIndices(draw_list, tl_indices, tr_indices);
     }
 
     // Right edge
-    if bounds.w - bounds.y > outer_radiuses.y + outer_radiuses.w {
+    if has_right && bounds.w - bounds.y > outer_radiuses.y + outer_radiuses.w {
         PushEdgeIndices(draw_list, tr_indices, br_indices);
     }
 
     // Bottom edge
-    if bounds.z - bounds.x > outer_radiuses.z + outer_radiuses.w {
+    if has_bottom && bounds.z - bounds.x > outer_radiuses.z + outer_radiuses.w {
         PushEdgeIndices(draw_list, br_indices, bl_indices);
     }
 
     // Left edge
-    if bounds.w - bounds.y > outer_radiuses.x + outer_radiuses.z {
+    if has_left && bounds.w - bounds.y > outer_radiuses.x + outer_radiuses.z {
         PushEdgeIndices(draw_list, bl_indices, tl_indices);
     }
 } @Profile
@@ -1096,6 +1360,7 @@ BoxDrawing :: struct {
     border_colors: BoxColors;
     border_size: float;
     border_inset: float;
+    border_edges := RectEdges.All;
     outer_shadow_color: RGBA8;
     outer_shadow_offset: Vec2f;
     outer_shadow_size: float;
@@ -1147,7 +1412,8 @@ DrawBox :: inline (draw_list: *DrawList, box: BoxDrawing, texture: TextureHandle
         box.border_colors,
         box.border_size,
         box.corner_radiuses,
-        box.uv_bounds
+        box.uv_bounds,
+        edges=box.border_edges
     );
 } @Profile
 
@@ -1312,6 +1578,11 @@ DrawSDFGlyph :: (
     PushIndex(draw_list, first + 3);
 }
 
+TextEffects :: enum_flags u8 {
+    Underline;
+    Strikethrough;
+}
+
 DrawText :: inline (
     draw_list: *DrawList,
     font: *Font,
@@ -1421,6 +1692,7 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
         border_colors=node.border_colors,
         border_size=node.border_size,
         border_inset=node.border_inset,
+        border_edges=GetBorderEdges(node.styling_flags),
         outer_shadow_color=node.outer_shadow_color,
         outer_shadow_offset=node.outer_shadow_offset,
         outer_shadow_size=node.outer_shadow_size,
@@ -1436,7 +1708,7 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
             node.text,
             node.size,
             node.text_color,
-            node.text_effects,
+            GetTextEffects(node.styling_flags),
             justify=(node.flags & .JustifyText) != 0
         );
     } else {
@@ -1446,7 +1718,7 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
             node.text_size,
             node.text,
             node.text_color,
-            node.text_effects
+            GetTextEffects(node.styling_flags)
         );
     }
 

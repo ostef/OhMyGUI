@@ -335,7 +335,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
         text_node.text_size = g_text_size;
         text_node.font = g_text_font;
         text_node.flags |= xx g_text_flags;
-        text_node.text_effects = g_text_effects;
+        text_node.styling_flags |= OMG.GetNodeStylingFlags(g_text_effects);
 
         text_node = OMG.Text(text, "%", Lorem_Ipsum);
         OMG.SetSize(text_node, OMG.SizeFill(), OMG.SizeFit());
@@ -343,7 +343,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
         text_node.text_size = g_text_size;
         text_node.font = g_text_font;
         text_node.flags |= xx g_text_flags;
-        text_node.text_effects = g_text_effects;
+        text_node.styling_flags |= OMG.GetNodeStylingFlags(g_text_effects);
     }
 
     text_inputs := OMG.CollapsingHeader(scroll_view, "Text Inputs");

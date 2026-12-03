@@ -158,12 +158,12 @@ DebugViewNodeProperties :: (data: *DebugViewData, parent: *Node, style: *DebugVi
     DebugViewProperty(parent, *alternate, "Image UV", "%, %, %, %", selected_node.image_uv_bounds.x, selected_node.image_uv_bounds.y, selected_node.image_uv_bounds.z, selected_node.image_uv_bounds.w, style=style);
     DebugViewProperty(parent, *alternate, "Corner Radiuses", "%, %, %, %", selected_node.corner_radiuses.x, selected_node.corner_radiuses.y, selected_node.corner_radiuses.z, selected_node.corner_radiuses.w, style=style);
     DebugViewProperty(parent, *alternate, "Background Colors", "% tl, % tr, % bl, % br", FormatColor(selected_node.background_colors.top_left), FormatColor(selected_node.background_colors.top_right), FormatColor(selected_node.background_colors.bottom_left), FormatColor(selected_node.background_colors.bottom_right), style=style);
-    DebugViewProperty(parent, *alternate, "Border Colors", "% tl, % tr, % bl, % br", FormatColor(selected_node.border_colors.top_left), FormatColor(selected_node.border_colors.top_right), FormatColor(selected_node.border_colors.bottom_left), FormatColor(selected_node.border_colors.bottom_right), style=style);
+    DebugViewProperty(parent, *alternate, "Border Colors", "% tl, % tr, % bl, % br, edges %", FormatColor(selected_node.border_colors.top_left), FormatColor(selected_node.border_colors.top_right), FormatColor(selected_node.border_colors.bottom_left), FormatColor(selected_node.border_colors.bottom_right), GetBorderEdges(selected_node.styling_flags), style=style);
     DebugViewProperty(parent, *alternate, "Border Size", "%", selected_node.border_size, style=style);
     DebugViewProperty(parent, *alternate, "Border Inset", "%", selected_node.border_inset, style=style);
     DebugViewProperty(parent, *alternate, "Outer Shadow", "%, % px, offset %, %", FormatColor(selected_node.outer_shadow_color), selected_node.outer_shadow_size, selected_node.outer_shadow_offset.x, selected_node.outer_shadow_offset.y, style=style);
     DebugViewProperty(parent, *alternate, "Inner Shadow", "%, % px", FormatColor(selected_node.inner_shadow_color), selected_node.inner_shadow_size, style=style);
-    DebugViewProperty(parent, *alternate, "Text", "%, %", FormatColor(selected_node.text_color), selected_node.text_effects, style=style);
+    DebugViewProperty(parent, *alternate, "Text", "%, %", FormatColor(selected_node.text_color), GetTextEffects(selected_node.styling_flags), style=style);
 }
 
 DebugViewOverlay :: (data: *DebugViewData, style: *DebugViewStyle) {

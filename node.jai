@@ -18,9 +18,56 @@ NodeTextFlags :: enum_flags u32 {
     JustifyText :: NodeFlags.JustifyText; ///> When wrapping text, stretch the spaces between words so that wrapped lines span the full node width.
 }
 
-TextEffects :: enum_flags u8 {
-    Underline;
-    Strikethrough;
+NodeStylingFlags :: enum_flags u8 {
+    NoLeftBorder;
+    NoRightBorder;
+    NoTopBorder;
+    NoBottomBorder;
+
+    TextUnderline;
+    TextStrikethrough;
+}
+
+GetNodeStylingFlags :: inline (effects: TextEffects) -> NodeStylingFlags {
+    result: NodeStylingFlags;
+    if effects & .Underline {
+        result |= .TextUnderline;
+    }
+    if effects & .Strikethrough {
+        result |= .TextStrikethrough;
+    }
+
+    return result;
+}
+
+GetBorderEdges :: inline (flags: NodeStylingFlags) -> RectEdges {
+    result: RectEdges;
+    if !(flags & .NoLeftBorder) {
+        result |= .Left;
+    }
+    if !(flags & .NoRightBorder) {
+        result |= .Right;
+    }
+    if !(flags & .NoTopBorder) {
+        result |= .Top;
+    }
+    if !(flags & .NoBottomBorder) {
+        result |= .Bottom;
+    }
+
+    return result;
+}
+
+GetTextEffects :: inline (flags: NodeStylingFlags) -> TextEffects {
+    result: TextEffects;
+    if flags & .TextUnderline {
+        result |= .Underline;
+    }
+    if flags & .TextStrikethrough {
+        result |= .Strikethrough;
+    }
+
+    return result;
 }
 
 /**
@@ -235,7 +282,7 @@ Node :: struct {
         inner_shadow_size: float;     ///> Size of the inner shadow. Warning: Currently a size greater than the smallest corner radius will produce visual artifacts (except for a size or min corner radius of 0).
         inner_shadow_color: RGBA8;
         text_color: RGBA8;
-        text_effects: TextEffects;
+        styling_flags: NodeStylingFlags;
     };
 
     state_flags: NodeStateFlags; ///> The state combination of the node in the current and last frames.
