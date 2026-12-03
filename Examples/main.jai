@@ -98,6 +98,8 @@ main :: () {
         }
     }
 
+    InitGallery();
+
     program_start := current_time_monotonic();
     g_delta_time = 1 / 60.0;
     while !g_quit {
