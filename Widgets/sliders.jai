@@ -128,13 +128,13 @@ Slider :: (
             scroll := ScrollBehavior(slider);
             if !(flags & .NoScrollY) && scroll.y != 0 {
                 fvalue = clamp(fvalue + sign(fmax - fmin) * sign(scroll.y) * cast(float, step), real_min, real_max);
-                fvalue = Snap(fvalue, fstep);
+                fvalue = clamp(Snap(fvalue, fstep), real_min, real_max);
 
                 interacting = true;
             }
             if !(flags & .NoScrollX) && scroll.x != 0 {
                 fvalue = clamp(fvalue + sign(fmax - fmin) * sign(scroll.x) * cast(float, step), real_min, real_max);
-                fvalue = Snap(fvalue, fstep);
+                fvalue = clamp(Snap(fvalue, fstep), real_min, real_max);
 
                 interacting = true;
             }
@@ -164,7 +164,7 @@ Slider :: (
             new_offset := mouse - (background.rect.xy[axis] + base_background_padding.x);
             new_value := lerp(fmin, fmax, clamp(new_offset / offset_max, 0, 1));
 
-            fvalue = Snap(new_value, fstep);
+            fvalue = clamp(Snap(new_value, fstep), real_min, real_max);
 
             context.omg.mouse_captured_node_value = .{};
             context.omg.mouse_captured_node_value.xy[axis] = InverseLerp(fmin, fmax, fvalue) * offset_max;
@@ -179,7 +179,7 @@ Slider :: (
             new_offset += context.omg.mouse_captured_node_value.xy[axis];
             new_value := lerp(fmin, fmax, clamp(new_offset / offset_max, 0, 1));
 
-            fvalue = Snap(new_value, fstep);
+            fvalue = clamp(Snap(new_value, fstep), real_min, real_max);
 
             interacting = true;
         }
