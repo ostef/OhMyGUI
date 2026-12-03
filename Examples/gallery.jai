@@ -282,7 +282,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
     OMG.PushDisabled(g_disabled);
     defer OMG.PopDisabled();
 
-    scroll_view := OMG.ScrollView(parent, .NoScrollbarX);
+    scroll_view := OMG.ScrollView(parent, .NoBackground | .NoScrollbarX);
 
     buttons := OMG.CollapsingHeader(scroll_view, "Buttons");
     if buttons {

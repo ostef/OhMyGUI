@@ -362,6 +362,8 @@ ScrollViewFlags :: enum_flags {
     NoScrollY;
     NoScrollbarX;
     NoScrollbarY;
+    NoBackground;
+
     NoScrollbar :: NoScrollbarX | NoScrollbarY;
 }
 
@@ -376,7 +378,9 @@ ScrollView :: (parent: *Node, flags: ScrollViewFlags = 0, style: *ScrollViewStyl
         SetSize(node, SizeFill(), SizeFill());
         SetLayout(node, .None);
 
-        Apply(node, style.background);
+        if !(flags & .NoBackground) {
+            Apply(node, style.background);
+        }
 
         content_and_hscrollbar, content_and_vscrollbar: *Node;
         content_parent := node;
