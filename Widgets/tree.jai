@@ -157,9 +157,7 @@ TreeNode :: (parent: *Node, text: string, flags: TreeNodeFlags = 0, style: *Tree
             SetSize(contents, SizeFill(), SizeFit());
             SetLayout(contents, .TopToBottom);
 
-            // Inherit the parent's layout properties
             SetChildGap(contents, parent.child_gap);
-            SetPadding(contents, parent.padding);
 
             if !(flags & .NoIndent) {
                 contents.padding.x = style.indent;
