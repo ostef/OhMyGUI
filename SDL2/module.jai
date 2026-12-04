@@ -15,16 +15,16 @@ WindowData :: struct {
 }
 
 GetPlatformFuncs :: () -> PlatformFunctions {
-    using funcs: PlatformFunctions;
+    funcs: PlatformFunctions;
 
-    InitWindow = (window: *Window) {
+    funcs.InitWindow = (window: *Window) {
         window.platform_data = New(WindowData);
         #if OS == .WINDOWS {
             InitWindowsWindow(window);
         }
     }
 
-    UninitWindow = (window: *Window) {
+    funcs.UninitWindow = (window: *Window) {
         #if OS == .WINDOWS {
             UninitWindowsWindow(window);
         }
@@ -34,42 +34,42 @@ GetPlatformFuncs :: () -> PlatformFunctions {
     }
 
     #if OS == .WINDOWS {
-        EnableCustomWindowDecorations = (window: *Window) -> bool {
+        funcs.EnableCustomWindowDecorations = (window: *Window) -> bool {
             return EnableCustomWindowDecorations(window);
         }
 
-        DisableCustomWindowDecorations = (window: *Window) {
+        funcs.DisableCustomWindowDecorations = (window: *Window) {
             DisableCustomWindowDecorations(window);
         }
     }
 
-    GetWindowTitle = (window: *Window) -> string {
+    funcs.GetWindowTitle = (window: *Window) -> string {
         title := SDL_GetWindowTitle(window.platform_handle);
         return copy_string(to_string(title));
     }
 
-    SetWindowTitle = (window: *Window, title: string) {
+    funcs.SetWindowTitle = (window: *Window, title: string) {
         ctitle := to_c_string(title ,, temp);
         SDL_SetWindowTitle(window.platform_handle, ctitle);
     }
 
-    GetWindowPosition = (window: *Window) -> int, int {
+    funcs.GetWindowPosition = (window: *Window) -> int, int {
         x, y: s32;
         SDL_GetWindowPosition(window.platform_handle, *x, *y);
         return x, y;
     }
 
-    SetWindowPosition = (window: *Window, x: int, y: int) {
+    funcs.SetWindowPosition = (window: *Window, x: int, y: int) {
         SDL_SetWindowPosition(window.platform_handle, xx x, xx y);
     }
 
-    GetWindowSize = (window: *Window) -> int, int {
+    funcs.GetWindowSize = (window: *Window) -> int, int {
         w, h: s32;
         SDL_GetWindowSize(window.platform_handle, *w, *h);
         return w, h;
     }
 
-    SetWindowSize = (window: *Window, width: int, height: int) {
+    funcs.SetWindowSize = (window: *Window, width: int, height: int) {
         #if OS == .WINDOWS {
             if window.has_custom_decorations {
                 SetCustomWindowDecorationsSize(window, xx width, xx height);
@@ -80,7 +80,7 @@ GetPlatformFuncs :: () -> PlatformFunctions {
         SDL_SetWindowSize(window.platform_handle, xx width, xx height);
     }
 
-    GetWindowFlags = (window: *Window) -> PlatformWindowFlags {
+    funcs.GetWindowFlags = (window: *Window) -> PlatformWindowFlags {
         flags := SDL_GetWindowFlags(window.platform_handle);
 
         result: PlatformWindowFlags;
@@ -103,21 +103,21 @@ GetPlatformFuncs :: () -> PlatformFunctions {
         return result;
     }
 
-    GetMousePosition = () -> int, int {
+    funcs.GetMousePosition = () -> int, int {
         mx, my: s32;
         SDL_GetGlobalMouseState(*mx, *my);
         return mx, my;
     }
 
-    CaptureMouse = (capture: bool) {
+    funcs.CaptureMouse = (capture: bool) {
         SDL_CaptureMouse(xx capture);
     }
 
-    SetCursor = (handle: PlatformCursorHandle) {
+    funcs.SetCursor = (handle: PlatformCursorHandle) {
         SDL_SetCursor(handle);
     }
 
-    CreateRGBA8Cursor = (pixels: *void, width: u32, height: u32, hot_x_01: float, hot_y_01: float) -> PlatformCursorHandle {
+    funcs.CreateRGBA8Cursor = (pixels: *void, width: u32, height: u32, hot_x_01: float, hot_y_01: float) -> PlatformCursorHandle {
         SDL_PIXELFORMAT_RGBA8888 :: 0x16462004;
         SDL_PIXELFORMAT_ABGR8888 :: 0x16762004;
 
@@ -141,7 +141,7 @@ GetPlatformFuncs :: () -> PlatformFunctions {
         return result;
     }
 
-    CreateSystemCursor = (system_cursor: SystemCursor) -> PlatformCursorHandle {
+    funcs.CreateSystemCursor = (system_cursor: SystemCursor) -> PlatformCursorHandle {
         SDL_Cursors :: SDL_SystemCursor.[
             ARROW,
             IBEAM,
@@ -159,11 +159,11 @@ GetPlatformFuncs :: () -> PlatformFunctions {
         return xx SDL_CreateSystemCursor(SDL_Cursors[system_cursor]);
     }
 
-    DestroyCursor = (cursor: PlatformCursorHandle) {
+    funcs.DestroyCursor = (cursor: PlatformCursorHandle) {
         SDL_FreeCursor(xx cursor);
     }
 
-    GetClipboardText = () -> string {
+    funcs.GetClipboardText = () -> string {
         SDL_free :: (ptr: *void) #foreign SDL2;
 
         ctext := SDL_GetClipboardText();
@@ -172,12 +172,12 @@ GetPlatformFuncs :: () -> PlatformFunctions {
         return copy_string(to_string(ctext));
     }
 
-    SetClipboardText = (text: string) {
+    funcs.SetClipboardText = (text: string) {
         ctext := to_c_string(text ,, temp);
         SDL_SetClipboardText(ctext);
     }
 
-    HasClipboardText = () -> bool {
+    funcs.HasClipboardText = () -> bool {
         return xx SDL_HasClipboardText();
     }
 

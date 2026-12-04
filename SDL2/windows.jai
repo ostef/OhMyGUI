@@ -45,7 +45,7 @@ UninitWindowsWindow :: (window: *Window) {
     }
 
     for g_windows {
-        if it == windows {
+        if it == window {
             remove it;
         }
     }
@@ -59,7 +59,6 @@ EnableCustomWindowDecorations :: (window: *Window) -> bool {
 
     window_proc_event_context = *context;
     initial_window_proc = xx Win32.SetWindowLongPtrW(hwnd, Win32.GWL_WNDPROC, xx cast(*void, CustomWindowDecorationsProc));
-    array_add(*g_custom_window_decorations, decorations);
 
     Win32.SetWindowPos(hwnd, null, 0, 0, 0, 0, Win32.SWP_FRAMECHANGED | Win32.SWP_NOMOVE | Win32.SWP_NOSIZE | Win32.SWP_NOZORDER | Win32.SWP_NOACTIVATE);
 
@@ -107,7 +106,7 @@ CustomWindowDecorationsProc :: (hwnd: Win32.HWND, message: u32, wparam: Win32.WP
         return Win32.DefWindowProcW(hwnd, message, wparam, lparam);
     }
 
-    data := cast(*WindowData, it.platform_data);
+    data := cast(*WindowData, window.platform_data);
 
     push_context,defer_pop data.window_proc_event_context.*;
 
