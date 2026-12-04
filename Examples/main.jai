@@ -18,6 +18,7 @@ OMG_GL :: #import "OhMyGUI/GL";
 
 #load "gallery.jai";
 #load "draw.jai";
+#load "style.jai";
 #load "node_editor.jai";
 
 g_quit := false;
@@ -157,6 +158,7 @@ main :: () {
 
         WidgetsGallerySubwindow(window);
         DrawingExamplesSubwindow(window);
+        StyleEditorSubwindow(window);
 
         if g_node_graph_window {
             ShowNodeGraphWindow(OMG.GetWindow(g_node_graph_window));
