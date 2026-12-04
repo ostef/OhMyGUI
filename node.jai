@@ -688,6 +688,7 @@ PopID :: inline () {
 }
 
 GetID :: inline (id: ID, base: ID) -> ID {
+    base = fnv1a_hash(base); // Apply extra hash so when id == base we don't get 0
     return fnv1a_hash(id, base);
 }
 
