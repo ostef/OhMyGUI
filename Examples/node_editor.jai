@@ -375,7 +375,6 @@ NodeGraphPort :: (parent: *OMG.Node, port: *GraphNodePort) -> *OMG.Node {
     OMG.SetChildAlign(container, 0, 0.5);
     OMG.SetPadding(container, 5, 2);
     OMG.SetChildGap(container, 5);
-    container.flags |= .NoPaddedClip;
 
     if port.description {
         OMG.FocusTooltip(container, "Type: %\n%", cast(*Type, *port.type).*, port.description);

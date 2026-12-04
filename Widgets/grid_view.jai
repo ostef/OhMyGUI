@@ -29,8 +29,6 @@ GridView :: (parent: *Node, item_size: Vec2f, item_count := -1, style: *GridView
         SetSize(node, SizeFill(), SizeFit());
         SetLayout(node, .TopToBottom);
 
-        node.flags |= .NoPaddedClip;
-
         Apply(node, style.background);
 
         data := AddUserData(node, GridViewData);

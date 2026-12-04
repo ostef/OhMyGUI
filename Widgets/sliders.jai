@@ -122,7 +122,6 @@ Slider :: (
             slider.padding.xy[axis] = xx ceil(style.handle_size.x * 0.5);
             slider.padding.zw[axis] = xx ceil(style.handle_size.x * 0.5);
         }
-        slider.flags |= .NoPaddedClip;
 
         if !((flags & .NoScrollX) && (flags & .NoScrollY)) {
             scroll := ScrollBehavior(slider);

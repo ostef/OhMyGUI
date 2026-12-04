@@ -1737,13 +1737,13 @@ DrawNodes :: (draw_list: *DrawList, node: *Node) {
 
     if node.num_children > 0 {
         if !(node.flags & .NoClip) {
-            if node.flags & .NoPaddedClip {
-                PushClipBox(*node.window.draw_list, node.rect, node.corner_radiuses);
-            } else {
+            if node.flags & .PaddedClip {
                 bounds := node.rect;
                 bounds.xy += ToVec2f(node.padding.xy);
                 bounds.zw -= ToVec2f(node.padding.zw);
                 PushClipBox(*node.window.draw_list, bounds, node.corner_radiuses);
+            } else {
+                PushClipBox(*node.window.draw_list, node.rect, node.corner_radiuses);
             }
         }
 

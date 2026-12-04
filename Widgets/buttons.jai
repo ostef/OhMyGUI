@@ -626,7 +626,6 @@ ChevronButton :: (parent: *Node, size: float, direction: ArrowDirection, style: 
     EnsureStyle(*style, "button_small");
 
     clicked, button := Button(parent, SizePx(size), SizePx(size), style, location);
-    button.flags |= .NoPaddedClip;
 
     state := GetState(button);
     Chevron(button, SizeFill(), SizeFill(), direction, style.states[state].text.text_color);

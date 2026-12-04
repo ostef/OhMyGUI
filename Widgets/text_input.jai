@@ -847,8 +847,6 @@ NumberInput :: (
 
     node := GetNode(parent, location=location);
     {
-        node.flags |= .NoPaddedClip;
-
         SetSize(node, SizeFill(), SizeFit());
         SetChildAlign(node, 0, 0.5);
 
@@ -969,8 +967,6 @@ TextInput :: (parent: *Node, flags: TextInputFlags = 0, style: *TextInputStyle =
 
     input_field := GetNode(parent, location=location);
     {
-        input_field.flags |= .NoPaddedClip;
-
         SetSize(input_field, SizeFill(), SizeFit());
         SetChildAlign(input_field, 0, 0.5);
 

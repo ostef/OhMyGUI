@@ -150,7 +150,6 @@ HSVTriangleWheel :: (parent: *Node, using data: *ColorPickerData, style: *HSVTri
         SetUserData(node, data);
         SetUserData(node, style.*);
         SetPadding(node, style.padding);
-        node.flags |= .NoPaddedClip;
 
         modified |= HueWheel(node, data, style);
         modified |= SaturationValueTriangle(node, data, style);
@@ -575,7 +574,6 @@ ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle, locatio
 
 PickColorButton :: (parent: *Node, color: *Vec4f, previous_color: Vec4f, data: *ColorPickerData, location := #caller_location) -> *Node {
     clicked, pick_button := Toggle(parent, SizePx(32), SizePx(32), *data.picking_color, location=location);
-    pick_button.flags |= .NoPaddedClip;
     pick_button.padding = .{7,7,7,7};
 
     if clicked {
@@ -884,7 +882,6 @@ ColorPicker :: (
         SetChildGap(right, 5);
 
         SetChildAlign(right, 0.5, 0.5);
-        right.flags |= .NoPaddedClip;
 
         previews := GetNode(right);
         previews.flags |= .NoClip;
