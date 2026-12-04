@@ -60,6 +60,11 @@ GetDefaultThemes :: inline () -> light: *Theme, dark: *Theme {
  * Setup a DefaultTheme using a text size, a base color for the background and a base color for accentuation.
  */
 SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_background_color: RGBA8, base_accent_color: RGBA8, rounding_factor := 1.0) {
+    // Reset styles but keep the Theme struct intact
+    old_theme := theme.theme;
+    theme.* = .{};
+    theme.theme = old_theme;
+
     button_base_background_color := MakeTone(base_background_color, 0.25);
 
     {
