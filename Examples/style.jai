@@ -43,25 +43,27 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
         }
     }
 
-    OMG.HorizontalSeparatorText(subwindow, "Quick Setup");
+    if current_theme == *g_style_editor_custom_theme {
+        OMG.HorizontalSeparatorText(subwindow, "Quick Setup");
 
-    base_text_size := OMG.LabelAndContent(subwindow, "Base Text Size");
-    OMG.FloatInput(base_text_size, *g_style_editor_base_text_size, 2, 100, 1);
+        base_text_size := OMG.LabelAndContent(subwindow, "Base Text Size");
+        OMG.FloatInput(base_text_size, *g_style_editor_base_text_size, 2, 100, 1);
 
-    base_background_color := OMG.LabelAndContent(subwindow, "Base Background Color");
-    OMG.ColorInput(base_background_color, *g_style_editor_base_background_color);
+        base_background_color := OMG.LabelAndContent(subwindow, "Base Background Color");
+        OMG.ColorInput(base_background_color, *g_style_editor_base_background_color);
 
-    base_accent_color := OMG.LabelAndContent(subwindow, "Base Accent Color");
-    OMG.ColorInput(base_accent_color, *g_style_editor_base_accent_color);
+        base_accent_color := OMG.LabelAndContent(subwindow, "Base Accent Color");
+        OMG.ColorInput(base_accent_color, *g_style_editor_base_accent_color);
 
-    rounding_factor := OMG.LabelAndContent(subwindow, "Rounding Factor");
-    OMG.FloatInput(rounding_factor, *g_style_editor_rounding_factor, 0, 5, 0.1);
+        rounding_factor := OMG.LabelAndContent(subwindow, "Rounding Factor");
+        OMG.FloatInput(rounding_factor, *g_style_editor_rounding_factor, 0, 5, 0.1);
 
-    setup, setup_btn := OMG.Button(subwindow, "Apply", style=OMG.GetStyle("button_accent", OMG.ButtonStyle));
-    OMG.SetWidth(setup_btn, OMG.SizeFill());
+        setup, setup_btn := OMG.Button(subwindow, "Apply", style=OMG.GetStyle("button_accent", OMG.ButtonStyle));
+        OMG.SetWidth(setup_btn, OMG.SizeFill());
 
-    if setup {
-        OMG.SetupDefaultTheme(*g_style_editor_custom_theme, g_style_editor_base_text_size, g_style_editor_base_background_color, g_style_editor_base_accent_color, g_style_editor_rounding_factor);
+        if setup {
+            OMG.SetupDefaultTheme(*g_style_editor_custom_theme, g_style_editor_base_text_size, g_style_editor_base_background_color, g_style_editor_base_accent_color, g_style_editor_rounding_factor);
+        }
     }
 
     OMG.Separator(subwindow);
