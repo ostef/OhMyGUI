@@ -277,8 +277,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
 
         handle_size = .{32,8};
 
-        normal.background.corner_radiuses = Vec4f.{1,1,1,1} * background_size * 0.5;
-        normal.handle.corner_radiuses = Vec4f.{1,1,1,1} * handle_size.y * 0.5;
+        normal.handle.corner_radiuses = Vec4f.{5,5,5,5} * rounding_factor;
 
         focused = normal;
         hot = normal;
@@ -434,7 +433,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
 
         background.outer_shadow_color = MakeRGBA8(0,0,0,0.25);
         background.outer_shadow_offset = .{6,6};
-        background.outer_shadow_size = 5;
+        background.outer_shadow_size = 10;
 
         docked_background = background;
         docked_background.corner_radiuses = rounding_factor * Vec4f.{0,0,0,0};
@@ -743,6 +742,10 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
         button = theme.button_accent;
         close_button = theme.button_small;
         close_button_size = 20.0;
+
+        for * close_button.states {
+            it.text.text_color = button.states[it_index].text.text_color;
+        }
 
         for * button.states {
             it.background.padding = .{8,6,8,6};
