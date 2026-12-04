@@ -19,33 +19,91 @@ EnumCombo :: inline (
     location := #caller_location
 ) -> modified: bool, button: *Node, menu: *Node
 #modify { return cast(*Type_Info, T).type == .ENUM; } {
-    GetItem :: (index: int, user_data: *void) -> string, selected: bool {
-        value := cast(*T, user_data).*;
+    modified, button, menu := EnumCombo(parent, type_info(T), value, style, location);
+    return modified, button, menu;
+}
 
-        info := type_info(T);
+/**
+ * @brief Combo box widget for enum values.
+ */
+EnumCombo :: inline (
+    parent: *Node,
+    type: *Type_Info_Enum,
+    ptr: *void,
+    style: *ComboStyle = null,
+    location := #caller_location
+) -> modified: bool, button: *Node, menu: *Node {
+    GetItem :: (index: int, user_data: *void) -> string, selected: bool {
+        value := cast(*Any, user_data).*;
+        info := cast(*Type_Info_Enum, value.type);
+        ptr := value.value_pointer;
+
+        value64: s64;
+        if info.runtime_size == {
+        case 1; value64 = cast(*s8, ptr).*;
+        case 2; value64 = cast(*s16, ptr).*;
+        case 4; value64 = cast(*s32, ptr).*;
+        case 8; value64 = cast(*s64, ptr).*;
+        }
+
         if info.enum_type_flags & .FLAGS {
             item := info.values[index];
-            selected := (value & cast,no_check(T, item)) == cast,no_check(T, item);
+            selected := (value64 & item) == item;
 
             return info.names[index], selected;
         } else {
-            _, value_index := array_find(info.values, xx,no_check value);
+            _, value_index := array_find(info.values, value64);
             return info.names[index], index == value_index;
         }
     }
 
-    info := type_info(T);
-    clicked_item, button, menu := Combo(parent, tprint("%", value.*), info.values.count, GetItem, value, style, location);
+    any: Any;
+    any.value_pointer = ptr;
+    any.type = type;
+
+    clicked_item, button, menu := Combo(parent, tprint("%", any), type.values.count, GetItem, *any, style, location);
     if clicked_item >= 0 {
-        if info.enum_type_flags & .FLAGS {
-            item := cast,no_check(T, info.values[clicked_item]);
-            if value.* & item == item {
-                value.* &= ~item;
-            } else {
-                value.* |= item;
+        if type.enum_type_flags & .FLAGS {
+            if type.runtime_size == {
+            case 1;
+                item := cast,no_check(s8, type.values[clicked_item]);
+                if cast(*s8, ptr).* & item == item {
+                    cast(*s8, ptr).* &= ~item;
+                } else {
+                    cast(*s8, ptr).* |= item;
+                }
+
+            case 2;
+                item := cast,no_check(s16, type.values[clicked_item]);
+                if cast(*s16, ptr).* & item == item {
+                    cast(*s16, ptr).* &= ~item;
+                } else {
+                    cast(*s16, ptr).* |= item;
+                }
+
+            case 4;
+                item := cast,no_check(s32, type.values[clicked_item]);
+                if cast(*s32, ptr).* & item == item {
+                    cast(*s32, ptr).* &= ~item;
+                } else {
+                    cast(*s32, ptr).* |= item;
+                }
+
+            case 8;
+                item := cast,no_check(s64, type.values[clicked_item]);
+                if cast(*s64, ptr).* & item == item {
+                    cast(*s64, ptr).* &= ~item;
+                } else {
+                    cast(*s64, ptr).* |= item;
+                }
             }
         } else {
-            value.* = xx,no_check info.values[clicked_item];
+            if type.runtime_size == {
+            case 1; cast(*s8, ptr).*  = xx,no_check type.values[clicked_item];
+            case 2; cast(*s16, ptr).* = xx,no_check type.values[clicked_item];
+            case 4; cast(*s32, ptr).* = xx,no_check type.values[clicked_item];
+            case 8; cast(*s64, ptr).* = xx,no_check type.values[clicked_item];
+            }
         }
     }
 
