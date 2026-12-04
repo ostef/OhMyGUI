@@ -3,9 +3,9 @@
 ID :: u64;
 
 NodeFlags :: enum_flags u32 {
-    TextNode;     ///> Take the text value of the node into account instead of the children (e.g. for fit sizing).
-    WrapText;     ///> Wrap the text when it goes outside the node width.
-    JustifyText;  ///> When wrapping text, stretch the spaces between words so that wrapped lines span the full node width.
+    TextNode;     ///> Perform specific logic for hit test, layout, ...
+    WrapText;     ///> Wrap the text when it goes outside the node width. Requires the TextNode flag.
+    JustifyText;  ///> When wrapping text, stretch the spaces between words so that wrapped lines span the full node width. Requires the WrapText flag.
     Focusable;    ///> Capture mouse focus when hovered if no other foreground node has captured it.
     Scrollable;   ///> Capture scroll focus when hovered if no other foreground node has captured it.
     SortChildren; ///> Before laying out nodes, sort the children based on `Node.z_index`.
@@ -200,12 +200,13 @@ Node :: struct {
     local_id: ID;          ///> Local ID within the parent, unique within the node's siblings.
     index: Bucket_Locator; ///> Index in the node_pool Bucket_Array.
 
-    last_used_on_frame: u64; ///> Keep tracks of when the node was last declared. If a node was not declared during the current frame it is freed.
+    last_used_on_frame: u64; ///> Keeps track of when the node was last declared. If a node was not declared during the current frame it is freed.
     z_index: s32 = -1;       ///> Used when the parent wants to sort children. After sorting this is set to the actual index in the list of children.
 
     draw: (*DrawList, *Node) -> draw_children: bool;          ///> Drawing function for the node. Initialized to the context's default drawing function.
     hit_test: (*Node, point: Vec2f) -> bool = DefaultHitTest; ///> Hit test function. Change this to perform custom hit test logic. Clipping test must be performed inside this function manually.
-    user_data: *NodeUserData;                                  ///> Attached user data.
+
+    user_data: *NodeUserData; ///> Attached user data.
 
     window: *Window; ///> UI window the node was declared in.
     parent: *Node;
@@ -253,12 +254,12 @@ Node :: struct {
         min_size := Vec2f.{-FLOAT32_INFINITY, -FLOAT32_INFINITY}; ///> Min size in pixels.
         max_size := Vec2f.{ FLOAT32_INFINITY,  FLOAT32_INFINITY}; ///> Max size in pixels.
         min_max_size_fit: enum_flags u8 {
-            MinFitWidth;  ///> The width should at least fit children on the X axis
-            MinFitHeight; ///> The height should at least fit children on the Y axis
-            MaxFitWidth;  ///> The width should at most fit children on the X axis
-            MaxFitHeight; ///> The height should at most fit children on the Y axis
+            MinFitWidth;    ///> The width should at least fit children on the X axis
+            MinFitHeight;   ///> The height should at least fit children on the Y axis
+            MaxFitWidth;    ///> The width should at most fit children on the X axis
+            MaxFitHeight;   ///> The height should at most fit children on the Y axis
         }; ///> Flags describing whether the node should fit its child contents as min/max size.
-        child_gap: Vec2b; ///> Gap between children (at most 127). Currently the value on the cross layout axis is unused, until we have element wrapping.
+        child_gap: Vec2b; ///> Gap between children (at most 127). The value on the cross layout axis is not used by the layout system, but might be useful for specific widgets.
         padding: Vec4b;   ///> Inner padding applied on the left, top, right and bottom of the node (at most 127).
         child_layout_mode := LayoutMode.LeftToRight;
     };
@@ -275,11 +276,11 @@ Node :: struct {
         background_colors: BoxColors; ///> Colors for each corner of the background.
         border_colors: BoxColors;     ///> Colors for each corner of the border.
         border_size: float;           ///> Thickness of the border. Border is applied *within* the node.
-        border_inset: float;          ///> Amount of inset applied to the border, positive means the border will be smaller than the background, negative means it will go outside.
+        border_inset: float;          ///> Amount of inset applied to the border, positive means the border will be smaller than the background, negative means it will be larger.
         outer_shadow_size: float;
         outer_shadow_offset: Vec2f;
         outer_shadow_color: RGBA8;
-        inner_shadow_size: float;     ///> Size of the inner shadow. Warning: Currently a size greater than the smallest corner radius will produce visual artifacts (except for a size or min corner radius of 0).
+        inner_shadow_size: float;     ///> Size of the inner shadow.
         inner_shadow_color: RGBA8;
         text_color: RGBA8;
         styling_flags: NodeStylingFlags;
