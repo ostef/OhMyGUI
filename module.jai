@@ -712,9 +712,6 @@ NewFrame :: (delta_time: float) {
 } @Profile
 
 Render :: () {
-    // @Todo: find a way to not hardcode this
-    ColorPickerSubwindow();
-
     omg := context.omg;
     omg.layout_time_last_frame = 0;
     omg.draw_time_last_frame = 0;

@@ -27,6 +27,10 @@ HSVTriangleWheelStyle :: struct {
 }
 
 ColorPickerStyle :: struct {
+    popup: BoxStyle;
+    tab_bar: BoxStyle;
+    tab: TabStyle;
+
     wheel: HSVTriangleWheelStyle;
 
     label_and_slider: LabelAndContentStyle;
@@ -50,12 +54,6 @@ ColorPickerStyle :: struct {
 }
 
 ColorPickerData :: struct {
-    mode: enum {
-        HSVWheel;
-        Sliders;
-        Inputs;
-    } = .Sliders;
-
     hsv: HSV;
     modifying_hsv: bool;
     color_before_picking: Vec4f;
@@ -572,9 +570,13 @@ ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle, locatio
     return node;
 }
 
-PickColorButton :: (parent: *Node, color: *Vec4f, previous_color: Vec4f, data: *ColorPickerData, location := #caller_location) -> *Node {
+PickColorButton :: (parent: *Node, color: *Vec4f, previous_color: Vec4f, data: *ColorPickerData, location := #caller_location) -> bool, *Node {
+    modified := data.picking_color;
+
     clicked, pick_button := Toggle(parent, SizePx(32), SizePx(32), *data.picking_color, location=location);
     pick_button.padding = .{7,7,7,7};
+
+    modified |= data.picking_color;
 
     if clicked {
         data.color_before_picking = color.*;
@@ -615,7 +617,7 @@ PickColorButton :: (parent: *Node, color: *Vec4f, previous_color: Vec4f, data: *
     state := GetState(pick_button);
     SetBackgroundColor(pick_icon, 0xffffffff);
 
-    return pick_button;
+    return modified, pick_button;
 }
 
 GetColorAtMousePosition :: inline () -> RGBA8 {
@@ -673,7 +675,7 @@ ColorPicker :: (
     flags: ColorPickerFlags = 0,
     style: *ColorPickerStyle = null,
     location := #caller_location
-) -> ok: bool, cancel: bool, *Node {
+) -> modified: bool, *Node {
     LabelSlider :: (
         parent: *Node,
         label: string,
@@ -699,280 +701,243 @@ ColorPicker :: (
         SetChildGap(content, label_and_content_style.child_gap);
         SetChildAlign(content, label_and_content_style.child_align);
 
-        _, slider := ColoredSlider(content, value, min, max, step, style, dynamic_color);
+        modified, slider := ColoredSlider(content, value, min, max, step, style, dynamic_color);
 
         value_text := Text(content, "%", FormatFloat.{value=value.*, trailing_width=2}, style=*label_and_content_style.text);
         approx_max_text_size := CalculateTextSize(value_text.font, value_text.text_size, "00.00");
         SetWidth(value_text, SizePx(approx_max_text_size.x));
 
-        return slider.state_flags & .Active != 0, slider;
+        return modified, slider;
     }
 
     EnsureStyle(*style, "color_picker");
 
-    picker := GetNode(parent, location);
-    {
-        SetLayout(picker, .LeftToRight);
-        SetSize(picker, SizeFill(), SizeFill());
-        SetChildGap(picker, 10);
+    modified := false;
 
-        data := AddUserData(picker, ColorPickerData);
-        if !data.modifying_hsv {
+    picker := GetNode(parent);
+    SetSize(picker, SizeFill(), SizeFill());
+    SetLayout(picker, .LeftToRight);
+    SetPadding(picker, 10, 10);
+    SetChildGap(picker, 20);
+
+    data := AddUserData(picker, ColorPickerData);
+    if !data.modifying_hsv {
+        data.hsv = RGBToHSVPreserving(color.xyz, data.hsv);
+        data.modifying_hsv = false;
+    }
+
+    tab_content := GetNode(picker);
+    SetSize(tab_content, SizeFill(), SizeFill());
+    SetLayout(tab_content, .TopToBottom);
+
+    tab_bar := TabBar(tab_content, "input_type", style=*style.tab_bar);
+    SetChildAlign(tab_bar, 0.5, 0.5);
+
+    if !(flags & .NoAlpha) {
+        opacity_modified, opacity_slider := LabelSlider(tab_content, "A", *color.w, 0, 1, 0.01, *style.label_and_slider, *style.opacity_slider, style.dynamic_opacity_slider_color);
+        modified |= opacity_modified;
+
+        if style.dynamic_opacity_slider_color {
+            SetUserData(opacity_slider, ColoredSliderData.{
+                checkerboard_white=style.opacity_checkerboard_white,
+                checkerboard_black=style.opacity_checkerboard_black,
+                start_color=MakeRGBA8(color.xyz, 0),
+                end_color  =MakeRGBA8(color.xyz, 1),
+            });
+        }
+
+        Separator(tab_content);
+    }
+
+    if Tab(tab_bar, "HSV Wheel", "hsv_wheel", style=*style.tab) {
+        hsv_wheel: *Node;
+        data.modifying_hsv, hsv_wheel = HSVTriangleWheel(tab_content, data, *style.wheel);
+        SetMinSize(hsv_wheel, 200, 200);
+    }
+
+    if Tab(tab_bar, "Sliders", "sliders", style=*style.tab) {
+        h_modified, h_slider := LabelSlider(tab_content, "H", *data.hsv.hue, 0, 360, 1, *style.label_and_slider, *style.hue_slider, style.dynamic_hsv_slider_color);
+        s_modified, s_slider := LabelSlider(tab_content, "S", *data.hsv.saturation, 0, 1, 0.01, *style.label_and_slider, *style.saturation_slider, style.dynamic_hsv_slider_color);
+        v_modified, v_slider := LabelSlider(tab_content, "V", *data.hsv.value, 0, 1, 0.01, *style.label_and_slider, *style.value_slider, style.dynamic_hsv_slider_color);
+
+        data.modifying_hsv |= h_modified | s_modified | v_modified;
+
+        if style.dynamic_hsv_slider_color {
+            SetUserData(h_slider, ColoredSliderData.{hue=true, hsv=data.hsv});
+            SetUserData(s_slider, ColoredSliderData.{
+                start_color=MakeRGBA8(HSVToRGB(.{data.hsv.hue, 0, data.hsv.value}), 1),
+                end_color  =MakeRGBA8(HSVToRGB(.{data.hsv.hue, 1, data.hsv.value}), 1),
+            });
+            SetUserData(v_slider, ColoredSliderData.{
+                start_color=MakeRGBA8(HSVToRGB(.{data.hsv.hue, data.hsv.saturation, 0}), 1),
+                end_color  =MakeRGBA8(HSVToRGB(.{data.hsv.hue, data.hsv.saturation, 1}), 1),
+            });
+        }
+
+        Separator(tab_content);
+
+        r_modified, r_slider := LabelSlider(tab_content, "R", *color.x, 0, 1, 0.01, *style.label_and_slider, *style.red_slider, style.dynamic_rgb_slider_color);
+        g_modified, g_slider := LabelSlider(tab_content, "G", *color.y, 0, 1, 0.01, *style.label_and_slider, *style.green_slider, style.dynamic_rgb_slider_color);
+        b_modified, b_slider := LabelSlider(tab_content, "B", *color.z, 0, 1, 0.01, *style.label_and_slider, *style.blue_slider, style.dynamic_rgb_slider_color);
+
+        if style.dynamic_rgb_slider_color {
+            SetUserData(r_slider, ColoredSliderData.{
+                start_color=MakeRGBA8(0, color.y, color.z, 1),
+                end_color  =MakeRGBA8(1, color.y, color.z, 1),
+            });
+            SetUserData(g_slider, ColoredSliderData.{
+                start_color=MakeRGBA8(color.x, 0, color.z, 1),
+                end_color  =MakeRGBA8(color.x, 1, color.z, 1),
+            });
+            SetUserData(b_slider, ColoredSliderData.{
+                start_color=MakeRGBA8(color.x, color.y, 0, 1),
+                end_color  =MakeRGBA8(color.x, color.y, 1, 1),
+            });
+        }
+
+        if r_modified || g_modified || b_modified {
             data.hsv = RGBToHSVPreserving(color.xyz, data.hsv);
-            data.modifying_hsv = false;
+            modified = true;
+        }
+    }
+
+    if Tab(tab_bar, "Inputs", "inputs", style=*style.tab) {
+        label_and_content_style := GetStyle("label_and_content", LabelAndContentStyle).*;
+        label_and_content_style.text_fill = 0.2;
+
+        inputs := GetNode(tab_content);
+        SetSize(inputs, SizeFill(), SizeFit());
+        SetLayout(inputs, .TopToBottom);
+        SetChildGap(inputs, 6);
+
+        hsv_inputs := GetNode(inputs);
+        SetSize(hsv_inputs, SizeFill(), SizeFit());
+        SetLayout(hsv_inputs, .LeftToRight);
+        SetChildGap(hsv_inputs, 4);
+
+        h_field := LabelAndContent(hsv_inputs, "H", style=*label_and_content_style);
+        data.modifying_hsv |= FloatInput(h_field, *data.hsv.hue, 0, 360, 1, trailing_digits=2);
+
+        s_field := LabelAndContent(hsv_inputs, "S", style=*label_and_content_style);
+        data.modifying_hsv |= FloatInput(s_field, *data.hsv.saturation, 0, 1, 0.1);
+
+        v_field := LabelAndContent(hsv_inputs, "V", style=*label_and_content_style);
+        data.modifying_hsv |= FloatInput(v_field, *data.hsv.value, 0, 1, 0.1);
+
+        hsva_field := LabelAndContent(hsv_inputs, "A", style=*label_and_content_style);
+        FloatInput(hsva_field, *color.w, 0, 1, 0.1);
+
+        rgb_inputs := GetNode(inputs);
+        SetSize(rgb_inputs, SizeFill(), SizeFit());
+        SetLayout(rgb_inputs, .LeftToRight);
+        SetChildGap(rgb_inputs, 4);
+
+        rgb_modified: bool;
+
+        r_field := LabelAndContent(rgb_inputs, "R", style=*label_and_content_style);
+        r255: u8 = xx clamp(color.x * 255, 0, 255);
+        if IntInput(r_field, *r255, 0, 255, 10) {
+            rgb_modified = true;
+            color.x = r255 / 255.0;
         }
 
-        left := GetNode(picker);
-        SetLayout(left, .TopToBottom);
-        SetSize(left, SizeFill(0.8), SizeFill());
-        SetPadding(left, 5, 5);
-
-        right := GetNode(picker);
-        SetLayout(right, .TopToBottom);
-        SetSize(right, SizeFill(0.2), SizeFill());
-        SetMinWidthFit(right);
-
-        top := GetNode(left);
-        SetSize(top, SizeFill(), SizeFit());
-        SetLayout(top, .LeftToRight);
-        SetPadding(top, 4, 4);
-        SetChildAlign(top, 0.5, 0.5);
-        SetChildGap(top, 4);
-
-        if MenuItem(top, "HSV Wheel", selected=data.mode == .HSVWheel) {
-            data.mode = .HSVWheel;
-        }
-        if MenuItem(top, "Sliders", selected=data.mode == .Sliders) {
-            data.mode = .Sliders;
-        }
-        if MenuItem(top, "Inputs", selected=data.mode == .Inputs) {
-            data.mode = .Inputs;
+        g_field := LabelAndContent(rgb_inputs, "G", style=*label_and_content_style);
+        g255: u8 = xx clamp(color.y * 255, 0, 255);
+        if IntInput(g_field, *g255, 0, 255, 10) {
+            rgb_modified = true;
+            color.y = g255 / 255.0;
         }
 
-        bottom := GetNode(left);
-        SetSize(bottom, SizeFill(), SizeFill());
-        SetLayout(bottom, .TopToBottom);
-
-        if !(flags & .NoAlpha) {
-            _, opacity_slider := LabelSlider(bottom, "A", *color.w, 0, 1, 0.01, *style.label_and_slider, *style.opacity_slider, style.dynamic_opacity_slider_color);
-
-            if style.dynamic_opacity_slider_color {
-                SetUserData(opacity_slider, ColoredSliderData.{
-                    checkerboard_white=style.opacity_checkerboard_white,
-                    checkerboard_black=style.opacity_checkerboard_black,
-                    start_color=MakeRGBA8(color.xyz, 0),
-                    end_color  =MakeRGBA8(color.xyz, 1),
-                });
-            }
-
-            Separator(bottom);
+        b_field := LabelAndContent(rgb_inputs, "B", style=*label_and_content_style);
+        b255: u8 = xx clamp(color.z * 255, 0, 255);
+        if IntInput(b_field, *b255, 0, 255, 10) {
+            rgb_modified = true;
+            color.z = b255 / 255.0;
         }
 
-        if data.mode == {
-        case .HSVWheel;
-            hsv_wheel: *Node;
-            data.modifying_hsv, hsv_wheel = HSVTriangleWheel(bottom, data, *style.wheel);
-            SetMinSize(hsv_wheel, 200, 200);
-
-        case .Sliders;
-            h_modified, h_slider := LabelSlider(bottom, "H", *data.hsv.hue, 0, 360, 1, *style.label_and_slider, *style.hue_slider, style.dynamic_hsv_slider_color);
-            s_modified, s_slider := LabelSlider(bottom, "S", *data.hsv.saturation, 0, 1, 0.01, *style.label_and_slider, *style.saturation_slider, style.dynamic_hsv_slider_color);
-            v_modified, v_slider := LabelSlider(bottom, "V", *data.hsv.value, 0, 1, 0.01, *style.label_and_slider, *style.value_slider, style.dynamic_hsv_slider_color);
-
-            data.modifying_hsv |= h_modified | s_modified | v_modified;
-
-            if style.dynamic_hsv_slider_color {
-                SetUserData(h_slider, ColoredSliderData.{hue=true, hsv=data.hsv});
-                SetUserData(s_slider, ColoredSliderData.{
-                    start_color=MakeRGBA8(HSVToRGB(.{data.hsv.hue, 0, data.hsv.value}), 1),
-                    end_color  =MakeRGBA8(HSVToRGB(.{data.hsv.hue, 1, data.hsv.value}), 1),
-                });
-                SetUserData(v_slider, ColoredSliderData.{
-                    start_color=MakeRGBA8(HSVToRGB(.{data.hsv.hue, data.hsv.saturation, 0}), 1),
-                    end_color  =MakeRGBA8(HSVToRGB(.{data.hsv.hue, data.hsv.saturation, 1}), 1),
-                });
-            }
-
-            Separator(bottom);
-
-            r_modified, r_slider := LabelSlider(bottom, "R", *color.x, 0, 1, 0.01, *style.label_and_slider, *style.red_slider, style.dynamic_rgb_slider_color);
-            g_modified, g_slider := LabelSlider(bottom, "G", *color.y, 0, 1, 0.01, *style.label_and_slider, *style.green_slider, style.dynamic_rgb_slider_color);
-            b_modified, b_slider := LabelSlider(bottom, "B", *color.z, 0, 1, 0.01, *style.label_and_slider, *style.blue_slider, style.dynamic_rgb_slider_color);
-
-            if style.dynamic_rgb_slider_color {
-                SetUserData(r_slider, ColoredSliderData.{
-                    start_color=MakeRGBA8(0, color.y, color.z, 1),
-                    end_color  =MakeRGBA8(1, color.y, color.z, 1),
-                });
-                SetUserData(g_slider, ColoredSliderData.{
-                    start_color=MakeRGBA8(color.x, 0, color.z, 1),
-                    end_color  =MakeRGBA8(color.x, 1, color.z, 1),
-                });
-                SetUserData(b_slider, ColoredSliderData.{
-                    start_color=MakeRGBA8(color.x, color.y, 0, 1),
-                    end_color  =MakeRGBA8(color.x, color.y, 1, 1),
-                });
-            }
-
-            if r_modified || g_modified || b_modified {
-                data.hsv = RGBToHSVPreserving(color.xyz, data.hsv);
-            }
-
-        case .Inputs;
-            label_and_content_style := GetStyle("label_and_content", LabelAndContentStyle).*;
-            label_and_content_style.text_fill = 0.2;
-
-            inputs := GetNode(bottom);
-            SetSize(inputs, SizeFill(), SizeFit());
-            SetLayout(inputs, .TopToBottom);
-            SetChildGap(inputs, 6);
-
-            hsv_inputs := GetNode(inputs);
-            SetSize(hsv_inputs, SizeFill(), SizeFit());
-            SetLayout(hsv_inputs, .LeftToRight);
-            SetChildGap(hsv_inputs, 4);
-
-            h_field := LabelAndContent(hsv_inputs, "H", style=*label_and_content_style);
-            data.modifying_hsv |= FloatInput(h_field, *data.hsv.hue, 0, 360, 1, trailing_digits=2);
-
-            s_field := LabelAndContent(hsv_inputs, "S", style=*label_and_content_style);
-            data.modifying_hsv |= FloatInput(s_field, *data.hsv.saturation, 0, 1, 0.1);
-
-            v_field := LabelAndContent(hsv_inputs, "V", style=*label_and_content_style);
-            data.modifying_hsv |= FloatInput(v_field, *data.hsv.value, 0, 1, 0.1);
-
-            hsva_field := LabelAndContent(hsv_inputs, "A", style=*label_and_content_style);
-            FloatInput(hsva_field, *color.w, 0, 1, 0.1);
-
-            rgb_inputs := GetNode(inputs);
-            SetSize(rgb_inputs, SizeFill(), SizeFit());
-            SetLayout(rgb_inputs, .LeftToRight);
-            SetChildGap(rgb_inputs, 4);
-
-            r_field := LabelAndContent(rgb_inputs, "R", style=*label_and_content_style);
-            rgb_modified := FloatInput(r_field, *color.x, 0, 1, 0.1);
-
-            g_field := LabelAndContent(rgb_inputs, "G", style=*label_and_content_style);
-            rgb_modified |= FloatInput(g_field, *color.y, 0, 1, 0.1);
-
-            b_field := LabelAndContent(rgb_inputs, "B", style=*label_and_content_style);
-            rgb_modified |= FloatInput(b_field, *color.z, 0, 1, 0.1);
-
-            rgba_field := LabelAndContent(rgb_inputs, "A", style=*label_and_content_style);
-            FloatInput(rgba_field, *color.w, 0, 1, 0.1);
-
-            hex_field := LabelAndContent(inputs, "Hex", style=*label_and_content_style);
-
-            hex := cast(u32, MakeRGBA8(color));
-            if IntInput(hex_field, *hex, 0, 0xffffffff, flags=.NoDragging, base=16, min_digits=8) {
-                color.* = ToVec4f(cast(RGBA8, hex));
-                rgb_modified = true;
-            }
-
-            if rgb_modified {
-                data.hsv = RGBToHSVPreserving(color.xyz, data.hsv);
-            }
+        rgba_field := LabelAndContent(rgb_inputs, "A", style=*label_and_content_style);
+        a255: u8 = xx clamp(color.w * 255, 0, 255);
+        if IntInput(rgba_field, *a255, 0, 255, 10) {
+            color.w = a255 / 255.0;
         }
 
-        if data.modifying_hsv {
-            color.xyz = HSVToRGB(data.hsv);
+        hex_field := LabelAndContent(inputs, "Hex", style=*label_and_content_style);
+
+        hex := cast(u32, MakeRGBA8(color));
+        if IntInput(hex_field, *hex, 0, 0xffffffff, flags=.NoDragging, base=16, min_digits=8) {
+            color.* = ToVec4f(cast(RGBA8, hex));
+            modified = true;
         }
 
-        SetPadding(right, 10, 10);
-        SetChildGap(right, 5);
-
-        SetChildAlign(right, 0.5, 0.5);
-
-        previews := GetNode(right);
-        previews.flags |= .NoClip;
-        SetLayout(previews, .LeftToRight);
-        SetSize(previews, SizeFit(), SizeFit());
-        SetChildGap(previews, 5);
-        SetChildAlign(previews, 0.5, 1);
-        SetPadding(previews, 0, 10);
-
-        current := GetNode(previews);
-        SetLayout(current, .TopToBottom);
-        SetSize(current, SizeFit(), SizeFit());
-
-        Text(current, "New");
-        ColorPreview(current, MakeRGBA8(color), *style.preview);
-
-        previous := GetNode(previews);
-        SetLayout(previous, .TopToBottom);
-        SetSize(previous, SizeFit(), SizeFit());
-
-        Text(previous, "Old");
-        previous_preview := ColorPreview(previous, MakeRGBA8(previous_color), *style.preview);
-
-        if ButtonBehavior(previous_preview).released {
-            color.* = previous_color;
+        if rgb_modified {
+            modified = true;
             data.hsv = RGBToHSVPreserving(color.xyz, data.hsv);
         }
-
-        if previous_preview.state_flags & .Focused {
-            SetCursor(GetSystemCursor(.Hand));
-        }
-
-        PickColorButton(previews, color, previous_color, data);
-
-        ok_cancel := GetNode(right);
-        SetLayout(ok_cancel, .LeftToRight);
-        SetChildGap(ok_cancel, 5);
-        SetHeight(ok_cancel, SizeFill());
-        SetChildAlign(ok_cancel, 0, 1);
-
-        ok, ok_node := Button(ok_cancel, "Ok", style=GetStyle("button_accent", ButtonStyle));
-        SetMinWidth(ok_node, 60);
-        cancel, cancel_node := Button(ok_cancel, "Cancel");
-
-        return ok, cancel, picker;
-    }
-}
-
-ColorPickerWindow :: struct {
-    bring_forward: bool;
-    opened: bool;
-    opened_in_window: *Window;
-    color: *Vec4f;
-    previous_color: Vec4f;
-}
-
-OpenGlobalColorPicker :: (window: *Window, color: *Vec4f) {
-    data := AddGlobalUserData("color_picker", ColorPickerWindow);
-
-    data.opened_in_window = window;
-    data.color = color;
-    data.previous_color = color.*;
-    data.opened = true;
-    data.bring_forward = true;
-}
-
-ColorPickerSubwindow :: () {
-    using data := GetGlobalUserData("color_picker", ColorPickerWindow);
-    if !data || !opened || !color {
-        return;
     }
 
-    subwindow, subwindow_node := Subwindow(opened_in_window, "Color Picker", "color_picker", initial_size=.{550, 400});
-    if !subwindow {
-        return;
+    if data.modifying_hsv {
+        modified = true;
+        color.xyz = HSVToRGB(data.hsv);
     }
 
-    if subwindow_node && data.bring_forward {
-        BringForward(subwindow_node);
-        data.bring_forward = false;
-    }
+    previews := GetNode(picker);
+    SetLayout(previews, .TopToBottom);
+    SetSize(previews, SizeFit(), SizeFill());
+    SetChildGap(previews, 5);
+    SetChildAlign(previews, 0.5, 0.5);
 
-    ok, cancel := ColorPicker(subwindow, color, previous_color);
-    if cancel {
+    current := GetNode(previews);
+    SetLayout(current, .TopToBottom);
+    SetSize(current, SizeFit(), SizeFit());
+
+    Text(current, "New");
+    ColorPreview(current, MakeRGBA8(color), *style.preview);
+
+    previous := GetNode(previews);
+    SetLayout(previous, .TopToBottom);
+    SetSize(previous, SizeFit(), SizeFit());
+
+    Text(previous, "Old");
+    previous_preview := ColorPreview(previous, MakeRGBA8(previous_color), *style.preview);
+
+    if ButtonBehavior(previous_preview).released {
         color.* = previous_color;
-        color = null;
-        opened = false;
-    } else if ok {
-        color = null;
-        opened = false;
+        modified = true;
+        data.hsv = RGBToHSVPreserving(color.xyz, data.hsv);
     }
+
+    if HasCursorControl(previous_preview) {
+        SetCursor(GetSystemCursor(.Hand));
+    }
+
+    modified |= PickColorButton(previews, color, previous_color, data);
+
+    return modified, picker;
+}
+
+ColorPickerPopup :: (parent: *Node, color: *Vec4f, flags: ColorPickerFlags = 0, style: *ColorPickerStyle = null) -> modified: bool {
+    EnsureStyle(*style, "color_picker");
+
+    window := parent.window;
+    popup, is_new := GetPopupNode(window, GetID(GetID("color_picker"), parent.id));
+    SetSize(popup, SizePx(400), SizePx(400));
+
+    if is_new {
+        BringForward(popup);
+
+        popup.offset = .{parent.rect.z, parent.rect.y};
+    }
+
+    // Bring forward on mouse release of any element inside the window
+    if IsAnyMouseButtonReleased() && IsInTree(context.omg.mouse_hovered_node, popup) {
+        BringForward(popup);
+    }
+
+    Apply(popup, style.popup);
+
+    DragBehavior(popup, popup);
+
+    return ColorPicker(popup, color, .{}, flags, style);
 }
 
 ColorInputFlags :: enum_flags {
@@ -1108,9 +1073,32 @@ ColorInput :: (
 
             if !(flags & .NoColorPickerWindow) {
                 preview_button := ButtonBehavior(preview);
+                if preview_button.released || preview.state_flags & .ActiveLastFrame {
+                    preview.state_flags |= .Active;
+                }
 
-                if preview_button.released {
-                    OpenGlobalColorPicker(parent.window, value);
+                popup_root := GetPopupRoot(preview.window);
+                popup_id := GetID(GetID("color_picker"), preview.id);
+                prev_popup := FindPrevFrameNode(popup_root, popup_id);
+
+                should_deactivate := IsKeyPressed(.Escape);
+                if prev_popup && preview.state_flags & .ActiveLastFrame && !(preview.state_flags & .Focused) && IsAnyMouseButtonPressed() {
+                    should_deactivate ||= !IsInTree(context.omg.mouse_hovered_node, prev_popup);
+                }
+
+                if should_deactivate {
+                    preview.state_flags &= ~.Active;
+                }
+
+                if preview.state_flags & .Active {
+                    picker_flags: ColorPickerFlags;
+                    if flags & .NoAlpha {
+                        picker_flags |= .NoAlpha;
+                    }
+
+                    if ColorPickerPopup(preview, value, picker_flags) {
+                        modified = true;
+                    }
                 }
             }
         }

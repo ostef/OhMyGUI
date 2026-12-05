@@ -194,7 +194,7 @@ main :: () {
 
         glQueryCounter(g_timestamp_queries[g_current_timestamp_query][0], GL_TIMESTAMP);
 
-        OMG_GL.Render(OMG.GetWindow(g_window), xx w, xx h);
+        OMG_GL.Render(window, xx w, xx h);
 
         glQueryCounter(g_timestamp_queries[g_current_timestamp_query][1], GL_TIMESTAMP);
 

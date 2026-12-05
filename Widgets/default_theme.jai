@@ -476,6 +476,15 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
     {
         using theme.color_picker;
 
+        popup = theme.menu.background;
+        popup.padding = .{6,6,6,6};
+
+        tab_bar.child_gap = .{6,6};
+        tab_bar.padding = .{6,6,6,6};
+
+        tab.button = theme.menu_item.button;
+        tab.close_button = theme.button_small;
+
         wheel.padding = .{5,5,5,5};
 
         wheel.border_color = MakeTone(0xffffffff, 0.3);
