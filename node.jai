@@ -955,7 +955,14 @@ GetPopupNode :: inline (window: *Window, id: ID, is_global_id := true) -> *Node,
  * @see NodeFlags.SortChildren
  */
 BringForward :: inline (node: *Node) {
-    node.z_index = S32_MAX;
+    index := S32_MAX / 2;
+    if node.parent {
+        for :PrevFrameChildren node.parent {
+            index = max(index, it.z_index + 1);
+        }
+    }
+
+    node.z_index = index;
 }
 
 SetHitTest :: inline (node: *Node, hit_test: type_of(Node.hit_test)) {
