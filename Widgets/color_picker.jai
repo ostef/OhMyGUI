@@ -723,8 +723,9 @@ ColorPicker :: (
     data := AddUserData(picker, ColorPickerData);
     if !data.modifying_hsv {
         data.hsv = RGBToHSVPreserving(color.xyz, data.hsv);
-        data.modifying_hsv = false;
     }
+
+    data.modifying_hsv = false;
 
     tab_content := GetNode(picker);
     SetSize(tab_content, SizeFill(), SizeFill());
