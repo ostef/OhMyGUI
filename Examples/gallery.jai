@@ -1,3 +1,5 @@
+g_widgets_gallery_opened := true;
+
 g_disabled: bool;
 
 g_toggle_value: bool;
@@ -545,7 +547,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
 }
 
 WidgetsGallerySubwindow :: (window: *OMG.Window) {
-    subwindow := OMG.Subwindow(window, "Widgets Gallery", "widgets_gallery", initial_size=.{500,600});
+    subwindow := OMG.Subwindow(window, "Widgets Gallery", "widgets_gallery", initial_size=.{500,600}, opened=*g_widgets_gallery_opened);
     if subwindow {
         menu_bar := OMG.MenuBar(subwindow, "menu_bar");
         file := OMG.Menu(menu_bar, "File");
