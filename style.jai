@@ -133,6 +133,7 @@ BoxStyle :: struct {
     outer_shadow_color: RGBA8;
     inner_shadow_size: float;
     inner_shadow_color: RGBA8;    ///> Size of the inner shadow. Warning: Currently a size greater than the smallest corner radius will produce visual artifacts (except for a size or min corner radius of 0)
+    background_blur_size: float;
     styling_flags: NodeStylingFlags;
 }
 
@@ -161,6 +162,7 @@ Apply :: inline (node: *Node, style: BoxStyle) {
     node.inner_shadow_size = style.inner_shadow_size;
     node.inner_shadow_color = style.inner_shadow_color;
     node.styling_flags |= style.styling_flags;
+    SetBackgroundBlurSize(node, style.background_blur_size);
 }
 
 /**

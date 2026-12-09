@@ -385,6 +385,8 @@ Render :: (window: *Window, viewport_w: u32, viewport_h: u32) {
             glUniform4fv(u_rect_corner_radiuses, 1, xx *it.blur_render_target.corner_radiuses);
 
             glDrawArrays(GL_TRIANGLES, 0, 6);
+
+            current_texture = data.blur_intermediate_texture;
         }
     }
 }

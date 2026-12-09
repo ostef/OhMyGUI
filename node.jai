@@ -283,6 +283,7 @@ Node :: struct {
         inner_shadow_size: float;     ///> Size of the inner shadow.
         inner_shadow_color: RGBA8;
         text_color: RGBA8;
+        background_blur_size: u8; ///> Size of the gaussian blur kernel for the background blur effect.
         styling_flags: NodeStylingFlags;
     };
 
@@ -1273,4 +1274,21 @@ SetInnerShadowOpacity :: inline (node: *Node, alpha: float) {
 
 SetInnerShadowSize :: inline (node: *Node, blur: float) {
     node.inner_shadow_size = blur;
+}
+
+SetBackgroundBlurSize :: inline (node: *Node, amount: float) {
+    if amount <= 0 {
+        node.background_blur_size = 0;
+    } else {
+        amount = clamp(amount, 2, 32);
+        node.background_blur_size = xx clamp(1 + (amount - 2) / 30 * 255, 0, 255);
+    }
+}
+
+GetBackgroundBlurSize :: inline (node: *Node) -> float {
+    if node.background_blur_size == 0 {
+        return 0;
+    }
+
+    return 2 + (node.background_blur_size / 255.0) * 30;
 }

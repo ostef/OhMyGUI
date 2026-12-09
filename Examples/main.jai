@@ -151,8 +151,6 @@ main :: () {
             TitleBar(OMG.GetNode(window), "OhMyGUI");
         }
 
-        // EditorFrame();
-
         root := OMG.GetNode(window);
         OMG.DockSpace(root, "dock_space");
 
@@ -171,8 +169,6 @@ main :: () {
             Tracy.EmitMessage("OMG.Render");
         }
         OMG.Render();
-
-        OMG.BlurRenderTarget(*window.draw_list, 10, .{100, 100, 300, 300}, .{10,10,10,10});
 
         SDL_GL_MakeCurrent(g_window, g_gl_context);
 

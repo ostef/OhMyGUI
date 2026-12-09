@@ -1709,6 +1709,10 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
         return false;
     }
 
+    if node.background_blur_size > 0 {
+        BlurRenderTarget(draw_list, GetBackgroundBlurSize(node), node.rect, node.corner_radiuses);
+    }
+
     DrawBox(draw_list, .{
         bounds=node.rect,
         uv_bounds=node.image_uv_bounds,
