@@ -5,6 +5,14 @@ g_style_editor_base_text_size := 14.0;
 g_style_editor_base_background_color := #run OMG.MakeRGBA8(0.05, 0.05, 0.05, 1);
 g_style_editor_base_accent_color := #run OMG.MakeRGBA8(0.3, 0.5, 0.8, 1);
 g_style_editor_rounding_factor := 1.0;
+g_style_editor_overall_blur_size := 10.0;
+g_style_editor_overall_opacity := 0.3;
+g_style_editor_apply_blur_and_transparency_on: enum_flags {
+    Menus;
+    Subwindows;
+    Inputs;
+    ComboPopups;
+};
 
 StyleEditorSubwindow :: (window: *OMG.Window) {
     if !g_style_editor_custom_theme_initialized {
@@ -58,11 +66,66 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
         rounding_factor := OMG.LabelAndContent(subwindow, "Rounding Factor");
         OMG.FloatInput(rounding_factor, *g_style_editor_rounding_factor, 0, 5, 0.1);
 
+        overall_blur_size := OMG.LabelAndContent(subwindow, "Overall Blur Size");
+        OMG.FloatInput(overall_blur_size, *g_style_editor_overall_blur_size, 0, 32, 0.1);
+
+        overall_opacity := OMG.LabelAndContent(subwindow, "Overall Opacity");
+        OMG.FloatInput(overall_opacity, *g_style_editor_overall_opacity, 0, 1, 0.1);
+
+        apply_blur_effect_on := OMG.LabelAndContent(subwindow, "Apply Blur & Transparency On");
+        OMG.EnumCombo(apply_blur_effect_on, *g_style_editor_apply_blur_and_transparency_on);
+
         setup, setup_btn := OMG.Button(subwindow, "Apply", style=OMG.GetStyle("button_accent", OMG.ButtonStyle));
         OMG.SetWidth(setup_btn, OMG.SizeFill());
 
         if setup {
             OMG.SetupDefaultTheme(*g_style_editor_custom_theme, g_style_editor_base_text_size, g_style_editor_base_background_color, g_style_editor_base_accent_color, g_style_editor_rounding_factor);
+
+            {
+                using g_style_editor_custom_theme;
+
+                if g_style_editor_apply_blur_and_transparency_on & .Menus {
+                    for * menu_item.button.states {
+                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                    }
+                    OMG.SetAlpha(*menu_item.button.normal.background.background_colors, 0);
+
+                    OMG.SetAlpha(*menu.background_colors, g_style_editor_overall_opacity);
+                    menu.background_blur_size = g_style_editor_overall_blur_size;
+
+                    OMG.SetAlpha(*color_picker.popup.background_colors, g_style_editor_overall_opacity);
+                    color_picker.popup.background_blur_size = g_style_editor_overall_blur_size;
+                }
+
+                if g_style_editor_apply_blur_and_transparency_on & .Subwindows {
+                    OMG.SetAlpha(*subwindow.background.background_colors, g_style_editor_overall_opacity);
+                    subwindow.background.background_blur_size = g_style_editor_overall_blur_size;
+
+                    for * subwindow.title_bar.states {
+                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                    }
+                }
+
+                if g_style_editor_apply_blur_and_transparency_on & .ComboPopups {
+                    for * combo.item.button.states {
+                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                    }
+                    OMG.SetAlpha(*combo.item.button.normal.background.background_colors, 0);
+
+                    OMG.SetAlpha(*combo.menu.background_colors, g_style_editor_overall_opacity);
+                    combo.menu.background_blur_size = g_style_editor_overall_blur_size;
+                }
+
+                if g_style_editor_apply_blur_and_transparency_on & .Inputs {
+                    for * text_input.states {
+                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                    }
+
+                    for * color_input.number_input.states {
+                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                    }
+                }
+            }
         }
     }
 
