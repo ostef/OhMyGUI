@@ -175,10 +175,6 @@ main :: () {
         w, h: s32;
         SDL_GetWindowSize(g_window, *w, *h);
 
-        glViewport(0, 0, xx w, xx h);
-        glClearColor(0,0,0,1);
-        glClear(GL_COLOR_BUFFER_BIT);
-
         last_query_index := g_current_timestamp_query - (g_timestamp_queries.count - 1);
         if last_query_index < 0 {
             last_query_index += g_timestamp_queries.count;
@@ -204,10 +200,6 @@ main :: () {
             SDL_GL_MakeCurrent(g_node_graph_window, g_node_graph_gl_context);
 
             SDL_GetWindowSize(g_node_graph_window, *w, *h);
-
-            glViewport(0, 0, xx w, xx h);
-            glClearColor(0,0,0,1);
-            glClear(GL_COLOR_BUFFER_BIT);
 
             OMG_GL.Render(OMG.GetWindow(g_node_graph_window), xx w, xx h);
 
