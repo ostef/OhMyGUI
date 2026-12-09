@@ -219,7 +219,7 @@ NodeGraphNode :: (parent: *OMG.Node, id: OMG.ID) -> *OMG.Node {
     OMG.SetOuterShadowOffset(node, 0, 5);
     OMG.SetOuterShadowSize(node, 10);
     OMG.SetInnerShadowColor(node, OMG.MakeRGBA8(0, 0, 0, 0.2));
-    OMG.SetInnerShadowSize(node, 6); // @Todo @Fix: larger than corner radius produces intersecting triangles
+    OMG.SetInnerShadowSize(node, 6);
     OMG.SetCornerRadius(node, 6);
     OMG.SetLayout(node, .TopToBottom);
     OMG.SetSize(node, OMG.SizeFit(), OMG.SizeFit());
