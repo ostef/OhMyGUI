@@ -203,9 +203,7 @@ GetCurrentIndex :: inline (draw_list: *DrawList) -> u32 {
 PushIndex :: inline (draw_list: *DrawList, value: u32) {
     draw_call := GetCurrentDrawCall(draw_list);
     if !draw_call {
-        draw_cmd := array_add(*draw_list.draw_commands);
-        draw_cmd.kind = .DrawTriangles;
-        draw_call = *draw_cmd.draw_triangles;
+        draw_call = PushDrawCall(draw_list);
     }
 
     draw_call.num_indices += 1;
@@ -221,9 +219,7 @@ PushIndex :: inline (draw_list: *DrawList, value: u32) {
 PushIndices :: (draw_list: *DrawList, count: u32) -> []u32 {
     draw_call := GetCurrentDrawCall(draw_list);
     if !draw_call {
-        draw_cmd := array_add(*draw_list.draw_commands);
-        draw_cmd.kind = .DrawTriangles;
-        draw_call = *draw_cmd.draw_triangles;
+        draw_call = PushDrawCall(draw_list);
     }
 
     draw_call.num_indices += count;
