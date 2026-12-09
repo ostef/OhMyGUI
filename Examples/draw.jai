@@ -13,6 +13,9 @@ DrawingExamplesSubwindow :: (window: *OMG.Window) {
         return;
     }
 
+    aa_margin := OMG.LabelAndContent(subwindow, "Anti-Aliasing Margin");
+    OMG.FloatInput(aa_margin, *context.omg.anti_alias_margin, 0, 5, 0.1);
+
     rect_example := OMG.CollapsingHeader(subwindow, "Rect");
     if rect_example {
         corner_radiuses := OMG.LabelAndContent(rect_example, "Corner Radiuses");

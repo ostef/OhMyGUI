@@ -16,17 +16,21 @@ GetRendererFuncs :: inline () -> RendererFunctions {
 
 g_white_texture: GLuint;
 
-Shader :: struct {
-    handle: GLuint;
-    u_base_instance: GLint;
-    u_viewport_size: GLint;
-}
-
-g_shader: Shader;
+g_triangle_shader: GLuint;
+g_blur_shader: GLuint;
 
 // Buffers are shared between GL contexts, so they can be released from any context.
 // Vertex array objects are not, see Render.
 WindowData :: struct {
+    render_target_w: u32;
+    render_target_h: u32;
+
+    texture: GLuint;
+    framebuffer: GLuint;
+
+    blur_intermediate_texture: GLuint;
+    blur_intermediate_framebuffer: GLuint;
+
     clip_boxes_buffer: GLuint;
     vertices_buffer: GLuint;
     indices_buffer: GLuint;
@@ -38,6 +42,9 @@ InitWindow :: (window: *Window) {
     glGenBuffers(1, *data.vertices_buffer);
     glGenBuffers(1, *data.indices_buffer);
 
+    glGenTextures(1, *data.texture);
+    glGenTextures(1, *data.blur_intermediate_texture);
+
     window.renderer_data = data;
 }
 
@@ -46,6 +53,11 @@ UninitWindow :: (window: *Window) {
     if !data {
         return;
     }
+
+    glDeleteTextures(1, *data.texture);
+    glDeleteTextures(1, *data.blur_intermediate_texture);
+    glDeleteFramebuffers(1, *data.framebuffer);
+    glDeleteFramebuffers(1, *data.blur_intermediate_framebuffer);
 
     glDeleteBuffers(1, *data.clip_boxes_buffer);
     glDeleteBuffers(1, *data.vertices_buffer);
@@ -84,7 +96,7 @@ CreateVertexArray :: (vertices_buffer: GLuint, indices_buffer: GLuint) -> GLuint
     return vao;
 }
 
-LoadShader :: (name: string, vertex_source: string, fragment_source: string) -> Shader {
+LoadShader :: (name: string, vertex_source: string, fragment_source: string) -> GLuint {
     status, log_length: GLint;
 
     vertex_shader := glCreateShader(GL_VERTEX_SHADER);
@@ -113,7 +125,7 @@ LoadShader :: (name: string, vertex_source: string, fragment_source: string) -> 
 
         log_error("Could not compile vertex shader '%': %", name, message);
 
-        return .{};
+        return 0;
     }
 
     fragment_length := cast(s32, fragment_source.count);
@@ -130,7 +142,7 @@ LoadShader :: (name: string, vertex_source: string, fragment_source: string) -> 
 
         log_error("Could not compile fragment shader '%': %", name, message);
 
-        return .{};
+        return 0;
     }
 
     program := glCreateProgram();
@@ -156,127 +168,16 @@ LoadShader :: (name: string, vertex_source: string, fragment_source: string) -> 
 
         log_error("Could not compile shader '%': %", name, message);
 
-        return .{};
+        return 0;
     }
-
-    // Setup binding indices
-    result: Shader;
-    result.handle = program;
-    result.u_base_instance = glGetUniformLocation(program, "u_base_instance");
-    result.u_viewport_size = glGetUniformLocation(program, "u_viewport_size");
 
     clip_boxes_index := glGetProgramResourceIndex(program, GL_SHADER_STORAGE_BLOCK, "ClipBoxData");
     if clip_boxes_index != GL_INVALID_INDEX {
         glShaderStorageBlockBinding(program, clip_boxes_index, 0);
     }
 
-    return result;
+    return program;
 }
-
-Vertex_Shader :: #string GLSL
-#version 330 core
-
-layout(location=0) in vec2 v_position;
-layout(location=1) in vec2 v_tex_coords;
-layout(location=2) in vec4 v_color;
-layout(location=3) in float v_sdf_texture_blur;
-layout(location=4) in float v_sdf_texture_range;
-layout(location=5) in int v_clip_box_index;
-
-uniform vec2 u_viewport_size;
-
-out vec2 tex_coords;
-out vec4 color;
-flat out int clip_box_index;
-out float sdf_texture_blur;
-out float sdf_texture_range;
-
-void main() {
-    gl_Position.xy = (v_position / u_viewport_size) * 2 - vec2(1);
-    gl_Position.y *= -1;
-    gl_Position.z = 0;
-    gl_Position.w = 1;
-
-    tex_coords = v_tex_coords;
-    color = v_color.abgr;
-    clip_box_index = v_clip_box_index;
-    sdf_texture_blur = v_sdf_texture_blur;
-    sdf_texture_range = v_sdf_texture_range;
-}
-GLSL
-
-Fragment_Shader :: #string GLSL
-#version 430 core
-
-struct ClipBox {
-    vec4 bounds;
-    vec4 corner_radiuses;
-};
-
-layout(std430) readonly buffer ClipBoxData {
-    ClipBox u_clip_boxes[];
-};
-
-uniform vec2 u_viewport_size;
-uniform sampler2D u_texture;
-
-in vec2 tex_coords;
-in vec4 color;
-flat in int clip_box_index;
-in float sdf_texture_blur;
-in float sdf_texture_range;
-
-out vec4 out_color;
-
-float FxSolidColor(float d, float blur) {
-    float a = 1 - smoothstep(-blur, blur, d);
-    return clamp(a, 0, 1);
-}
-
-float FxStrokeColor(float d, float blur, float size, float inset) {
-    float a = FxSolidColor(-(d + inset + size), blur) * FxSolidColor(d + inset, blur);
-    return clamp(a, 0, 1);
-}
-
-float PrimBox(vec2 p, vec2 size, vec4 corner_radiuses) {
-    corner_radiuses.xy = p.x > 0.0 ? corner_radiuses.yw : corner_radiuses.xz;
-    corner_radiuses.x  = p.y > 0.0 ? corner_radiuses.y  : corner_radiuses.x;
-    vec2 q = abs(p) - size * 0.5 + corner_radiuses.x;
-
-    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - corner_radiuses.x;
-}
-
-void main() {
-    vec2 p = gl_FragCoord.xy;
-    p.y = u_viewport_size.y - p.y;
-
-    float aa = length(vec2(dFdx(p.x), dFdy(p.y))) * 0.5;
-
-    vec4 sampled = texture(u_texture, tex_coords);
-
-    if (sdf_texture_blur < 1.0f) {
-        out_color = color * sampled;
-    } else {
-        float blur = max(sdf_texture_blur - 1.0f, 0.0f);
-        float d = mix(sdf_texture_range, -sdf_texture_range, sampled.r);
-        float a = FxSolidColor(d, aa + blur);
-        out_color = color;
-        out_color.a *= a;
-    }
-
-    if (clip_box_index >= 0) {
-        ClipBox clip = u_clip_boxes[clip_box_index];
-        vec2 position = (clip.bounds.xy + clip.bounds.zw) * 0.5;
-        vec2 size = clip.bounds.zw - clip.bounds.xy;
-
-        float d = PrimBox(p - position, size, clip.corner_radiuses);
-
-        float a = FxSolidColor(d, aa);
-
-        out_color.a *= a;
-    }
-}
-GLSL
 
 #scope_export
 
@@ -288,16 +189,28 @@ GLSL
  * SDL_GL_SHARE_WITH_CURRENT_CONTEXT).
  */
 Init :: () {
-    g_shader = LoadShader("OhMyGUI", Vertex_Shader, Fragment_Shader);
-    assert(g_shader.handle != 0, "Could not load OhMyGUI shader");
+    Triangle_Vertex_Source :: #run EmbedFileContents("GL/triangle.vert.glsl");
+    Triangle_Fragment_Source :: #run EmbedFileContents("GL/triangle.frag.glsl");
+
+    g_triangle_shader = LoadShader("OhMyGUI UI", Triangle_Vertex_Source, Triangle_Fragment_Source);
+    assert(g_triangle_shader != 0, "Could not load OhMyGUI UI shader");
+
+    Blur_Vertex_Source :: #run EmbedFileContents("GL/blur.vert.glsl");
+    Blur_Fragment_Source :: #run EmbedFileContents("GL/blur.frag.glsl");
+
+    g_blur_shader = LoadShader("OhMyGUI Blur", Blur_Vertex_Source, Blur_Fragment_Source);
+    assert(g_blur_shader != 0, "Could not load OhMyGUI Blur shader");
 
     white: u32 = 0xffffffff;
     g_white_texture = xx CreateRGBA8Texture("White Texture", *white, 1, 1);
 }
 
 Terminate :: () {
-    glDeleteProgram(g_shader.handle);
-    g_shader.handle = 0;
+    glDeleteProgram(g_triangle_shader);
+    g_triangle_shader = 0;
+
+    glDeleteProgram(g_blur_shader);
+    g_blur_shader = 0;
 
     glDeleteTextures(1, *g_white_texture);
 }
@@ -309,18 +222,51 @@ Terminate :: () {
  * The GL context associated with the window must be active.
  */
 Render :: (window: *Window, viewport_w: u32, viewport_h: u32) {
+    data := cast(*WindowData, window.renderer_data);
+
+    if viewport_w != data.render_target_w || viewport_h != data.render_target_h {
+        data.render_target_w = viewport_w;
+        data.render_target_h = viewport_h;
+
+        glBindTexture(GL_TEXTURE_2D, data.texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, viewport_w, viewport_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        glBindTexture(GL_TEXTURE_2D, data.blur_intermediate_texture);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, viewport_w, viewport_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, null);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+        glBindTexture(GL_TEXTURE_2D, 0);
+
+        if !data.framebuffer {
+            glGenFramebuffers(1, *data.framebuffer);
+            glBindFramebuffer(GL_FRAMEBUFFER, data.framebuffer);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, data.texture, 0);
+        }
+
+        if !data.blur_intermediate_framebuffer {
+            glGenFramebuffers(1, *data.blur_intermediate_framebuffer);
+            glBindFramebuffer(GL_FRAMEBUFFER, data.blur_intermediate_framebuffer);
+            glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, data.blur_intermediate_texture, 0);
+        }
+    }
+
     draw_list := *window.draw_list;
     if draw_list.indices.count <= 0 {
         return;
     }
 
-    data := cast(*WindowData, window.renderer_data);
+    glViewport(0, 0, xx viewport_w, xx viewport_h);
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glBlendEquation(GL_FUNC_ADD);
+
+    glActiveTexture(GL_TEXTURE0);
 
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, data.clip_boxes_buffer);
     clip_boxes_size := draw_list.clip_boxes.count * size_of(ClipBox);
@@ -345,36 +291,101 @@ Render :: (window: *Window, viewport_w: u32, viewport_h: u32) {
     indices_size := draw_list.indices.count * size_of(u32);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, xx indices_size, draw_list.indices.data, GL_STREAM_DRAW);
 
-    SendDrawCommands(draw_list, viewport_w, viewport_h);
-}
+    current_texture: GLuint;
+    current_shader: GLuint;
+    first_draw := true;
 
-SendDrawCommands :: (draw_list: *DrawList, viewport_w: u32, viewport_h: u32) {
-    current_texture: GLuint = 0;
+    glBindFramebuffer(GL_FRAMEBUFFER, data.framebuffer);
+    glClearColor(0, 0, 0, 0);
+    glClear(GL_COLOR_BUFFER_BIT);
 
-    glUseProgram(g_shader.handle);
-    defer glUseProgram(0);
-
-    if g_shader.u_viewport_size >= 0 {
-        glUniform2f(g_shader.u_viewport_size, xx viewport_w, xx viewport_h);
+    defer {
+        // Blit the contents of out framebuffer to the default window framebuffer
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, data.framebuffer);
+        glBlitFramebuffer(0, 0, xx viewport_w, xx viewport_h, 0, 0, xx viewport_w, xx viewport_h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 
-    for draw_list.draw_calls {
-        if it.num_indices <= 0 {
-            continue;
-        }
-
-        if it_index == 0 || current_texture != it.texture.handle {
-            if !it.texture.handle {
-                glBindTexture(GL_TEXTURE_2D, g_white_texture);
-            } else {
-                glBindTexture(GL_TEXTURE_2D, xx it.texture.handle);
+    for draw_list.draw_commands {
+        if #complete it.kind == {
+        case .DrawTriangles;
+            if it.draw_triangles.num_indices <= 0 {
+                continue;
             }
 
-            current_texture = xx it.texture.handle;
-        }
+            if current_shader != g_triangle_shader {
+                current_shader = g_triangle_shader;
 
-        indices_offset := it.index_offset * size_of(u32);
-        glDrawElements(GL_TRIANGLES, xx it.num_indices, GL_UNSIGNED_INT, cast(*void, indices_offset));
+                glUseProgram(g_triangle_shader);
+
+                u_viewport_size := glGetUniformLocation(g_triangle_shader, "u_viewport_size");
+                u_texture := glGetUniformLocation(g_triangle_shader, "u_texture");
+
+                glUniform2f(u_viewport_size, xx viewport_w, xx viewport_h);
+                glUniform1i(u_texture, 0);
+            }
+
+            if first_draw || current_texture != it.draw_triangles.texture.handle {
+                first_draw = false;
+                current_texture = xx it.draw_triangles.texture.handle;
+
+                if !it.draw_triangles.texture.handle {
+                    glBindTexture(GL_TEXTURE_2D, g_white_texture);
+                } else {
+                    glBindTexture(GL_TEXTURE_2D, xx it.draw_triangles.texture.handle);
+                }
+            }
+
+            indices_offset := it.draw_triangles.index_offset * size_of(u32);
+            glDrawElements(GL_TRIANGLES, xx it.draw_triangles.num_indices, GL_UNSIGNED_INT, cast(*void, indices_offset));
+
+        case .BlurRenderTarget;
+            kernel: [32]Vec2f;
+            blur_size := clamp(it.blur_render_target.blur_size, 2, xx kernel.count);
+            blur_kernel_count := GenerateGaussianBlurKernel(kernel, blur_size);
+
+            if current_shader != g_blur_shader {
+                current_shader = g_blur_shader;
+                glUseProgram(g_blur_shader);
+            }
+
+            u_viewport_size := glGetUniformLocation(g_blur_shader, "u_viewport_size");
+            u_rect_bounds := glGetUniformLocation(g_blur_shader, "u_rect_bounds");
+            u_rect_corner_radiuses := glGetUniformLocation(g_blur_shader, "u_rect_corner_radiuses");
+            u_texture := glGetUniformLocation(g_blur_shader, "u_texture");
+            u_blur_kernel := glGetUniformLocation(g_blur_shader, "u_blur_kernel");
+            u_blur_kernel_size := glGetUniformLocation(g_blur_shader, "u_blur_kernel_size");
+            u_blur_direction := glGetUniformLocation(g_blur_shader, "u_blur_direction");
+
+            glUniform2f(u_viewport_size, xx viewport_w, xx viewport_h);
+            glUniform1i(u_texture, 0);
+            glUniform2fv(u_blur_kernel, kernel.count, xx kernel.data);
+            glUniform1i(u_blur_kernel_size, xx blur_kernel_count);
+
+            // Horizontal pass
+            glBindFramebuffer(GL_FRAMEBUFFER, data.blur_intermediate_framebuffer);
+            glBindTexture(GL_TEXTURE_2D, data.texture);
+            glUniform2f(u_blur_direction, 1 / cast(float, viewport_w), 0);
+
+            inflated_bounds := InflateRect(it.blur_render_target.bounds, blur_size);
+            glUniform4fv(u_rect_bounds, 1, xx *inflated_bounds);
+            glUniform4f(u_rect_corner_radiuses, 0, 0, 0, 0);
+
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+
+            // Vertical pass
+            glBindFramebuffer(GL_FRAMEBUFFER, data.framebuffer);
+            glBindTexture(GL_TEXTURE_2D, data.blur_intermediate_texture);
+            glUniform2f(u_blur_direction, 0, 1 / cast(float, viewport_h));
+            glUniform4fv(u_rect_bounds, 1, xx *it.blur_render_target.bounds);
+            glUniform4fv(u_rect_corner_radiuses, 1, xx *it.blur_render_target.corner_radiuses);
+
+            glDrawArrays(GL_TRIANGLES, 0, 6);
+        }
     }
 }
 

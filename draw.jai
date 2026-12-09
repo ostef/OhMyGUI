@@ -13,21 +13,31 @@ ClipBox :: struct {
     corner_radiuses: Vec4f;
 }
 
-/**
- * @brief Data for a GPU draw call.
- *
- * Data for a GPU draw call. Currently a draw call is created when a texture switch happens.
- * Fonts embed a 1 by 1 white pixel at (0,0), so drawing non textured polygons does not switch the texture.
- */
-DrawCall :: struct {
-    Texture :: struct {
-        handle: TextureHandle;
-        has_white_px: bool;
-    }
+DrawCommandTexture :: struct {
+    handle: TextureHandle;
+    has_white_px: bool;
+}
 
-    texture: Texture;
+DrawCommandKind :: enum u8 {
+    DrawTriangles;
+    BlurRenderTarget;
+}
+
+DrawTrianglesCommand :: struct {
+    texture: DrawCommandTexture;
     index_offset: u32;
     num_indices: u32;
+}
+
+BlurRenderTargetCommand :: struct {
+    blur_size: float;
+    bounds: Vec4f;
+    corner_radiuses: Vec4f;
+}
+
+DrawCommand :: union kind: DrawCommandKind {
+    .DrawTriangles ,, draw_triangles: DrawTrianglesCommand;
+    .BlurRenderTarget ,, blur_render_target: BlurRenderTargetCommand;
 }
 
 Vertex :: struct {
@@ -45,7 +55,7 @@ Vertex :: struct {
  * List of vertices, indices, clip boxes and GPU draw calls. Indices must form triangles.
  */
 DrawList :: struct {
-    draw_calls: [..]DrawCall;
+    draw_commands: [..]DrawCommand;
     clip_boxes: [..]ClipBox;
     clip_box_stack: [..]s32; ///> Indices into the clip_boxes array. The top of the stack is the current clip box.
     vertices: [..]Vertex;
@@ -54,7 +64,7 @@ DrawList :: struct {
 }
 
 InitDrawList :: (draw_list: *DrawList) {
-    draw_list.draw_calls.allocator = context.allocator;
+    draw_list.draw_commands.allocator = context.allocator;
     draw_list.clip_boxes.allocator = context.allocator;
     draw_list.clip_box_stack.allocator = context.allocator;
     draw_list.vertices.allocator = context.allocator;
@@ -63,7 +73,7 @@ InitDrawList :: (draw_list: *DrawList) {
 }
 
 DestroyDrawList :: (draw_list: *DrawList) {
-    array_reset(*draw_list.draw_calls);
+    array_reset(*draw_list.draw_commands);
     array_reset(*draw_list.clip_boxes);
     array_reset(*draw_list.clip_box_stack);
     array_reset(*draw_list.vertices);
@@ -73,7 +83,7 @@ DestroyDrawList :: (draw_list: *DrawList) {
 }
 
 ClearDrawList :: (draw_list: *DrawList) {
-    array_reset_keeping_memory(*draw_list.draw_calls);
+    array_reset_keeping_memory(*draw_list.draw_commands);
     array_reset_keeping_memory(*draw_list.clip_boxes);
     array_reset_keeping_memory(*draw_list.clip_box_stack);
     array_reset_keeping_memory(*draw_list.vertices);
@@ -81,11 +91,17 @@ ClearDrawList :: (draw_list: *DrawList) {
     array_reset_keeping_memory(*draw_list.path);
 }
 
-GetCurrentDrawCall :: (draw_list: *DrawList) -> *DrawCall {
-    if draw_list.draw_calls.count <= 0 {
+GetCurrentDrawCall :: (draw_list: *DrawList) -> *DrawTrianglesCommand {
+    if draw_list.draw_commands.count <= 0 {
         return null;
     }
-    return *draw_list.draw_calls[draw_list.draw_calls.count - 1];
+
+    current := *draw_list.draw_commands[draw_list.draw_commands.count - 1];
+    if current.kind != .DrawTriangles {
+        return null;
+    }
+
+    return *current.draw_triangles;
 }
 
 GetCurrentClipBoxIndex :: (draw_list: *DrawList) -> s32 #no_abc {
@@ -187,7 +203,9 @@ GetCurrentIndex :: inline (draw_list: *DrawList) -> u32 {
 PushIndex :: inline (draw_list: *DrawList, value: u32) {
     draw_call := GetCurrentDrawCall(draw_list);
     if !draw_call {
-        draw_call = array_add(*draw_list.draw_calls);
+        draw_cmd := array_add(*draw_list.draw_commands);
+        draw_cmd.kind = .DrawTriangles;
+        draw_call = *draw_cmd.draw_triangles;
     }
 
     draw_call.num_indices += 1;
@@ -203,7 +221,9 @@ PushIndex :: inline (draw_list: *DrawList, value: u32) {
 PushIndices :: (draw_list: *DrawList, count: u32) -> []u32 {
     draw_call := GetCurrentDrawCall(draw_list);
     if !draw_call {
-        draw_call = array_add(*draw_list.draw_calls);
+        draw_cmd := array_add(*draw_list.draw_commands);
+        draw_cmd.kind = .DrawTriangles;
+        draw_call = *draw_cmd.draw_triangles;
     }
 
     draw_call.num_indices += count;
@@ -275,20 +295,29 @@ IsClipped :: (draw_list: *DrawList, bounds: Vec4f) -> bool {
  *
  * @returns The new draw call
  */
-PushDrawCall :: (draw_list: *DrawList) -> *DrawCall {
-    new: *DrawCall;
-    if draw_list.draw_calls.count > 0 {
-        current := GetCurrentDrawCall(draw_list).*;
-        new = array_add(*draw_list.draw_calls);
-        new.* = current;
+PushDrawCall :: (draw_list: *DrawList) -> *DrawTrianglesCommand {
+    new: *DrawCommand;
+
+    current := GetCurrentDrawCall(draw_list);
+    if current {
+        new = array_add(*draw_list.draw_commands);
+        new.* = .{kind=.DrawTriangles, draw_triangles=current.*};
     } else {
-        new = array_add(*draw_list.draw_calls);
+        new = array_add(*draw_list.draw_commands);
+        new.kind = .DrawTriangles;
     }
 
-    new.index_offset = xx draw_list.indices.count;
-    new.num_indices = 0;
+    new.draw_triangles.index_offset = xx draw_list.indices.count;
+    new.draw_triangles.num_indices = 0;
 
-    return new;
+    return *new.draw_triangles;
+}
+
+/**
+ * @brief Push a command to blur the contents of the render target in a rounded rectangle area.
+ */
+BlurRenderTarget :: (draw_list: *DrawList, blur_size: float, bounds: Vec4f, corner_radiuses: Vec4f) {
+    array_add(*draw_list.draw_commands, .{kind=.BlurRenderTarget, blur_render_target=.{blur_size, bounds, corner_radiuses}});
 }
 
 /**
@@ -299,7 +328,7 @@ PushDrawCall :: (draw_list: *DrawList) -> *DrawCall {
  *
  * @param has_white_px Does the texture have a white pixel at (0,0) ?
  */
-SetTexture :: (draw_list: *DrawList, texture: TextureHandle, has_white_px: bool = false) -> previous: DrawCall.Texture {
+SetTexture :: (draw_list: *DrawList, texture: TextureHandle, has_white_px: bool = false) -> previous: DrawCommandTexture {
     return SetTexture(draw_list, .{texture, has_white_px});
 }
 
@@ -311,7 +340,7 @@ SetTexture :: (draw_list: *DrawList, texture: TextureHandle, has_white_px: bool 
  *
  * @param has_white_px Does the texture have a white pixel at (0,0) ?
  */
-SetTexture :: (draw_list: *DrawList, texture: DrawCall.Texture) -> previous: DrawCall.Texture {
+SetTexture :: (draw_list: *DrawList, texture: DrawCommandTexture) -> previous: DrawCommandTexture {
     draw_call := GetCurrentDrawCall(draw_list);
     previous := ifx draw_call then draw_call.texture;
 
@@ -1700,26 +1729,36 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
         inner_shadow_size=node.inner_shadow_size,
     }, texture=node.image);
 
-    if node.flags & .WrapText {
-        DrawWrappedText(draw_list,
-            node.font,
-            node.rect.xy,
-            node.text_size,
-            node.text,
-            node.size,
-            node.text_color,
-            GetTextEffects(node.styling_flags),
-            justify=(node.flags & .JustifyText) != 0
-        );
-    } else {
-        DrawText(draw_list,
-            node.font,
-            node.rect.xy,
-            node.text_size,
-            node.text,
-            node.text_color,
-            GetTextEffects(node.styling_flags)
-        );
+    if node.text {
+        if !(node.flags & .NoClip) {
+            PushClipBox(draw_list, node.rect, node.corner_radiuses);
+        }
+
+        defer if !(node.flags & .NoClip) {
+            PopClipBox(draw_list);
+        }
+
+        if node.flags & .WrapText {
+            DrawWrappedText(draw_list,
+                node.font,
+                node.rect.xy,
+                node.text_size,
+                node.text,
+                node.size,
+                node.text_color,
+                GetTextEffects(node.styling_flags),
+                justify=(node.flags & .JustifyText) != 0
+            );
+        } else {
+            DrawText(draw_list,
+                node.font,
+                node.rect.xy,
+                node.text_size,
+                node.text,
+                node.text_color,
+                GetTextEffects(node.styling_flags)
+            );
+        }
     }
 
     return true;
@@ -2699,3 +2738,48 @@ PathPushBezierCubic :: (path: *[..]PathPoint, p0: Vec2f, p1: Vec2f, p2: Vec2f, p
         point.normal = BezierCubicNormal(p0, p1, p2, p3, t);
     }
 } @Profile
+
+/**
+ * @brief Generate a gaussian blur kernel tailored for shader bilinear sampling.
+ *
+ * @param kernel Pre-allocated array of (weight, offset) values
+ * @param blur_size Size of the blur kernel, must be in [2; kernel.count]
+ *
+ * @returns Number of elements in the final kernel.
+ */
+GenerateGaussianBlurKernel :: (kernel: []Vec2f, blur_size: float) -> int {
+    assert(blur_size >= 2 && blur_size <= xx kernel.count, "Incorrect blur size");
+
+    count := cast(int, blur_size);
+
+    weights := NewArray(count * 2, float, initialize=true ,, temp);
+    std_dev := (blur_size - 1) / 2;
+    sq_std_dev := std_dev * std_dev;
+    constant_factor := 1 / (sqrt(2 * PI) * std_dev);
+    Euler: float : 2.7182818;
+
+    if std_dev > 0 {
+        for i: 0..count - 1 {
+            x := cast(float, i);
+            weights[i] = constant_factor * pow(Euler, -(x * x) / (2 * sq_std_dev));
+        }
+    } else {
+        weights[0] = 1;
+    }
+
+    kernel[0] = .{weights[0], 0};
+
+    i := 1;
+    while i < count {
+        defer i += 2;
+
+        w0 := weights[i];
+        w1 := weights[i + 1];
+        w := w0 + w1;
+        t := w1 / w;
+
+        kernel[(i + 1) / 2] = .{w, cast(float, i) + t};
+    }
+
+    return count;
+}
