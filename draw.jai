@@ -1785,7 +1785,7 @@ DrawNodes :: (draw_list: *DrawList, node: *Node) {
 
     if node.num_children > 0 {
         if !(node.flags & .NoClip) {
-            if node.flags & .PaddedClip {
+            if node.flags & .PadClipBox {
                 bounds := node.rect;
                 bounds.xy += ToVec2f(node.padding.xy);
                 bounds.zw -= ToVec2f(node.padding.zw);

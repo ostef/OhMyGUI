@@ -10,7 +10,7 @@ NodeFlags :: enum_flags u32 {
     Scrollable;   ///> Capture scroll focus when hovered if no other foreground node has captured it.
     SortChildren; ///> Before laying out nodes, sort the children based on `Node.z_index`.
     NoClip;       ///> Don't clip nodes when drawing children nodes.
-    PaddedClip;   ///> Pad the clip box.
+    PadClipBox;   ///> Pad the clip box.
 }
 
 NodeTextFlags :: enum_flags u32 {

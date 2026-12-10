@@ -548,6 +548,7 @@ Subwindow :: (
     {
         SetSize(content, SizeFill(), SizeFill());
         SetLayout(content, .TopToBottom);
+        content.flags |= .PadClipBox;
 
         if dock_node {
             content.padding = style.docked_background.padding;
