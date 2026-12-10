@@ -1,33 +1,6 @@
 // @Todo: reorder tabs
 // @Todo: close tabs
 
-GlobalTabBarData :: struct {
-    tab_bars: HashMap(ID, *TabBarData);
-
-    Destroy :: (node: *Node, data: *void) {
-        using _ := cast(*GlobalTabBarData, data);
-        for tab_bars {
-            free(it ,, context.omg.general_purpose_allocator);
-        }
-
-        HashMapFree(*tab_bars);
-    }
-}
-
-GetTabBarData :: (id: ID) -> *TabBarData {
-    global := AddGlobalUserData(GlobalTabBarData);
-    if !global.tab_bars.allocator.proc {
-        global.tab_bars.allocator = context.omg.general_purpose_allocator;
-    }
-
-    ptr := HashMapInsert(*global.tab_bars, id);
-    if !ptr.* {
-        ptr.* = New(TabBarData ,, context.omg.general_purpose_allocator);
-    }
-
-    return ptr.*;
-}
-
 TabBarData :: struct {
     active_tab: ID;
     next_active_tab: ID;
@@ -75,7 +48,7 @@ TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *BoxStyle = null) ->
         SetSize(node, SizeFill(), SizePx(size));
         node.flags |= .SortChildren;
 
-        data := GetTabBarData(node.id);
+        data := AddUserData(node, TabBarData, recycle=true);
         data.active_tab = data.next_active_tab;
         data.next_active_tab = 0;
 
@@ -109,7 +82,7 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
         // z_index must be even to leave room when we move tabs
         node.z_index *= 2;
 
-        data := GetTabBarData(parent.id);
+        data := GetUserData(parent, TabBarData);
         assert(data != null);
 
         if data && data.active_tab == 0 {

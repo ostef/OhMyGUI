@@ -1,34 +1,5 @@
-GlobalTreeNodeData :: struct {
-    tree_node_open_states: HashMap(ID, bool);
-
-    Destroy :: (node: *Node, data: *void) {
-        using _ := cast(*GlobalTreeNodeData, data);
-        HashMapFree(*tree_node_open_states);
-    }
-}
-
-IsTreeNodeOpened :: (id: ID) -> bool {
-    global := GetGlobalUserData(GlobalTreeNodeData);
-    if !global {
-        return false;
-    }
-
-    return HashMapGet(*global.tree_node_open_states, id);
-}
-
-SetTreeNodeOpened :: (id: ID, opened: bool) {
-    global := AddGlobalUserData(GlobalTreeNodeData);
-    HashMapInsert(*global.tree_node_open_states, id, opened);
-}
-
-AddTreeNodeState :: (id: ID, default_value: bool) -> opened: bool {
-    global := AddGlobalUserData(GlobalTreeNodeData);
-    entry, is_new := HashMapInsert(*global.tree_node_open_states, id);
-    if is_new {
-        entry.* = default_value;
-    }
-
-    return entry.*;
+TreeNodeData :: struct {
+    opened: bool;
 }
 
 TreeNodeStyle :: struct {
@@ -63,13 +34,14 @@ TreeNode :: (parent: *Node, text: string, flags: TreeNodeFlags = 0, style: *Tree
         SetLayout(node, .TopToBottom);
         SetChildGap(node, parent.child_gap);
 
-        opened: bool;
-        if !(flags & .Leaf) {
-            opened = AddTreeNodeState(node.id, (flags & .OpenByDefault) != 0);
+        data, is_new_data := AddUserData(node, TreeNodeData, recycle=true);
+        using data;
 
-            if (flags & .ForceOpen) && !opened {
+        if !(flags & .Leaf) {
+            if (flags & .ForceOpen) {
                 opened = true;
-                SetTreeNodeOpened(node.id, true);
+            } else if is_new_data && (flags & .OpenByDefault) {
+                opened = true;
             }
         }
 
@@ -88,7 +60,12 @@ TreeNode :: (parent: *Node, text: string, flags: TreeNodeFlags = 0, style: *Tree
                 interact := ifx (flags & .OpenOnDoubleClick) != 0 then button.double_clicked else button.released;
                 if interact {
                     opened = !opened;
-                    SetTreeNodeOpened(node, opened);
+
+                    if opened {
+                        node.state_flags |= .Active;
+                    } else {
+                        node.state_flags &= ~.Active;
+                    }
                 }
             }
 
@@ -104,7 +81,12 @@ TreeNode :: (parent: *Node, text: string, flags: TreeNodeFlags = 0, style: *Tree
                 interact := ifx (flags & .OpenOnDoubleClick) != 0 then button.double_clicked else button.released;
                 if interact {
                     opened = !opened;
-                    SetTreeNodeOpened(node, opened);
+
+                    if opened {
+                        node.state_flags |= .Active;
+                    } else {
+                        node.state_flags &= ~.Active;
+                    }
                 }
 
                 tree_item.state_flags |= icon.state_flags;
@@ -165,20 +147,6 @@ TreeNode :: (parent: *Node, text: string, flags: TreeNodeFlags = 0, style: *Tree
         }
 
         return contents, tree_item, node;
-    }
-}
-
-IsTreeNodeOpened :: inline (node: *Node) -> bool {
-    return IsTreeNodeOpened(node.id);
-}
-
-SetTreeNodeOpened :: (node: *Node, opened: bool) {
-    SetTreeNodeOpened(node.id, opened);
-
-    if opened {
-        node.state_flags |= .Active;
-    } else {
-        node.state_flags &= ~.Active;
     }
 }
 
