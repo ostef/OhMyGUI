@@ -357,11 +357,13 @@ Render :: (window: *Window, viewport_w: u32, viewport_h: u32) {
             u_blur_kernel := glGetUniformLocation(g_blur_shader, "u_blur_kernel");
             u_blur_kernel_size := glGetUniformLocation(g_blur_shader, "u_blur_kernel_size");
             u_blur_direction := glGetUniformLocation(g_blur_shader, "u_blur_direction");
+            u_clip_box_index := glGetUniformLocation(g_blur_shader, "u_clip_box_index");
 
             glUniform2f(u_viewport_size, xx viewport_w, xx viewport_h);
             glUniform1i(u_texture, 0);
             glUniform2fv(u_blur_kernel, kernel.count, xx kernel.data);
             glUniform1i(u_blur_kernel_size, xx blur_kernel_count);
+            glUniform1i(u_clip_box_index, it.blur_render_target.clip_box_index);
 
             // Horizontal pass
             glBindFramebuffer(GL_FRAMEBUFFER, data.blur_intermediate_framebuffer);

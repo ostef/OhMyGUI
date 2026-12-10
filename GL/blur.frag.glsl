@@ -1,5 +1,14 @@
 #version 430 core
 
+struct ClipBox {
+    vec4 bounds;
+    vec4 corner_radiuses;
+};
+
+layout(std430) readonly buffer ClipBoxData {
+    ClipBox u_clip_boxes[];
+};
+
 uniform vec2 u_viewport_size;
 
 uniform vec4 u_rect_bounds;
@@ -10,6 +19,8 @@ uniform sampler2D u_texture;
 uniform vec2 u_blur_kernel[32];
 uniform int u_blur_kernel_size;
 uniform vec2 u_blur_direction;
+
+uniform int u_clip_box_index;
 
 out vec4 out_color;
 
@@ -50,4 +61,16 @@ void main() {
     float a = OpacityFromSDF(d, aa);
 
     out_color = vec4(color, a);
+
+    if (u_clip_box_index >= 0) {
+        ClipBox clip = u_clip_boxes[u_clip_box_index];
+        vec2 position = (clip.bounds.xy + clip.bounds.zw) * 0.5;
+        vec2 size = clip.bounds.zw - clip.bounds.xy;
+
+        float d = RectSDF(p - position, size, clip.corner_radiuses);
+
+        float a = OpacityFromSDF(d, aa);
+
+        out_color.a *= a;
+    }
 }

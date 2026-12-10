@@ -33,6 +33,7 @@ BlurRenderTargetCommand :: struct {
     blur_size: float;
     bounds: Vec4f;
     corner_radiuses: Vec4f;
+    clip_box_index: s32;
 }
 
 DrawCommand :: union kind: DrawCommandKind {
@@ -313,7 +314,15 @@ PushDrawCall :: (draw_list: *DrawList) -> *DrawTrianglesCommand {
  * @brief Push a command to blur the contents of the render target in a rounded rectangle area.
  */
 BlurRenderTarget :: (draw_list: *DrawList, blur_size: float, bounds: Vec4f, corner_radiuses: Vec4f) {
-    array_add(*draw_list.draw_commands, .{kind=.BlurRenderTarget, blur_render_target=.{blur_size, bounds, corner_radiuses}});
+    array_add(*draw_list.draw_commands, .{
+        kind=.BlurRenderTarget,
+        blur_render_target=.{
+            blur_size,
+            bounds,
+            corner_radiuses,
+            GetCurrentClipBoxIndex(draw_list),
+        }
+    });
 }
 
 /**
