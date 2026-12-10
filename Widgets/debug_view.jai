@@ -202,7 +202,7 @@ DebugView :: (parent: *Node, style: *DebugViewStyle = null, location := #caller_
     SetSize(parent, SizeFill(), SizeFill());
     SetChildGap(parent, style.gap);
 
-    data := AddUserData(parent, DebugViewData);
+    data := AddUserData(parent, DebugViewData, recycle=true);
     data.hovered_node_id = 0;
 
     node_tree, node_tree_container := ScrollView(parent);

@@ -167,7 +167,7 @@ Table :: (parent: *Node, flags: TableFlags = 0, style: *TableStyle = null, locat
 
     table := GetNode(parent, location);
     {
-        data := AddUserData(table, TableData);
+        data := AddUserData(table, TableData, recycle=true);
         ClearTableData(data);
         data.flags = flags;
 

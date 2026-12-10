@@ -51,6 +51,7 @@ Context :: struct {
     nodes_by_id: HashMap(ID, *Node);
 
     user_data: *NodeUserData; ///> Global attached user data list.
+    node_user_data_recycle_bin: HashMap(ID, *NodeUserData); ///> Node user data to be recycled.
 
     theme: *Theme; ///> Active theme.
 
@@ -353,11 +354,11 @@ DestroyWindow :: (window: *Window) {
     DestroyDrawList(*window.draw_list);
 
     if window.popup_root_node {
-        FreeNode(window.popup_root_node);
+        FreeNode(window.popup_root_node, recycle_user_data=false);
     }
 
     if window.root_node {
-        FreeNode(window.root_node);
+        FreeNode(window.root_node, recycle_user_data=false);
     }
 
     free(window);
@@ -502,6 +503,7 @@ Init :: (platform_funcs: PlatformFunctions, renderer_funcs: RendererFunctions) {
     context.omg.node_pool.allocator = context.allocator;
     set_allocators(*context.omg.node_text_pool, context.allocator);
     context.omg.node_text_allocator = .{pool_allocator_proc, *context.omg.node_text_pool};
+    context.omg.node_user_data_recycle_bin.allocator = context.allocator;
 
     InitInput(*context.omg.input);
 
@@ -534,6 +536,7 @@ Terminate :: () {
         DestroyFont(context.omg.fonts);
     }
 
+    // Destroy global user data
     for :UserData context.omg {
         if it.destroy {
             it.destroy(null, cast(*void, it + 1));
@@ -542,6 +545,7 @@ Terminate :: () {
         free(it ,, context.omg.general_purpose_allocator);
     }
 
+    // Destroy node user data
     for * node: context.omg.node_pool {
         for :UserData node {
             if it.destroy {
@@ -551,6 +555,23 @@ Terminate :: () {
             free(it ,, context.omg.general_purpose_allocator);
         }
     }
+
+    // Destroy node user data in the recycle bin
+    for context.omg.node_user_data_recycle_bin {
+        data := it;
+        while data {
+            next := data.next;
+            defer data = next;
+
+            if data.destroy {
+                data.destroy(null, cast(*void, data + 1));
+            }
+
+            free(data ,, context.omg.general_purpose_allocator);
+        }
+    }
+
+    HashMapFree(*context.omg.node_user_data_recycle_bin);
 
     array_reset(*context.omg.id_stack);
     array_reset(*context.omg.disabled_stack);

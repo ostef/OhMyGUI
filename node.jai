@@ -186,6 +186,7 @@ NodeUserData :: struct {
     next: *NodeUserData;     ///> Linked list next element.
     destroy: (*Node, *void); ///> Destroy callback.
     id: ID;                  ///> Unique id within the node.
+    recycle: bool;           ///> Keep this user data alive when the node is freed so it's reused next time.
 }
 
 /**
@@ -483,8 +484,47 @@ UserData :: (node: *Node, body: Code, flags: For_Flags) #expand {
     }
 }
 
-AddUserData :: inline (node: *Node, $T: Type) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetUserData(node, T, true);
+PopRecycledUserData :: (node_id: ID, user_data_id: ID) -> *NodeUserData {
+    list := HashMapGetPtr(*context.omg.node_user_data_recycle_bin, node_id);
+    if !list {
+        return null;
+    }
+
+    data := list.*;
+    while data {
+        if data.id == user_data_id {
+            break;
+        }
+
+        data = data.next;
+    }
+
+    if !data {
+        return null;
+    }
+
+    assert(data.recycle);
+
+    if list.* == data {
+        list.* = data.next;
+    }
+
+    data.next = null;
+
+    return data;
+}
+
+RecycleUserData :: (node_id: ID, user_data: *NodeUserData) {
+    assert(user_data.recycle);
+
+    list := HashMapInsert(*context.omg.node_user_data_recycle_bin, node_id);
+
+    user_data.next = list.*;
+    list.* = user_data;
+}
+
+AddUserData :: inline (node: *Node, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
+    ptr, is_new, data := GetUserData(node, T, true, recycle);
     #if type_info(T).type == .STRUCT {
         #if #exists(T.Destroy) {
             data.destroy = T.Destroy;
@@ -493,8 +533,8 @@ AddUserData :: inline (node: *Node, $T: Type) -> *T, is_new: bool, *NodeUserData
     return ptr, is_new, data;
 }
 
-AddUserData :: inline (node: *Node, str_id: string, $T: Type) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetUserData(node, str_id, T, true);
+AddUserData :: inline (node: *Node, str_id: string, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
+    ptr, is_new, data := GetUserData(node, str_id, T, true, recycle);
     #if type_info(T).type == .STRUCT {
         #if #exists(T.Destroy) {
             data.destroy = T.Destroy;
@@ -503,8 +543,8 @@ AddUserData :: inline (node: *Node, str_id: string, $T: Type) -> *T, is_new: boo
     return ptr, is_new, data;
 }
 
-AddUserData :: inline (node: *Node, id: ID, $T: Type) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetUserData(node, id, T, true);
+AddUserData :: inline (node: *Node, id: ID, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
+    ptr, is_new, data := GetUserData(node, id, T, true, recycle);
     #if type_info(T).type == .STRUCT {
         #if #exists(T.Destroy) {
             data.destroy = T.Destroy;
@@ -513,8 +553,8 @@ AddUserData :: inline (node: *Node, id: ID, $T: Type) -> *T, is_new: bool, *Node
     return ptr, is_new, data;
 }
 
-AddUserData :: (node: *Node, id: ID, size: int, destroy: type_of(NodeUserData.destroy) = null) -> *void, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetUserData(node, id, size, true);
+AddUserData :: (node: *Node, id: ID, size: int, destroy: type_of(NodeUserData.destroy) = null, recycle := false) -> *void, is_new: bool, *NodeUserData {
+    ptr, is_new, data := GetUserData(node, id, size, true, recycle);
     data.destroy = destroy;
     return ptr, is_new, data;
 }
@@ -552,18 +592,18 @@ SetUserData :: inline (node: *Node, id: ID, value: $T) -> *T, is_new: bool, *Nod
     return ptr, is_new, data;
 }
 
-GetUserData :: inline (node: *Node, $T: Type, create := false) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetUserData(node, cast(ID, type_info(T)), T, create);
+GetUserData :: inline (node: *Node, $T: Type, create := false, recycle := false) -> *T, is_new: bool, *NodeUserData {
+    ptr, is_new, data := GetUserData(node, cast(ID, type_info(T)), T, create, recycle);
     return ptr, is_new, data;
 }
 
-GetUserData :: inline (node: *Node, str_id: string, $T: Type, create := false) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetUserData(node, GetID(str_id, false), T, create);
+GetUserData :: inline (node: *Node, str_id: string, $T: Type, create := false, recycle := false) -> *T, is_new: bool, *NodeUserData {
+    ptr, is_new, data := GetUserData(node, GetID(str_id, false), T, create, recycle);
     return ptr, is_new, data;
 }
 
-GetUserData :: inline (node: *Node, id: ID, $T: Type, create := false) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetUserData(node, id, size_of(T), create);
+GetUserData :: inline (node: *Node, id: ID, $T: Type, create := false, recycle := false) -> *T, is_new: bool, *NodeUserData {
+    ptr, is_new, data := GetUserData(node, id, size_of(T), create, recycle);
     if is_new {
         Initialize(cast(*T, ptr));
     }
@@ -571,7 +611,7 @@ GetUserData :: inline (node: *Node, id: ID, $T: Type, create := false) -> *T, is
     return xx ptr, is_new, data;
 }
 
-GetUserData :: (node: *Node, id: ID, size: int, create := false) -> *void, is_new: bool, *NodeUserData {
+GetUserData :: (node: *Node, id: ID, size: int, create := false, recycle := false) -> *void, is_new: bool, *NodeUserData {
     for :UserData node {
         if it.id == id {
             return cast(*void, it + 1), false, it;
@@ -582,11 +622,22 @@ GetUserData :: (node: *Node, id: ID, size: int, create := false) -> *void, is_ne
         return null, false, null;
     }
 
+    if recycle {
+        recycled := PopRecycledUserData(node.id, id);
+        if recycled {
+            recycled.next = node.user_data;
+            node.user_data = recycled;
+
+            return cast(*void, recycled + 1), false, recycled;
+        }
+    }
+
     ptr := alloc(size + size_of(NodeUserData) ,, context.omg.general_purpose_allocator);
 
     list_node := cast(*NodeUserData, ptr);
     list_node.* = .{};
     list_node.id = id;
+    list_node.recycle = recycle;
 
     list_node.next = node.user_data;
     node.user_data = list_node;
@@ -602,16 +653,23 @@ AllocNode :: () -> *Node {
     return node;
 }
 
-FreeNode :: (node: *Node, free_children := true) {
+FreeNode :: (node: *Node, free_children := true, recycle_user_data := true) {
     window := node.window;
 
     if free_children {
         for :PrevFrameChildren node {
-            FreeNode(it);
+            FreeNode(it, recycle_user_data=recycle_user_data);
         }
     }
 
     for :UserData node {
+        if it.recycle && recycle_user_data {
+            it.next = null;
+            RecycleUserData(node.id, it);
+
+            continue;
+        }
+
         if it.destroy {
             it.destroy(node, cast(*void, it + 1));
         }

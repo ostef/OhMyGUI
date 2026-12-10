@@ -422,7 +422,7 @@ SetCursor :: (input: *TextInputData, cursor: s32, select := false) {
  * @see TextInputMouseSelectionBehavior
  */
 TextInputBehavior :: (node: *Node, activate_on: enum { Press; Release; } = .Press) -> *TextInputData, submitted: bool, ButtonResult {
-    input, is_new := AddUserData(node, TextInputData);
+    input, is_new := AddUserData(node, TextInputData, recycle=true);
     if is_new {
         input.buffer.allocator = context.omg.general_purpose_allocator;
     }
@@ -874,7 +874,7 @@ NumberInput :: (
             modified |= value.* != prev_value;
         }
 
-        input, is_new := AddUserData(node, TextInputData);
+        input, is_new := AddUserData(node, TextInputData, recycle=true);
         if is_new {
             input.buffer.allocator = context.omg.general_purpose_allocator;
         }
