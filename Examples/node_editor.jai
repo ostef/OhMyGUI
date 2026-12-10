@@ -805,7 +805,7 @@ ShowNodeGraphWindow :: (window: *OMG.Window) {
     }
     array_reset_keeping_memory(*g_graph.nodes_to_destroy);
 
-    root := OMG.GetNode(window);
+    root := OMG.GetRoot(window);
     OMG.SetSize(root, OMG.SizeFill(), OMG.SizeFill());
     OMG.SetLayout(root, .None);
 

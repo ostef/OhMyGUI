@@ -801,6 +801,12 @@ GetNodeByGlobalID :: inline (id: ID) -> *Node {
     return HashMapGet(*context.omg.nodes_by_id, id);
 }
 
+/**
+ * @brief Make a node live for the current frame.
+ *
+ * Make a node live for the current frame. Perform bookkeeping for the node and reset layout
+ * and styling properties. Push the node at the end of the list of siblings.
+ */
 TouchNode :: (node: *Node) {
     if node.last_used_on_frame == context.omg.frame_index {
         return;
@@ -835,27 +841,6 @@ TouchNode :: (node: *Node) {
     }
 }
 
-GetPopupRoot :: (window: *Window) -> *Node, is_new: bool {
-    is_new: bool;
-
-    if !window.popup_root_node {
-        window.popup_root_node = AllocNode();
-        window.popup_root_node.window = window;
-        window.popup_root_node.local_id = GetID("PopupRoot");
-        window.popup_root_node.id = GetID(window.popup_root_node.local_id, cast(u64, window));
-
-        table_entry := HashMapInsert(*context.omg.nodes_by_id, window.popup_root_node.id);
-        assert(table_entry.* == null || table_entry.* == window.root_node);
-        table_entry.* = window.popup_root_node;
-
-        is_new = true;
-    }
-
-    TouchNode(window.popup_root_node);
-
-    return window.popup_root_node, is_new;
-}
-
 FindNode :: inline (parent: *Node, str_id: string) -> *Node {
     return FindNode(parent, GetID(str_id));
 }
@@ -887,9 +872,9 @@ FindPrevFrameNode :: (parent: *Node, id: ID) -> *Node {
 /**
  * @brief Get a Window's root Node.
  *
- * Get the root Node of a Window. The root always sets its size to the window's size in pixels.
+ * Get the root Node of a Window. This node always sets its size to the window's size in pixels.
  */
-GetNode :: (window: *Window) -> *Node, is_new: bool {
+GetRoot :: (window: *Window) -> *Node, is_new: bool {
     is_new: bool;
 
     if !window.root_node {
@@ -911,7 +896,33 @@ GetNode :: (window: *Window) -> *Node, is_new: bool {
 } @Profile
 
 /**
- * @brief Get or declare a new Node.
+ * @brief Get a Window's popup root node.
+ *
+ * Get the root Node of a Window use for popups. This node always sets its size to the window's size in pixels.
+ */
+GetPopupRoot :: (window: *Window) -> *Node, is_new: bool {
+    is_new: bool;
+
+    if !window.popup_root_node {
+        window.popup_root_node = AllocNode();
+        window.popup_root_node.window = window;
+        window.popup_root_node.local_id = GetID("PopupRoot");
+        window.popup_root_node.id = GetID(window.popup_root_node.local_id, cast(u64, window));
+
+        table_entry := HashMapInsert(*context.omg.nodes_by_id, window.popup_root_node.id);
+        assert(table_entry.* == null || table_entry.* == window.root_node);
+        table_entry.* = window.popup_root_node;
+
+        is_new = true;
+    }
+
+    TouchNode(window.popup_root_node);
+
+    return window.popup_root_node, is_new;
+}
+
+/**
+ * @brief Get or declare a new Node with a Source_Code_Location id.
  *
  * Get a children Node of `parent` that was declared prior in the frame, or create it if it does not exist.
  *
@@ -935,7 +946,7 @@ GetNode :: inline (parent: *Node, str_id: string, is_global_id := false) -> *Nod
 }
 
 /**
- * @brief Get or declare a new Node.
+ * @brief Get or declare a new Node with a string id.
  *
  * Get a children Node of `parent` that was declared prior in the frame, or create it if it does not exist.
  *

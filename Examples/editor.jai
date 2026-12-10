@@ -143,7 +143,7 @@ EditorFrame :: () {
 
     window := OMG.GetWindow(g_window);
 
-    root := OMG.GetNode(window);
+    root := OMG.GetRoot(window);
     {
         OMG.SetLayout(root, .TopToBottom);
 

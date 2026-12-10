@@ -105,7 +105,7 @@ ButtonBehavior :: (node: *Node) -> ButtonResult {
 
 Adding a button to your UI is then simply a matter of calling the `Button` function:
 ```jai
-root := OMG.GetNode(window);
+root := OMG.GetRoot(window);
 
 if OMG.Button(root, "Hello") {
     print("Hello!\n");

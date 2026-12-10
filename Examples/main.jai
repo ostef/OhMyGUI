@@ -148,10 +148,10 @@ main :: () {
 
         window := OMG.GetWindow(g_window);
         if window.has_custom_decorations {
-            TitleBar(OMG.GetNode(window), "OhMyGUI");
+            TitleBar(OMG.GetRoot(window), "OhMyGUI");
         }
 
-        root := OMG.GetNode(window);
+        root := OMG.GetRoot(window);
         OMG.DockSpace(root, "dock_space");
 
         WidgetsGallerySubwindow(window);
