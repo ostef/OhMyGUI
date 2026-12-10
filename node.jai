@@ -934,7 +934,7 @@ GetNode :: inline (parent: *Node, location := #caller_location, is_global_id := 
 }
 
 /**
- * @brief Get or declare a new Node.
+ * @brief Get or declare a new Node with a string id.
  *
  * Get a children Node of `parent` that was declared prior in the frame, or create it if it does not exist.
  *
@@ -946,7 +946,7 @@ GetNode :: inline (parent: *Node, str_id: string, is_global_id := false) -> *Nod
 }
 
 /**
- * @brief Get or declare a new Node with a string id.
+ * @brief Get or declare a new Node.
  *
  * Get a children Node of `parent` that was declared prior in the frame, or create it if it does not exist.
  *
@@ -1350,7 +1350,7 @@ SetBackgroundBlurSize :: inline (node: *Node, amount: float) {
         node.background_blur_size = 0;
     } else {
         amount = clamp(amount, 2, 32);
-        node.background_blur_size = xx clamp(1 + (amount - 2) / 30 * 255, 0, 255);
+        node.background_blur_size = xx clamp(1 + (amount - 2) / 30 * 254, 0, 255);
     }
 }
 
@@ -1359,5 +1359,5 @@ GetBackgroundBlurSize :: inline (node: *Node) -> float {
         return 0;
     }
 
-    return 2 + (node.background_blur_size / 255.0) * 30;
+    return 2 + ((node.background_blur_size - 1) / 254.0) * 30;
 }
