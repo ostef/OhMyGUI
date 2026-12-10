@@ -2344,10 +2344,10 @@ DrawTriangle :: inline (
     p1: Vec2f,
     p2: Vec2f,
     color: RGBA8,
-    // A blur of 1.0 can be used for anti-aliasing
     // For blur to work the points need to be in counter clockwise order
-    blur_size := 1.0,
-    blur_sides := TriangleSides.All
+    blur_size := 0.0,
+    blur_sides := TriangleSides.All,
+    anti_alias_sides := TriangleSides.All
 ) {
     DrawTriangle(draw_list, p0, p1, p2, color, color, color, blur_size, blur_sides);
 }
@@ -2360,14 +2360,15 @@ DrawTriangle :: (
     c0: RGBA8,
     c1: RGBA8,
     c2: RGBA8,
-    // A blur of 1.0 can be used for anti-aliasing
     // For blur to work the points need to be in counter clockwise order
-    blur_size := 1.0,
+    blur_size := 0.0,
     blur_sides := TriangleSides.All
 ) {
     if (c0 & 0xff) == 0 && (c1 & 0xff) == 0 && (c2 & 0xff) == 0 {
         return;
     }
+
+    blur_size = max(blur_size, context.omg.anti_alias_margin);
 
     color0_alpha0 := SetAlpha(c0, 0);
     color1_alpha0 := SetAlpha(c1, 0);
