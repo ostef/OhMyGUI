@@ -305,6 +305,13 @@ GetSubwindowTitleBar :: (node: *Node) -> *Node {
 
 /**
  * @brief Dockable subwindow widget.
+ *
+ * Dockable subwindow widget. The subwindow can be moved, resized, collapsed or closed unless specified otherwise.
+ * It creates a container for an optional menu area below the title bar as well as a content node that is scrollable using the mouse wheel and scrollbars.
+ *
+ * @returns The main content area of the subwindow.
+ * @returns The menu container of the subwindow.
+ * @returns The root node of the subwindow, where data is attached.
  */
 Subwindow :: (
     window: *Window,
