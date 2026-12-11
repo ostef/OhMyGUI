@@ -421,7 +421,7 @@ SetCursor :: (input: *TextInputData, cursor: s32, select := false) {
  *
  * @see TextInputMouseSelectionBehavior
  */
-TextInputBehavior :: (node: *Node, activate_on: enum { Press; Release; } = .Press) -> *TextInputData, submitted: bool, ButtonResult {
+TextInputBehavior :: (node: *Node, activate_on: enum { Press; Release; } = .Press, no_submit_on_click_away := false) -> *TextInputData, submitted: bool, ButtonResult {
     input, is_new := AddUserData(node, TextInputData, recycle=true);
     if is_new {
         input.buffer.allocator = context.omg.general_purpose_allocator;
@@ -429,6 +429,9 @@ TextInputBehavior :: (node: *Node, activate_on: enum { Press; Release; } = .Pres
 
     submitted := node.state_flags & .ActiveLastFrame && IsKeyPressed(.Return);
     should_deactivate := !(node.state_flags & .Focused) && IsMouseButtonPressed(.Left);
+    if !no_submit_on_click_away {
+        submitted |= should_deactivate;
+    }
     should_deactivate |= IsKeyPressed(.Escape);
     should_deactivate |= submitted;
 
@@ -735,6 +738,7 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
 
 TextInputFlags :: enum_flags {
     Password;
+    NoSubmitOnClickAway;
 }
 
 ParseIntInput :: (str: string, $T: Type) -> bool, T {
@@ -752,6 +756,7 @@ ParseIntInput :: (str: string, $T: Type) -> bool, T {
 
 NumberInputFlags :: enum_flags {
     NoDragging;
+    NoSubmitOnClickAway;
 }
 
 /**
@@ -881,7 +886,7 @@ NumberInput :: (
 
         input_button: ButtonResult;
         if !disable_text_input {
-            input, submitted, input_button = TextInputBehavior(node, ifx allow_dragging then .Release else .Press);
+            input, submitted, input_button = TextInputBehavior(node, ifx allow_dragging then .Release else .Press, no_submit_on_click_away=(flags & .NoSubmitOnClickAway) != 0);
         }
 
         is_dragging := (node.state_flags & .Hot) != 0 && (node.state_flags & .Active) == 0;
@@ -972,7 +977,7 @@ TextInput :: (parent: *Node, flags: TextInputFlags = 0, style: *TextInputStyle =
 
         SetUserData(input_field, style.*);
 
-        input, submitted, input_button := TextInputBehavior(input_field, .Press);
+        input, submitted, input_button := TextInputBehavior(input_field, .Press, no_submit_on_click_away=(flags & .NoSubmitOnClickAway) != 0);
 
         text_node := GetNode(input_field, "text");
         {
