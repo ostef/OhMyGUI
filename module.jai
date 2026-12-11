@@ -29,8 +29,12 @@ Context :: struct {
     num_vertices_last_frame: int;  ///> Number of vertices drawn last frame.
     num_indices_last_frame: int;   ///> Number of indices drawn last frame.
 
+    platform_data: *void;
     platform_funcs: PlatformFunctions;
+
+    renderer_data: *void;
     renderer_funcs: RendererFunctions;
+
     default_draw_node: type_of(Node.draw) = DrawNodeDefault; ///> Global default Node draw function.
 
     general_purpose_allocator: Allocator; ///> Allocator used for non temporary things. Initialized to the context's allocator.
