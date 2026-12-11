@@ -196,6 +196,7 @@ Menu :: (
 
         if parent_menu_data {
             SetSize(menu_item, SizeFill(), SizeFit());
+            SetMinWidthFit(menu_item);
         } else {
             SetSize(menu_item, SizeFit(), SizeFit());
         }
@@ -261,6 +262,7 @@ Menu :: (
 
         if parent_menu_data && text_node.font {
             SetWidth(text_node, SizeFill());
+            SetMinWidthFit(text_node);
 
             chevron_size := GetLineHeight(text_node.font, text_node.text_size);
             chevron_size = floor(chevron_size * 0.5);
