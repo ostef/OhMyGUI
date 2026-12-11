@@ -721,7 +721,7 @@ EllipsizeText :: (font: *Font, size: float, text: string, max_width: float, elli
     iter.include_all_characters = true;
 
     buffer: [..]u8;
-    buffer.allocator = Temp;
+    buffer.allocator = temp;
     array_reserve(*buffer, text.count);
 
     added_ellipses := false;

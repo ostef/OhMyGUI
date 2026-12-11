@@ -122,7 +122,7 @@ DecodeUtf8String :: (str: string) -> []u32, UnicodeResult {
         return .[], result;
     }
 
-    buffer := NewArray(length, u32, initialized=false);
+    buffer := NewArray(length, u32, initialize=false);
 
     written:, result = DecodeUtf8String(str, buffer);
     assert(written == buffer.count);

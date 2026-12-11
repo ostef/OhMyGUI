@@ -367,6 +367,9 @@ ScrollViewFlags :: enum_flags {
     NoScrollbar :: NoScrollbarX | NoScrollbarY;
 }
 
+/**
+ * @brief Container widget that can be scrolled via the mouse wheel or scrollbars.
+ */
 ScrollView :: (parent: *Node, flags: ScrollViewFlags = 0, style: *ScrollViewStyle = null, location := #caller_location) -> *Node, container: *Node {
     EnsureStyle(*style, "scroll_view");
 
@@ -483,6 +486,11 @@ ArrowDirection :: enum {
     Right;
 }
 
+/**
+ * @brief Draw a rotated triangular arrow.
+ *
+ * Draw a rotated triangular arrow. Use #bake_arguments with a constant rotation to make this into a Node draw function.
+ */
 DrawArrow :: (draw_list: *DrawList, node: *Node, rotation: float) -> bool {
     if IsClipped(draw_list, node.rect) {
         return false;
@@ -505,6 +513,9 @@ DrawArrow :: (draw_list: *DrawList, node: *Node, rotation: float) -> bool {
     return true;
 }
 
+/**
+ * @brief Triangular arrow widget.
+ */
 Arrow :: (parent: *Node, width: Size1D, height: Size1D, direction: ArrowDirection, color: RGBA8, location := #caller_location) -> *Node {
     node := GetNode(parent, location);
     SetSize(node, width, height);
@@ -524,6 +535,11 @@ Arrow :: (parent: *Node, width: Size1D, height: Size1D, direction: ArrowDirectio
     return node;
 }
 
+/**
+ * @brief Draw a rotated chevron.
+ *
+ * Draw a rotated chevron. Use #bake_arguments with a constant rotation to make this into a Node draw function.
+ */
 DrawChevron :: (draw_list: *DrawList, node: *Node, rotation: float) -> bool {
     if IsClipped(draw_list, node.rect) {
         return false;
@@ -552,6 +568,9 @@ DrawChevron :: (draw_list: *DrawList, node: *Node, rotation: float) -> bool {
     return true;
 }
 
+/**
+ * @brief Chevron widget.
+ */
 Chevron :: (parent: *Node, width: Size1D, height: Size1D, direction: ArrowDirection, color: RGBA8, location := #caller_location) -> *Node {
     node := GetNode(parent, location);
     SetSize(node, width, height);

@@ -631,6 +631,9 @@ IsCapturingMouse :: inline (node: *Node) -> bool {
     return context.omg.mouse_capturing_node == node;
 }
 
+/**
+ * @brief Declare a new frame.
+ */
 NewFrame :: (delta_time: float) {
     FindMouseFocus :: (node: *Node) {
         omg := context.omg;
@@ -736,6 +739,9 @@ NewFrame :: (delta_time: float) {
     }
 } @Profile
 
+/**
+ * @brief End and render the current frame, perform layout calculations and populate draw lists.
+ */
 Render :: () {
     omg := context.omg;
     omg.layout_time_last_frame = 0;

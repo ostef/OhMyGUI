@@ -13,22 +13,36 @@ ClipBox :: struct {
     corner_radiuses: Vec4f;
 }
 
+/**
+ * @brief Texture information for a draw command.
+ *
+ * Texture information for a draw command. Contains a handle and a flag that specifies whether the texture has a 1x1 white pixel at (0, 0).
+ */
 DrawCommandTexture :: struct {
     handle: TextureHandle;
     has_white_px: bool;
 }
 
+/**
+ * @brief Type of draw command.
+ */
 DrawCommandKind :: enum u8 {
-    DrawTriangles;
-    BlurRenderTarget;
+    DrawTriangles;    ///> Draw indexed triangles. @see DrawTrianglesCommand
+    BlurRenderTarget; ///> Blur the contents of the render target in a rounded rectangle area. @see BlurRenderTargetCommand
 }
 
+/**
+ * @brief Draw indexed triangles.
+ */
 DrawTrianglesCommand :: struct {
     texture: DrawCommandTexture;
     index_offset: u32;
     num_indices: u32;
 }
 
+/**
+ * @brief Blur the contents of the render target in a rounded rectangle area.
+ */
 BlurRenderTargetCommand :: struct {
     blur_size: float;
     bounds: Vec4f;
@@ -36,11 +50,17 @@ BlurRenderTargetCommand :: struct {
     clip_box_index: s32;
 }
 
+/**
+ * @brief Command for the renderer.
+ */
 DrawCommand :: union kind: DrawCommandKind {
     .DrawTriangles ,, draw_triangles: DrawTrianglesCommand;
     .BlurRenderTarget ,, blur_render_target: BlurRenderTargetCommand;
 }
 
+/**
+ * @brief 2D vertex.
+ */
 Vertex :: struct {
     position: Vec2f;
     tex_coords: Vec2f;
@@ -51,16 +71,14 @@ Vertex :: struct {
 }
 
 /**
- * @brief List of vertices, indices, clip boxes and GPU draw calls.
- *
- * List of vertices, indices, clip boxes and GPU draw calls. Indices must form triangles.
+ * @brief List of vertices, indices, clip boxes and draw commands.
  */
 DrawList :: struct {
     draw_commands: [..]DrawCommand;
     clip_boxes: [..]ClipBox;
     clip_box_stack: [..]s32; ///> Indices into the clip_boxes array. The top of the stack is the current clip box.
     vertices: [..]Vertex;
-    indices: [..]u32;        ///> List of indices into the vertices array. Must form triangles.
+    indices: [..]u32;        ///> List of indices into the vertices array.
     path: [..]PathPoint;     ///> Local PathPoint array provided for convenience and performance, recycled for each drawing.
 }
 
@@ -286,11 +304,11 @@ IsClipped :: (draw_list: *DrawList, bounds: Vec4f) -> bool {
 }
 
 /**
- * @brief Push a new draw call.
+ * @brief Push a new DrawTriangles command.
  *
- * Push a new draw call. Copies the texture of the previous draw call.
+ * Push a new DrawTriangles command. Copies the texture of the previous DrawTriangles command.
  *
- * @returns The new draw call
+ * @returns The new DrawTriangles command
  */
 PushDrawCall :: (draw_list: *DrawList) -> *DrawTrianglesCommand {
     new: *DrawCommand;
@@ -311,7 +329,7 @@ PushDrawCall :: (draw_list: *DrawList) -> *DrawTrianglesCommand {
 }
 
 /**
- * @brief Push a command to blur the contents of the render target in a rounded rectangle area.
+ * @brief Push a new BlurRenderTarget command.
  */
 BlurRenderTarget :: (draw_list: *DrawList, blur_size: float, bounds: Vec4f, corner_radiuses: Vec4f) {
     array_add(*draw_list.draw_commands, .{
@@ -328,7 +346,7 @@ BlurRenderTarget :: (draw_list: *DrawList, blur_size: float, bounds: Vec4f, corn
 /**
  * @brief Set the current texture of the DrawList.
  *
- * Set the current texture of the DrawList. Pushes a new draw call if the previous texture is different, unless it is null
+ * Set the current texture of the DrawList. Pushes a new command if the previous texture is different, unless it is null
  * and the new texture embeds a white pixel at (0,0), or the previous texture embeds a white pixel and the new texture is null.
  *
  * @param has_white_px Does the texture have a white pixel at (0,0) ?
@@ -340,7 +358,7 @@ SetTexture :: (draw_list: *DrawList, texture: TextureHandle, has_white_px: bool 
 /**
  * @brief Set the current texture of the DrawList.
  *
- * Set the current texture of the DrawList. Pushes a new draw call if the previous texture is different, unless it is null
+ * Set the current texture of the DrawList. Pushes a new command if the previous texture is different, unless it is null
  * and the new texture embeds a white pixel at (0,0), or the previous texture embeds a white pixel and the new texture is null.
  *
  * @param has_white_px Does the texture have a white pixel at (0,0) ?
@@ -366,10 +384,16 @@ SetTexture :: (draw_list: *DrawList, texture: DrawCommandTexture) -> previous: D
     return previous;
 }
 
+/**
+ * @brief Calculate the number of segments to draw an arc.
+ */
 GetNumSegmentsForCircle :: inline (radius: float, circle_ratio: float) -> int {
     return xx max(radius * context.omg.global_polygon_resolution * 4 * circle_ratio, 4 * circle_ratio * 3, 3);
 }
 
+/**
+ * @brief Draw a filled rounded rectangle with optional blurring.
+ */
 DrawRect :: inline (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -381,6 +405,9 @@ DrawRect :: inline (
     DrawRect(draw_list, bounds, color, color, color, color, corner_radiuses, uv_bounds, blur_size);
 }
 
+/**
+ * @brief Draw a filled rounded rectangle with optional blurring and colors for each corner.
+ */
 DrawRect :: inline (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -392,6 +419,9 @@ DrawRect :: inline (
     DrawRect(draw_list, bounds, colors.top_left, colors.top_right, colors.bottom_left, colors.bottom_right, corner_radiuses, uv_bounds, blur_size);
 }
 
+/**
+ * @brief Draw a filled rounded rectangle with optional blurring and colors for each corner.
+ */
 DrawRect :: (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -786,6 +816,9 @@ RectEdges :: enum_flags u8 {
     All :: Left | Right | Top | Bottom;
 }
 
+/**
+ * @brief Draw a rounded rectangle outline with optional blurring.
+ */
 DrawRectOutline :: inline (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -800,6 +833,9 @@ DrawRectOutline :: inline (
     DrawRectOutline(draw_list, bounds, color, color, color, color, thickness, corner_radiuses, uv_bounds, blur_size, blur_sides, edges);
 }
 
+/**
+ * @brief Draw a rounded rectangle outline with optional blurring and colors for each corner.
+ */
 DrawRectOutline :: inline (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -814,6 +850,9 @@ DrawRectOutline :: inline (
     DrawRectOutline(draw_list, bounds, colors.top_left, colors.top_right, colors.bottom_left, colors.bottom_right, thickness, corner_radiuses, uv_bounds, blur_size, blur_sides, edges);
 }
 
+/**
+ * @brief Draw a rounded rectangle outline with optional blurring and colors for each corner.
+ */
 DrawRectOutline :: (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -1386,6 +1425,9 @@ DrawRectOutline :: (
     }
 } @Profile
 
+/**
+ * @brief Properties of a box drawing (i.e. rounded rectangle with drop shadow, border and inner shadow).
+ */
 BoxDrawing :: struct {
     bounds: Vec4f;
     uv_bounds: Vec4f;
@@ -1403,6 +1445,9 @@ BoxDrawing :: struct {
     clip_box_index: s32;
 }
 
+/**
+ * @brief Convenient function to draw a box (i.e. rounded rectangle with drop shadow, border and inner shadow).
+ */
 DrawBox :: inline (draw_list: *DrawList, box: BoxDrawing, texture: TextureHandle = 0) {
     // Outer shadow
     DrawRect(
@@ -1451,6 +1496,9 @@ DrawBox :: inline (draw_list: *DrawList, box: BoxDrawing, texture: TextureHandle
     );
 } @Profile
 
+/**
+ * @brief Draw a filled circle with optional blurring.
+ */
 DrawCircle :: (
     draw_list: *DrawList,
     center: Vec2f,
@@ -1471,6 +1519,9 @@ DrawCircle :: (
     array_reset_keeping_memory(*draw_list.path);
 } @Profile
 
+/**
+ * @brief Draw a circle outline with optional blurring.
+ */
 DrawCircleOutline :: (
     draw_list: *DrawList,
     center: Vec2f,
@@ -1493,6 +1544,9 @@ DrawCircleOutline :: (
     array_reset_keeping_memory(*draw_list.path);
 } @Profile
 
+/**
+ * @brief Draw a line with optional blurring.
+ */
 DrawLine :: inline (
     draw_list: *DrawList,
     start: Vec2f,
@@ -1504,6 +1558,9 @@ DrawLine :: inline (
     DrawLine(draw_list, start, end, thickness, color, color, blur_size);
 }
 
+/**
+ * @brief Draw a line with optional blurring.
+ */
 DrawLine :: (
     draw_list: *DrawList,
     start: Vec2f,
@@ -1538,6 +1595,9 @@ DrawLine :: (
     array_reset_keeping_memory(*draw_list.path);
 } @Profile
 
+/**
+ * @brief Draw a rectangle textured via signed distance fields using the active texture.
+ */
 DrawSDFGlyph :: (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -1549,6 +1609,9 @@ DrawSDFGlyph :: (
     DrawSDFGlyph(draw_list, bounds, color, color, color, color, uv_bounds, sdf_range, blur_amount);
 }
 
+/**
+ * @brief Draw a rectangle textured via signed distance fields using the active texture.
+ */
 DrawSDFGlyph :: (
     draw_list: *DrawList,
     bounds: Vec4f,
@@ -1617,6 +1680,9 @@ TextEffects :: enum_flags u8 {
     Strikethrough;
 }
 
+/**
+ * @brief Draw unbounded text with certain effects.
+ */
 DrawText :: inline (
     draw_list: *DrawList,
     font: *Font,
@@ -1640,6 +1706,9 @@ DrawText :: inline (
     );
 }
 
+/**
+ * @brief Draw wrapped text with certain effects.
+ */
 DrawWrappedText :: (
     draw_list: *DrawList,
     font: *Font,
@@ -1713,6 +1782,11 @@ DrawWrappedText :: (
     }
 } @Profile
 
+/**
+ * @brief Default Node draw function.
+ *
+ * @returns True if the node has been drawn and children should be drawn, false otherwise (e.g. it's clipped).
+ */
 DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
     if IsClipped(draw_list, node.rect) {
         return false;
@@ -1773,6 +1847,9 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
     return true;
 } @Profile
 
+/**
+ * @brief Draw a node hierarchy.
+ */
 DrawNodes :: (draw_list: *DrawList, node: *Node) {
     draw_children := true;
     if node.draw {
@@ -1805,6 +1882,9 @@ DrawNodes :: (draw_list: *DrawList, node: *Node) {
     }
 } @Profile
 
+/**
+ * @brief Draw a checkerboard pattern in a rectangle area.
+ */
 DrawCheckerboard :: (draw_list: *DrawList, rect: Vec4f, checker_size: float, white: RGBA8, black: RGBA8) {
     if (white & 0xff) == 0 && (black & 0xff) == 0 {
         return;
@@ -1832,6 +1912,9 @@ DrawCheckerboard :: (draw_list: *DrawList, rect: Vec4f, checker_size: float, whi
     }
 } @Profile
 
+/**
+ * @brief Draw a list of points as a line.
+ */
 DrawPolygonLine :: inline (
     draw_list: *DrawList,
     points: []PathPoint,
@@ -1855,6 +1938,9 @@ DrawPolygonLine :: inline (
     );
 }
 
+/**
+ * @brief Draw a list of points as a line.
+ */
 DrawPolygonLine :: (
     draw_list: *DrawList,
     points: []PathPoint,
@@ -1899,6 +1985,9 @@ LineSides :: enum_flags {
     All :: Interior | Exterior;
 }
 
+/**
+ * @brief Draw a list of points as a line, with a callback function for the color.
+ */
 DrawPolygonLine :: (
     draw_list: *DrawList,
     points: []PathPoint,
@@ -2193,6 +2282,9 @@ DrawPolygonLine :: (
     }
 } @Profile
 
+/**
+ * @brief Draw a list of points as a filled convex polygon.
+ */
 DrawConvexPolygon :: inline (
     draw_list: *DrawList,
     points: []PathPoint,
@@ -2212,6 +2304,9 @@ DrawConvexPolygon :: inline (
     );
 }
 
+/**
+ * @brief Draw a list of points as a filled convex polygon, with a callback function for the color and texture coordinates.
+ */
 DrawConvexPolygon :: (
     draw_list: *DrawList,
     points: []PathPoint,
@@ -2338,6 +2433,12 @@ TriangleSides :: enum_flags {
     All :: P0P1 | P1P2 | P2P0;
 }
 
+/**
+ * @brief Draw a triangle, with blurring on specified sides.
+ *
+ * Draw a triangle, with blurring on specified sides. Blurring specific edges is useful if you want to draw
+ * a polygon shape that is blurred/anti-aliased without visible seams between triangles.
+ */
 DrawTriangle :: inline (
     draw_list: *DrawList,
     p0: Vec2f,
@@ -2352,6 +2453,12 @@ DrawTriangle :: inline (
     DrawTriangle(draw_list, p0, p1, p2, color, color, color, blur_size, blur_sides);
 }
 
+/**
+ * @brief Draw a triangle, with blurring on specified sides.
+ *
+ * Draw a triangle, with blurring on specified sides. Blurring specific edges is useful if you want to draw
+ * a polygon shape that is blurred/anti-aliased without visible seams between triangles.
+ */
 DrawTriangle :: (
     draw_list: *DrawList,
     p0: Vec2f,
@@ -2556,11 +2663,17 @@ DrawTriangle :: (
     }
 } @Profile
 
+/**
+ * @brief Point used for generating triangle convex shapes and lines. Contains a position and normal vector.
+ */
 PathPoint :: struct {
     position: Vec2f;
     normal: Vec2f;
 }
 
+/**
+ * @brief Calculate the normals of each PathPoint.
+ */
 PathCalcNormals :: (points: []PathPoint, closed: bool) {
     i0, i1: u32;
     if closed {
@@ -2587,6 +2700,9 @@ PathCalcNormals :: (points: []PathPoint, closed: bool) {
     }
 } @Profile
 
+/**
+ * @brief Populate an array of PathPoints with a rounded rectangle.
+ */
 PathPushRoundedRect :: (points: *[..]PathPoint, bounds: Vec4f, corner_radiuses: Vec4f) {
     half_size := (bounds.zw - bounds.xy) * 0.5;
     max_radius := min(half_size.x, half_size.y);
@@ -2619,6 +2735,9 @@ PathPushRoundedRect :: (points: *[..]PathPoint, bounds: Vec4f, corner_radiuses: 
     PathPushArc(points, top_left,     radiuses.x,  PI * 0.5, PI * 0.5, use_table=radiuses.x < 200);
 } @Profile
 
+/**
+ * @brief Sample a pre-filled table of (cos(angle), sin(angle)) values.
+ */
 SampleCosSinTable :: (angle: float) -> Vec2f {
     Half_Circle_Points_Count :: 50;
     Half_Circle_Points :: #run () -> [Half_Circle_Points_Count + 1]Vec2f {
@@ -2669,6 +2788,9 @@ SampleCosSinTable :: (angle: float) -> Vec2f {
     return normalize(p);
 }
 
+/**
+ * @brief Populate an array of PathPoints with an arc.
+ */
 PathPushArc :: (points: *[..]PathPoint, center: Vec2f, radius: float, start_angle: float, angle: float, num_segments := 0, use_table := true) {
     if angle < 0 {
         start_angle -= angle;
@@ -2712,6 +2834,9 @@ PathPushArc :: (points: *[..]PathPoint, center: Vec2f, radius: float, start_angl
     }
 } @Profile
 
+/**
+ * @brief Populate an array of PathPoints with a quadratic bezier curve.
+ */
 PathPushBezierQuadratic :: (path: *[..]PathPoint, p0: Vec2f, p1: Vec2f, p2: Vec2f, num_segments := 0) {
     if num_segments <= 0 {
         a := Vec2f.{abs(p0.x - p1.x), abs(p0.y - p1.y)};
@@ -2730,6 +2855,9 @@ PathPushBezierQuadratic :: (path: *[..]PathPoint, p0: Vec2f, p1: Vec2f, p2: Vec2
     }
 } @Profile
 
+/**
+ * @brief Populate an array of PathPoints with a cubic bezier curve.
+ */
 PathPushBezierCubic :: (path: *[..]PathPoint, p0: Vec2f, p1: Vec2f, p2: Vec2f, p3: Vec2f, num_segments := 0) {
     if num_segments <= 0 {
         a := Vec2f.{abs(p0.x - p1.x), abs(p0.y - p1.y)};
