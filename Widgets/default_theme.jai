@@ -370,7 +370,12 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
         using theme.menu_bar;
 
         child_gap = .{3,3};
+        padding = .{2,2,2,2};
+
         SetColors(*fill_colors, base_background_color);
+
+        SetColors(*border_colors, MakeTone(base_background_color, 0.3));
+        border_size = 1;
     }
     SetStyle(theme, "menu_bar", theme.menu_bar);
 

@@ -315,11 +315,11 @@ Subwindow :: (
     min_size: Vec2f = .{32,32},
     flags: SubwindowFlags = 0,
     style: *SubwindowStyle = null
-) -> content: *Node, subwindow: *Node {
+) -> content: *Node, menu_container: *Node, subwindow: *Node {
     EnsureStyle(*style, "subwindow");
 
     if opened && !opened.* {
-        return null, null;
+        return null, null, null;
     }
 
     if !opened {
@@ -350,10 +350,10 @@ Subwindow :: (
 
     if should_close && opened {
         opened.* = false;
-        return null, null;
+        return null, null, null;
     }
 
-    content, subwindow: *Node;
+    content, menu_container, subwindow: *Node;
     dock_node, dock_node_data := GetSubwindowDockNode(subwindow_id);
     defer data.was_docked = dock_node != null;
 
@@ -488,12 +488,12 @@ Subwindow :: (
         title_and_content.child_gap = .{};
 
         if data.collapsed {
-            return null, subwindow;
+            return null, null, subwindow;
         }
     } else {
         tab_bar := FindNode(dock_node, "docked_subwindows_tab_bar");
         if !tab_bar {
-            return null, null;
+            return null, null, null;
         }
 
         tab_opened := true;
@@ -514,7 +514,7 @@ Subwindow :: (
         }
 
         if !tab_active {
-            return null, null;
+            return null, null, null;
         }
 
         content_parent = GetNode(dock_node, GetID(GetID("subwindow_content"), subwindow_id));
@@ -541,8 +541,19 @@ Subwindow :: (
         content_parent = content_and_vscrollbar;
     }
 
+    content_parent = GetNode(content_parent);
+    SetLayout(content_parent, .TopToBottom);
+    SetSize(content_parent, SizeFill(), SizeFill());
+
     // Base the ID off of the subwindow ID, regardless of what is the parent
     // This keeps the descendants' IDs stable when docked/undocked
+    menu_container_id := GetID(GetID("menu_container"), subwindow_id);
+    menu_container = GetNode(content_parent, menu_container_id, is_global_id=true);
+    {
+        SetSize(menu_container, SizeFill(), SizeFit());
+        SetLayout(menu_container, .TopToBottom);
+    }
+
     content_id := GetID(GetID("content"), subwindow_id);
     content = GetNode(content_parent, content_id, is_global_id=true);
     {
@@ -583,5 +594,5 @@ Subwindow :: (
         }
     }
 
-    return content, subwindow;
+    return content, menu_container, subwindow;
 }
