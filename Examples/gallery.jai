@@ -490,7 +490,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
             node := OMG.GetNode(cell);
             OMG.SetSize(node, OMG.SizeFill(), OMG.SizeFill());
             OMG.SetCornerRadius(node, 4);
-            OMG.SetBackgroundColor(node, OMG.SetAlpha(0xffffffff, 0.3));
+            OMG.SetFillColor(node, OMG.SetAlpha(0xffffffff, 0.3));
             OMG.SetChildAlign(node, 0.5, 0.5);
 
             OMG.Text(node, "Item %", i);

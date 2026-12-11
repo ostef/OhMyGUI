@@ -86,43 +86,43 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
 
                 if g_style_editor_apply_blur_and_transparency_on & .Menus {
                     for * menu_item.button.states {
-                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
                     }
-                    OMG.SetAlpha(*menu_item.button.normal.background.background_colors, 0);
+                    OMG.SetAlpha(*menu_item.button.normal.background.fill_colors, 0);
 
-                    OMG.SetAlpha(*menu.background_colors, g_style_editor_overall_opacity);
+                    OMG.SetAlpha(*menu.fill_colors, g_style_editor_overall_opacity);
                     menu.background_blur_size = g_style_editor_overall_blur_size;
 
-                    OMG.SetAlpha(*color_picker.popup.background_colors, g_style_editor_overall_opacity);
+                    OMG.SetAlpha(*color_picker.popup.fill_colors, g_style_editor_overall_opacity);
                     color_picker.popup.background_blur_size = g_style_editor_overall_blur_size;
                 }
 
                 if g_style_editor_apply_blur_and_transparency_on & .Subwindows {
-                    OMG.SetAlpha(*subwindow.background.background_colors, g_style_editor_overall_opacity);
+                    OMG.SetAlpha(*subwindow.background.fill_colors, g_style_editor_overall_opacity);
                     subwindow.background.background_blur_size = g_style_editor_overall_blur_size;
 
                     for * subwindow.title_bar.states {
-                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
                     }
                 }
 
                 if g_style_editor_apply_blur_and_transparency_on & .ComboPopups {
                     for * combo.item.button.states {
-                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
                     }
-                    OMG.SetAlpha(*combo.item.button.normal.background.background_colors, 0);
+                    OMG.SetAlpha(*combo.item.button.normal.background.fill_colors, 0);
 
-                    OMG.SetAlpha(*combo.menu.background_colors, g_style_editor_overall_opacity);
+                    OMG.SetAlpha(*combo.menu.fill_colors, g_style_editor_overall_opacity);
                     combo.menu.background_blur_size = g_style_editor_overall_blur_size;
                 }
 
                 if g_style_editor_apply_blur_and_transparency_on & .Inputs {
                     for * text_input.states {
-                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
                     }
 
                     for * color_input.number_input.states {
-                        OMG.SetAlpha(*it.background.background_colors, g_style_editor_overall_opacity);
+                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
                     }
                 }
             }

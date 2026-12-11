@@ -52,7 +52,7 @@ Image :: (parent: *Node, image: TextureHandle, width: u32, height: u32, uv_bound
     node := GetNode(parent, location);
     SetImage(node, image, uv_bounds);
     SetSize(node, SizePx(xx width), SizePx(xx height));
-    SetBackgroundColor(node, 0xffffffff);
+    SetFillColor(node, 0xffffffff);
 
     return node;
 }
@@ -154,7 +154,7 @@ HorizontalSeparator :: (parent: *Node, style: *SeparatorStyle = null, location :
 
     separator := GetNode(node);
     SetSize(separator, SizeFill(), SizePx(style.thickness));
-    SetBackgroundColors(separator, style.color_start, style.color_end, style.color_start, style.color_end);
+    SetFillColors(separator, style.color_start, style.color_end, style.color_start, style.color_end);
 
     return node;
 }
@@ -176,7 +176,7 @@ HorizontalSeparatorText :: (parent: *Node, fmt_str: string, args: ..Any, style: 
         separator := GetNode(node);
         SetSize(separator, SizeFill(clamp(style.text_align, 0, 1)), SizePx(style.thickness));
         SetMinWidth(separator, style.text_offset);
-        SetBackgroundColors(separator, style.color_start, style.color_end, style.color_start, style.color_end);
+        SetFillColors(separator, style.color_start, style.color_end, style.color_start, style.color_end);
     }
 
     Text(node, fmt_str, ..args, style=*style.text);
@@ -184,7 +184,7 @@ HorizontalSeparatorText :: (parent: *Node, fmt_str: string, args: ..Any, style: 
     if style.text_align < 1 {
         separator := GetNode(node);
         SetSize(separator, SizeFill(max(1 - style.text_align, 0)), SizePx(style.thickness));
-        SetBackgroundColors(separator, style.color_start, style.color_end, style.color_start, style.color_end);
+        SetFillColors(separator, style.color_start, style.color_end, style.color_start, style.color_end);
     }
 
     return node;
@@ -203,7 +203,7 @@ VerticalSeparator :: (parent: *Node, style: *SeparatorStyle = null, location := 
 
     separator := GetNode(node);
     SetSize(separator, SizePx(style.thickness), SizeFill());
-    SetBackgroundColors(separator, style.color_start, style.color_start, style.color_end, style.color_end);
+    SetFillColors(separator, style.color_start, style.color_start, style.color_end, style.color_end);
 
     return node;
 }

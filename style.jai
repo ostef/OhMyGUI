@@ -59,7 +59,7 @@ GetStyle :: (theme: *Theme, name: string, $T: Type) -> *T {
 /**
  * @brief List of colors for a box
  *
- * Colors for each corners of a box.
+ * Color for each corners of a box.
  */
 BoxColors :: struct {
     top_left: RGBA8;
@@ -123,11 +123,11 @@ BoxStyle :: struct {
     padding: Vec4b;   ///> Node padding, this affects layout.
     child_gap: Vec2b; ///> Node child gap, this affects layout.
 
-    corner_radiuses: Vec4f;       ///> Radius for the top-left, top-right, bottom-left and bottom-right corners.
-    background_colors: BoxColors; ///> Colors for each corner of the background.
-    border_colors: BoxColors;     ///> Colors for each corner of the border.
-    border_size: float;           ///> Thickness of the border.
-    border_inset: float;          ///> Amount of inset applied to the border, positive means the border will be smaller than the background, negative means it will go outside.
+    corner_radiuses: Vec4f;   ///> Radius for the top-left, top-right, bottom-left and bottom-right corners.
+    fill_colors: BoxColors;   ///> Color for each corner.
+    border_colors: BoxColors; ///> Color for each corner of the border.
+    border_size: float;       ///> Thickness of the border.
+    border_inset: float;      ///> Amount of inset applied to the border, positive means the border will be smaller than the background, negative means it will go outside.
     outer_shadow_size: float;
     outer_shadow_offset: Vec2f;
     outer_shadow_color: RGBA8;
@@ -137,12 +137,12 @@ BoxStyle :: struct {
     styling_flags: NodeStylingFlags;
 }
 
-SetColors :: (using style: *StateStyle(BoxStyle), base_background_color: RGBA8) {
-    SetColors(*normal.background_colors, base_background_color);
-    SetColors(*focused.background_colors, Whiten(base_background_color, 0.05));
-    SetColors(*hot.background_colors, Darken(base_background_color, 0.05));
-    SetColors(*active.background_colors, Whiten(base_background_color, 0.1));
-    SetColors(*disabled.background_colors, Darken(base_background_color, 0.1));
+SetColors :: (using style: *StateStyle(BoxStyle), base_fill_color: RGBA8) {
+    SetColors(*normal.fill_colors, base_fill_color);
+    SetColors(*focused.fill_colors, Whiten(base_fill_color, 0.05));
+    SetColors(*hot.fill_colors, Darken(base_fill_color, 0.05));
+    SetColors(*active.fill_colors, Whiten(base_fill_color, 0.1));
+    SetColors(*disabled.fill_colors, Darken(base_fill_color, 0.1));
 }
 
 /**
@@ -152,7 +152,7 @@ Apply :: inline (node: *Node, style: BoxStyle) {
     node.padding = style.padding;
     node.child_gap = style.child_gap;
     node.corner_radiuses = style.corner_radiuses;
-    node.background_colors = style.background_colors;
+    node.fill_colors = style.fill_colors;
     node.border_colors = style.border_colors;
     node.border_size = style.border_size;
     node.border_inset = style.border_inset;

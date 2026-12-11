@@ -273,11 +273,11 @@ Node :: struct {
     using styling: struct {
         image: TextureHandle;
         image_uv_bounds: Vec4f;
-        corner_radiuses: Vec4f;       ///> Radius for the top-left, top-right, bottom-left and bottom-right corners.
-        background_colors: BoxColors; ///> Colors for each corner of the background.
-        border_colors: BoxColors;     ///> Colors for each corner of the border.
-        border_size: float;           ///> Thickness of the border. Border is applied *within* the node.
-        border_inset: float;          ///> Amount of inset applied to the border, positive means the border will be smaller than the background, negative means it will be larger.
+        corner_radiuses: Vec4f;   ///> Radius for the top-left, top-right, bottom-left and bottom-right corners.
+        fill_colors: BoxColors;   ///> Color for each corner.
+        border_colors: BoxColors; ///> Color for each corner of the border.
+        border_size: float;       ///> Thickness of the border. Border is applied *within* the node.
+        border_inset: float;      ///> Amount of inset applied to the border, positive means the border will be smaller than the background, negative means it will be larger.
         outer_shadow_size: float;
         outer_shadow_offset: Vec2f;
         outer_shadow_color: RGBA8;
@@ -1219,33 +1219,33 @@ SetCornerRadiuses :: inline (node: *Node, radiuses: Vec4f) {
     node.corner_radiuses = radiuses;
 }
 
-SetBackgroundColor :: inline (node: *Node, r: float, g: float, b: float, a: float) {
-    for * node.background_colors.corners {
+SetFillColor :: inline (node: *Node, r: float, g: float, b: float, a: float) {
+    for * node.fill_colors.corners {
         it.* = MakeRGBA8(r, g, b, a);
     }
 }
 
-SetBackgroundColor :: inline (node: *Node, color: Vec4f) {
-    for * node.background_colors.corners {
+SetFillColor :: inline (node: *Node, color: Vec4f) {
+    for * node.fill_colors.corners {
         it.* = MakeRGBA8(color);
     }
 }
 
-SetBackgroundColor :: inline (node: *Node, color: RGBA8) {
-    for * node.background_colors.corners {
+SetFillColor :: inline (node: *Node, color: RGBA8) {
+    for * node.fill_colors.corners {
         it.* = color;
     }
 }
 
-SetBackgroundColors :: inline (node: *Node, top_left: RGBA8, top_right: RGBA8, bottom_left: RGBA8, bottom_right: RGBA8) {
-    node.background_colors.top_left = top_left;
-    node.background_colors.top_right = top_right;
-    node.background_colors.bottom_left = bottom_left;
-    node.background_colors.bottom_right = bottom_right;
+SetFillColors :: inline (node: *Node, top_left: RGBA8, top_right: RGBA8, bottom_left: RGBA8, bottom_right: RGBA8) {
+    node.fill_colors.top_left = top_left;
+    node.fill_colors.top_right = top_right;
+    node.fill_colors.bottom_left = bottom_left;
+    node.fill_colors.bottom_right = bottom_right;
 }
 
-SetBackgroundColors :: inline (node: *Node, colors: BoxColors) {
-    node.background_colors = colors;
+SetFillColors :: inline (node: *Node, colors: BoxColors) {
+    node.fill_colors = colors;
 }
 
 SetBorderColor :: inline (node: *Node, r: float, g: float, b: float, a: float) {

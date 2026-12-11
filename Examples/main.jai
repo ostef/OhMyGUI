@@ -236,7 +236,7 @@ DestroyNodeGraphWindow :: () {
 TitleBar :: (parent: *OMG.Node, title: string, location := #caller_location) -> *OMG.Node {
     window := parent.window;
 
-    base_background_color := OMG.GetStyle("base", OMG.BoxStyle).background_colors.top_left;
+    base_background_color := OMG.GetStyle("base", OMG.BoxStyle).fill_colors.top_left;
 
     title_bar := OMG.GetNode(parent, location);
     {
@@ -245,7 +245,7 @@ TitleBar :: (parent: *OMG.Node, title: string, location := #caller_location) -> 
         OMG.SetWidth(title_bar, OMG.SizeFill());
         OMG.SetHeight(title_bar, OMG.SizeFit());
 
-        OMG.SetBackgroundColor(title_bar, base_background_color);
+        OMG.SetFillColor(title_bar, base_background_color);
 
         title_bar.flags |= .Focusable;
 
@@ -284,10 +284,10 @@ TitleBar :: (parent: *OMG.Node, title: string, location := #caller_location) -> 
         }
 
         close_button_style := button_style;
-        OMG.SetColors(*close_button_style.focused.background.background_colors, 0xc81123ff);
-        OMG.SetColors(*close_button_style.hot.background.background_colors, 0xc81123ff);
-        OMG.SetAlpha(*close_button_style.hot.background.background_colors, 0.5);
-        OMG.SetColors(*close_button_style.active.background.background_colors, 0xc81123ff);
+        OMG.SetColors(*close_button_style.focused.background.fill_colors, 0xc81123ff);
+        OMG.SetColors(*close_button_style.hot.background.fill_colors, 0xc81123ff);
+        OMG.SetAlpha(*close_button_style.hot.background.fill_colors, 0.5);
+        OMG.SetColors(*close_button_style.active.background.fill_colors, 0xc81123ff);
 
         if OMG.CloseButton(title_bar, Btn_Size, style=*close_button_style) {
             g_quit = true;

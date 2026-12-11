@@ -82,11 +82,11 @@ SetColors :: (style: *ButtonStyle, base_background_color: RGBA8) {
  * @brief Set all ButtonStyle's state colors using a base background color and text color.
  */
 SetColors :: (using style: *ButtonStyle, base_background_color: RGBA8, text_color: RGBA8) {
-    SetColors(*normal.background.background_colors, base_background_color);
-    SetColors(*focused.background.background_colors, Whiten(base_background_color, 0.05));
-    SetColors(*hot.background.background_colors, Darken(base_background_color, 0.05));
-    SetColors(*active.background.background_colors, Whiten(base_background_color, 0.1));
-    SetColors(*disabled.background.background_colors, Darken(base_background_color, 0.1));
+    SetColors(*normal.background.fill_colors, base_background_color);
+    SetColors(*focused.background.fill_colors, Whiten(base_background_color, 0.05));
+    SetColors(*hot.background.fill_colors, Darken(base_background_color, 0.05));
+    SetColors(*active.background.fill_colors, Whiten(base_background_color, 0.1));
+    SetColors(*disabled.background.fill_colors, Darken(base_background_color, 0.1));
 
     normal.text.text_color = text_color;
     focused.text.text_color = text_color;
@@ -150,7 +150,7 @@ Button :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, s
 
     if icon {
         SetImage(icon_node, icon);
-        SetBackgroundColor(icon_node, 0xffffffff);
+        SetFillColor(icon_node, 0xffffffff);
     }
 
     text_node := GetNode(node, "text");
@@ -230,7 +230,7 @@ Toggle :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, v
 
     if icon {
         SetImage(icon_node, icon);
-        SetBackgroundColor(icon_node, 0xffffffff);
+        SetFillColor(icon_node, 0xffffffff);
     }
 
     text_node := GetNode(node, "text");
@@ -262,7 +262,7 @@ CheckmarkStyle :: struct {
 }
 
 Apply :: inline (node: *Node, style: CheckmarkStyle) {
-    SetColors(*node.background_colors, style.background_color);
+    SetColors(*node.fill_colors, style.background_color);
     node.outer_shadow_size = style.outer_shadow_size;
     node.outer_shadow_offset = style.outer_shadow_offset;
     node.outer_shadow_color = style.outer_shadow_color;
@@ -276,11 +276,11 @@ CheckboxStateStyle :: struct {
 CheckboxStyle :: StateStyle(CheckboxStateStyle);
 
 SetColors :: (using style: *CheckboxStyle, base_background_color: RGBA8, checkmark_color: RGBA8) {
-    SetColors(*normal.background.background_colors, base_background_color);
-    SetColors(*focused.background.background_colors, Whiten(base_background_color, 0.05));
-    SetColors(*hot.background.background_colors, Darken(base_background_color, 0.05));
-    SetColors(*active.background.background_colors, Whiten(base_background_color, 0.1));
-    SetColors(*disabled.background.background_colors, Darken(base_background_color, 0.1));
+    SetColors(*normal.background.fill_colors, base_background_color);
+    SetColors(*focused.background.fill_colors, Whiten(base_background_color, 0.05));
+    SetColors(*hot.background.fill_colors, Darken(base_background_color, 0.05));
+    SetColors(*active.background.fill_colors, Whiten(base_background_color, 0.1));
+    SetColors(*disabled.background.fill_colors, Darken(base_background_color, 0.1));
 
     normal.checkmark.background_color = checkmark_color;
     focused.checkmark.background_color = checkmark_color;
@@ -314,7 +314,7 @@ DrawCheckmark :: (draw_list: *DrawList, node: *Node) -> bool {
         return true;
     }
 
-    if (node.background_colors.top_left & 0xff) == 0 {
+    if (node.fill_colors.top_left & 0xff) == 0 {
         return true;
     }
 
@@ -351,7 +351,7 @@ DrawCheckmark :: (draw_list: *DrawList, node: *Node) -> bool {
     array_add(*draw_list.path, .{position=p1});
     array_add(*draw_list.path, .{position=p2, normal=PerpendicularCW(n1)});
 
-    DrawPolygonLine(draw_list, draw_list.path, false, thickness, node.background_colors.top_left);
+    DrawPolygonLine(draw_list, draw_list.path, false, thickness, node.fill_colors.top_left);
 
     array_reset_keeping_memory(*draw_list.path);
 
@@ -411,17 +411,17 @@ RadioButtonStateStyle :: struct {
 RadioButtonStyle :: StateStyle(RadioButtonStateStyle);
 
 SetColors :: (using style: *RadioButtonStyle, base_background_color: RGBA8, active_mark_color: RGBA8) {
-    SetColors(*normal.background.background_colors, base_background_color);
-    SetColors(*focused.background.background_colors, Whiten(base_background_color, 0.05));
-    SetColors(*hot.background.background_colors, Darken(base_background_color, 0.05));
-    SetColors(*active.background.background_colors, Whiten(base_background_color, 0.1));
-    SetColors(*disabled.background.background_colors, Darken(base_background_color, 0.1));
+    SetColors(*normal.background.fill_colors, base_background_color);
+    SetColors(*focused.background.fill_colors, Whiten(base_background_color, 0.05));
+    SetColors(*hot.background.fill_colors, Darken(base_background_color, 0.05));
+    SetColors(*active.background.fill_colors, Whiten(base_background_color, 0.1));
+    SetColors(*disabled.background.fill_colors, Darken(base_background_color, 0.1));
 
-    SetColors(*normal.active_mark.background_colors, active_mark_color);
-    SetColors(*focused.active_mark.background_colors, active_mark_color);
-    SetColors(*hot.active_mark.background_colors, active_mark_color);
-    SetColors(*active.active_mark.background_colors, active_mark_color);
-    SetColors(*disabled.active_mark.background_colors, SetAlpha(active_mark_color, 0.5));
+    SetColors(*normal.active_mark.fill_colors, active_mark_color);
+    SetColors(*focused.active_mark.fill_colors, active_mark_color);
+    SetColors(*hot.active_mark.fill_colors, active_mark_color);
+    SetColors(*active.active_mark.fill_colors, active_mark_color);
+    SetColors(*disabled.active_mark.fill_colors, SetAlpha(active_mark_color, 0.5));
 }
 
 /**

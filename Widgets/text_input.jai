@@ -611,14 +611,14 @@ SetColors :: (using style: *TextInputStyle, base_background_color: RGBA8, accent
     active.text.text_color = text_color;
     disabled.text.text_color = SetAlpha(text_color, 0.5);
 
-    SetColors(*cursor.background_colors, text_color);
-    SetColors(*selection.background_colors, accent_color);
+    SetColors(*cursor.fill_colors, text_color);
+    SetColors(*selection.fill_colors, accent_color);
 
-    SetColors(*normal.background.background_colors, base_background_color);
-    SetColors(*focused.background.background_colors, Whiten(base_background_color, 0.05));
-    SetColors(*hot.background.background_colors, Darken(base_background_color, 0.05));
-    SetColors(*active.background.background_colors, Whiten(base_background_color, 0.1));
-    SetColors(*disabled.background.background_colors, Darken(base_background_color, 0.1));
+    SetColors(*normal.background.fill_colors, base_background_color);
+    SetColors(*focused.background.fill_colors, Whiten(base_background_color, 0.05));
+    SetColors(*hot.background.fill_colors, Darken(base_background_color, 0.05));
+    SetColors(*active.background.fill_colors, Whiten(base_background_color, 0.1));
+    SetColors(*disabled.background.fill_colors, Darken(base_background_color, 0.1));
 
     SetColors(*active.background.border_colors, accent_color);
 }
@@ -688,7 +688,7 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
         DrawBox(draw_list, .{
             bounds=.{xy=selection_position, zw=selection_position + selection_size},
             corner_radiuses=style.selection.corner_radiuses,
-            background_colors=style.selection.background_colors,
+            fill_colors=style.selection.fill_colors,
             border_colors=style.selection.border_colors,
             border_size=style.selection.border_size,
             border_inset=style.selection.border_inset,

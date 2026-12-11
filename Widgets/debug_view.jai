@@ -2,8 +2,8 @@ DebugViewStyle :: struct {
     gap: s8;
     properties: struct {
         padding: Vec4b;
-        background_colors: BoxColors;
-        alternate_background_colors: BoxColors;
+        fill_colors: BoxColors;
+        alternate_fill_colors: BoxColors;
     };
     selected_overlay: BoxStyle;
     hovered_overlay: BoxStyle;
@@ -97,9 +97,9 @@ DebugViewProperty :: (parent: *Node, alternate: *bool, label: string, fmt_str: s
 
     content, container := LabelAndContent(parent, label, style=*label_and_content_style, location=location);
     if alternate.* {
-        SetBackgroundColors(container, style.properties.alternate_background_colors);
+        SetFillColors(container, style.properties.alternate_fill_colors);
     } else {
-        SetBackgroundColors(container, style.properties.background_colors);
+        SetFillColors(container, style.properties.fill_colors);
     }
     alternate.* = !alternate.*;
 
@@ -157,7 +157,7 @@ DebugViewNodeProperties :: (data: *DebugViewData, parent: *Node, style: *DebugVi
     HorizontalSeparatorText(parent, "Styling");
     DebugViewProperty(parent, *alternate, "Image UV", "%, %, %, %", selected_node.image_uv_bounds.x, selected_node.image_uv_bounds.y, selected_node.image_uv_bounds.z, selected_node.image_uv_bounds.w, style=style);
     DebugViewProperty(parent, *alternate, "Corner Radiuses", "%, %, %, %", selected_node.corner_radiuses.x, selected_node.corner_radiuses.y, selected_node.corner_radiuses.z, selected_node.corner_radiuses.w, style=style);
-    DebugViewProperty(parent, *alternate, "Background Colors", "% tl, % tr, % bl, % br", FormatColor(selected_node.background_colors.top_left), FormatColor(selected_node.background_colors.top_right), FormatColor(selected_node.background_colors.bottom_left), FormatColor(selected_node.background_colors.bottom_right), style=style);
+    DebugViewProperty(parent, *alternate, "Fill Colors", "% tl, % tr, % bl, % br", FormatColor(selected_node.fill_colors.top_left), FormatColor(selected_node.fill_colors.top_right), FormatColor(selected_node.fill_colors.bottom_left), FormatColor(selected_node.fill_colors.bottom_right), style=style);
     DebugViewProperty(parent, *alternate, "Border Colors", "% tl, % tr, % bl, % br, edges %", FormatColor(selected_node.border_colors.top_left), FormatColor(selected_node.border_colors.top_right), FormatColor(selected_node.border_colors.bottom_left), FormatColor(selected_node.border_colors.bottom_right), GetBorderEdges(selected_node.styling_flags), style=style);
     DebugViewProperty(parent, *alternate, "Border Size", "%", selected_node.border_size, style=style);
     DebugViewProperty(parent, *alternate, "Border Inset", "%", selected_node.border_inset, style=style);

@@ -1390,7 +1390,7 @@ BoxDrawing :: struct {
     bounds: Vec4f;
     uv_bounds: Vec4f;
     corner_radiuses: Vec4f;
-    background_colors: BoxColors;
+    fill_colors: BoxColors;
     border_colors: BoxColors;
     border_size: float;
     border_inset: float;
@@ -1414,13 +1414,13 @@ DrawBox :: inline (draw_list: *DrawList, box: BoxDrawing, texture: TextureHandle
         box.outer_shadow_size,
     );
 
-    // Background
+    // Fill
     prev_texture := SetTexture(draw_list, texture);
 
     DrawRect(
         draw_list,
         box.bounds,
-        box.background_colors,
+        box.fill_colors,
         box.corner_radiuses,
         box.uv_bounds
     );
@@ -1726,7 +1726,7 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
         bounds=node.rect,
         uv_bounds=node.image_uv_bounds,
         corner_radiuses=node.corner_radiuses,
-        background_colors=node.background_colors,
+        fill_colors=node.fill_colors,
         border_colors=node.border_colors,
         border_size=node.border_size,
         border_inset=node.border_inset,

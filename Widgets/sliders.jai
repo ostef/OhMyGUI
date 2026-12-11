@@ -14,24 +14,24 @@ SliderStyle :: struct {
 }
 
 SetColors :: (using style: *SliderStyle, base_background_color: RGBA8, base_fill_color: RGBA8, base_handle_color: RGBA8) {
-    SetColors(*normal.background.background_colors, base_background_color);
-    SetColors(*focused.background.background_colors, base_background_color);
-    SetColors(*hot.background.background_colors, base_background_color);
-    SetColors(*active.background.background_colors, base_background_color);
-    SetColors(*disabled.background.background_colors, base_background_color);
+    SetColors(*normal.background.fill_colors, base_background_color);
+    SetColors(*focused.background.fill_colors, base_background_color);
+    SetColors(*hot.background.fill_colors, base_background_color);
+    SetColors(*active.background.fill_colors, base_background_color);
+    SetColors(*disabled.background.fill_colors, base_background_color);
 
-    SetColors(*normal.fill.background_colors, base_fill_color);
-    SetColors(*focused.fill.background_colors, base_fill_color);
-    SetColors(*hot.fill.background_colors, base_fill_color);
-    SetColors(*active.fill.background_colors, base_fill_color);
-    SetColors(*disabled.fill.background_colors, SetAlpha(MakeTone(base_background_color, 0.3), ToVec4f(base_fill_color).w));
+    SetColors(*normal.fill.fill_colors, base_fill_color);
+    SetColors(*focused.fill.fill_colors, base_fill_color);
+    SetColors(*hot.fill.fill_colors, base_fill_color);
+    SetColors(*active.fill.fill_colors, base_fill_color);
+    SetColors(*disabled.fill.fill_colors, SetAlpha(MakeTone(base_background_color, 0.3), ToVec4f(base_fill_color).w));
 
-    SetColors(*normal.handle.background_colors, base_handle_color);
-    SetColors(*focused.handle.background_colors, Whiten(base_handle_color, 0.05));
-    SetColors(*hot.handle.background_colors, Darken(base_handle_color, 0.05));
-    SetColors(*active.handle.background_colors, Whiten(base_handle_color, 0.1));
-    SetColors(*disabled.handle.background_colors, Darken(base_handle_color, 0.1));
-    SetColors(*disabled.handle.background_colors, MakeTone(base_background_color, 0.2));
+    SetColors(*normal.handle.fill_colors, base_handle_color);
+    SetColors(*focused.handle.fill_colors, Whiten(base_handle_color, 0.05));
+    SetColors(*hot.handle.fill_colors, Darken(base_handle_color, 0.05));
+    SetColors(*active.handle.fill_colors, Whiten(base_handle_color, 0.1));
+    SetColors(*disabled.handle.fill_colors, Darken(base_handle_color, 0.1));
+    SetColors(*disabled.handle.fill_colors, MakeTone(base_background_color, 0.2));
 }
 
 SliderFlags :: enum_flags {
@@ -240,17 +240,17 @@ ScrollbarStyle :: struct {
 }
 
 SetColors :: (using style: *ScrollbarStyle, base_background_color: RGBA8, base_handle_color: RGBA8) {
-    SetColors(*normal.background.background_colors, base_background_color);
-    SetColors(*focused.background.background_colors, base_background_color);
-    SetColors(*hot.background.background_colors, base_background_color);
-    SetColors(*active.background.background_colors, base_background_color);
-    SetColors(*disabled.background.background_colors, Darken(base_background_color, 0.1));
+    SetColors(*normal.background.fill_colors, base_background_color);
+    SetColors(*focused.background.fill_colors, base_background_color);
+    SetColors(*hot.background.fill_colors, base_background_color);
+    SetColors(*active.background.fill_colors, base_background_color);
+    SetColors(*disabled.background.fill_colors, Darken(base_background_color, 0.1));
 
-    SetColors(*normal.handle.background_colors, base_handle_color);
-    SetColors(*focused.handle.background_colors, Whiten(base_handle_color, 0.05));
-    SetColors(*hot.handle.background_colors, Darken(base_handle_color, 0.05));
-    SetColors(*active.handle.background_colors, Whiten(base_handle_color, 0.1));
-    SetColors(*disabled.handle.background_colors, Darken(base_handle_color, 0.1));
+    SetColors(*normal.handle.fill_colors, base_handle_color);
+    SetColors(*focused.handle.fill_colors, Whiten(base_handle_color, 0.05));
+    SetColors(*hot.handle.fill_colors, Darken(base_handle_color, 0.05));
+    SetColors(*active.handle.fill_colors, Whiten(base_handle_color, 0.1));
+    SetColors(*disabled.handle.fill_colors, Darken(base_handle_color, 0.1));
 }
 
 /**

@@ -40,9 +40,9 @@ Apply :: inline (node: *Node, style: TableRowStyle, alternate: bool) {
     node.child_align = style.cell_child_align;
 
     if alternate {
-        node.background_colors = style.alternate_background_colors;
+        node.fill_colors = style.alternate_background_colors;
     } else {
-        node.background_colors = style.background_colors;
+        node.fill_colors = style.background_colors;
     }
 
     node.inner_shadow_size = style.inner_shadow_size;
@@ -226,7 +226,7 @@ TableAddColumn :: (table: *Node, label: string, str_id: string, initial_size: Si
     if !first && style.vertical_inner_border_size > 0 {
         border = GetNode(data.content, tprint("%.border_before", str_id));
         SetSize(border, SizePx(xx style.vertical_inner_border_size), SizeFill());
-        SetBackgroundColors(border, style.vertical_inner_border_colors);
+        SetFillColors(border, style.vertical_inner_border_colors);
     }
 
     column, is_new := GetNode(data.content, str_id);
@@ -302,7 +302,7 @@ TableAddRow :: (table: *Node, style: *TableRowStyle) {
         if !first && it.previous_row_border_size > 0 {
             border := GetNode(it.node, "border_before_row");
             SetSize(border, SizeFill(), SizePx(it.previous_row_border_size));
-            SetBackgroundColor(border, it.previous_row_border_color);
+            SetFillColor(border, it.previous_row_border_color);
         }
 
         cell := GetNode(it.node);

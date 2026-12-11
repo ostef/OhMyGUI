@@ -61,7 +61,7 @@ MenuItem :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string,
 
             if icon {
                 SetImage(icon_node, icon);
-                SetBackgroundColor(icon_node, 0xffffffff);
+                SetFillColor(icon_node, 0xffffffff);
             }
         }
 
@@ -206,7 +206,7 @@ Menu :: (
 
             if icon {
                 SetImage(icon_node, icon);
-                SetBackgroundColor(icon_node, 0xffffffff);
+                SetFillColor(icon_node, 0xffffffff);
             }
         }
 

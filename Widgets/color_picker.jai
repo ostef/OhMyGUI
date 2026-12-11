@@ -221,7 +221,7 @@ SaturationValueTriangle :: (parent: *Node, using data: *ColorPickerData, style: 
         DrawBox(draw_list, .{
             bounds=.{xy=cursor - Vec2f.{cursor_style.radius, cursor_style.radius}, zw=cursor + Vec2f.{cursor_style.radius, cursor_style.radius}},
             corner_radiuses=Vec4f.{1,1,1,1} * cursor_style.radius,
-            background_colors=MakeBoxColors(MakeRGBA8(HSVToRGB(hsv), 1)),
+            fill_colors=MakeBoxColors(MakeRGBA8(HSVToRGB(hsv), 1)),
             border_colors=cursor_style.border_colors,
             border_size=cursor_style.border_size,
             outer_shadow_color=cursor_style.outer_shadow_color,
@@ -328,7 +328,7 @@ HueWheel :: (parent: *Node, using data: *ColorPickerData, style: *HSVTriangleWhe
         DrawBox(draw_list, .{
             bounds=.{xy=cursor - Vec2f.{cursor_style.radius, cursor_style.radius}, zw=cursor + Vec2f.{cursor_style.radius, cursor_style.radius}},
             corner_radiuses=Vec4f.{1,1,1,1} * cursor_style.radius,
-            background_colors=MakeBoxColors(MakeRGBA8(HSVToRGB(.{hsv.hue, 1, 1}), 1)),
+            fill_colors=MakeBoxColors(MakeRGBA8(HSVToRGB(.{hsv.hue, 1, 1}), 1)),
             border_colors=cursor_style.border_colors,
             border_size=cursor_style.border_size,
             outer_shadow_color=cursor_style.outer_shadow_color,
@@ -392,7 +392,7 @@ ColoredSlider :: (parent: *Node, value: *float, min: float, max: float, step: fl
 
         // @Todo: triangle border
         DrawTriangle(draw_list, a + node.outer_shadow_offset, b + node.outer_shadow_offset, c + node.outer_shadow_offset, node.outer_shadow_color, blur_size=node.outer_shadow_size + 1);
-        DrawTriangle(draw_list, a, b, c, node.background_colors.top_left);
+        DrawTriangle(draw_list, a, b, c, node.fill_colors.top_left);
 
         a = ifx axis == .X then Vec2f.{node.rect.x, node.rect.w} else node.rect.zw;
         b = ifx axis == .X then node.rect.zw else Vec2f.{node.rect.z, node.rect.y};
@@ -401,7 +401,7 @@ ColoredSlider :: (parent: *Node, value: *float, min: float, max: float, step: fl
         c = a + Rotate(c, -PI / 3);
 
         DrawTriangle(draw_list, a + node.outer_shadow_offset, b + node.outer_shadow_offset, c + node.outer_shadow_offset, node.outer_shadow_color, blur_size=node.outer_shadow_size + 1);
-        DrawTriangle(draw_list, a, b, c, node.background_colors.top_left);
+        DrawTriangle(draw_list, a, b, c, node.fill_colors.top_left);
 
         return true;
     }
@@ -519,14 +519,14 @@ ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle, locatio
         DrawBox(draw_list, .{
             bounds=left,
             corner_radiuses=.{node.corner_radiuses.x,0,node.corner_radiuses.z,0},
-            background_colors=MakeBoxColors(SetAlpha(node.background_colors.top_left, 1)),
+            fill_colors=MakeBoxColors(SetAlpha(node.fill_colors.top_left, 1)),
         });
 
         right := Vec4f.{x=left.z, y=left.y, zw=node.rect.zw};
         DrawBox(draw_list, .{
             bounds=right,
             corner_radiuses=.{0,node.corner_radiuses.y,0,node.corner_radiuses.w},
-            background_colors=node.background_colors,
+            fill_colors=node.fill_colors,
         });
 
         DrawBox(draw_list, .{
@@ -547,7 +547,7 @@ ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle, locatio
     SetDraw(node, Draw);
     SetUserData(node, style.*);
     Apply(node, style.box);
-    SetBackgroundColor(node, color);
+    SetFillColor(node, color);
 
     if node == context.omg.mouse_hovered_node {
         r, g, b, a := GetRGBAU8(color);
@@ -615,7 +615,7 @@ PickColorButton :: (parent: *Node, color: *Vec4f, previous_color: Vec4f, data: *
     SetImage(pick_icon, g_pick_icon_image);
 
     state := GetState(pick_button);
-    SetBackgroundColor(pick_icon, 0xffffffff);
+    SetFillColor(pick_icon, 0xffffffff);
 
     return modified, pick_button;
 }
