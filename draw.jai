@@ -1442,6 +1442,7 @@ BoxDrawing :: struct {
     outer_shadow_size: float;
     inner_shadow_color: RGBA8;
     inner_shadow_size: float;
+    background_blur_size: float;
     clip_box_index: s32;
 }
 
@@ -1458,6 +1459,11 @@ DrawBox :: inline (draw_list: *DrawList, box: BoxDrawing, texture: TextureHandle
         box.uv_bounds,
         box.outer_shadow_size,
     );
+
+    // Background blur
+    if box.background_blur_size > 0 {
+        BlurRenderTarget(draw_list, box.background_blur_size, box.bounds, box.corner_radiuses);
+    }
 
     // Fill
     prev_texture := SetTexture(draw_list, texture);
@@ -1792,10 +1798,6 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
         return false;
     }
 
-    if node.background_blur_size > 0 {
-        BlurRenderTarget(draw_list, GetBackgroundBlurSize(node), node.rect, node.corner_radiuses);
-    }
-
     DrawBox(draw_list, .{
         bounds=node.rect,
         uv_bounds=node.image_uv_bounds,
@@ -1810,6 +1812,7 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
         outer_shadow_size=node.outer_shadow_size,
         inner_shadow_color=node.inner_shadow_color,
         inner_shadow_size=node.inner_shadow_size,
+        background_blur_size=GetBackgroundBlurSize(node),
     }, texture=node.image);
 
     if node.text {
