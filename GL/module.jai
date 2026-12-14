@@ -189,16 +189,24 @@ LoadShader :: (name: string, vertex_source: string, fragment_source: string) -> 
  * SDL_GL_SHARE_WITH_CURRENT_CONTEXT).
  */
 Init :: () {
+    Common :: #run EmbedFileContents("GL/common.glsl");
+
     Triangle_Vertex_Source :: #run EmbedFileContents("GL/triangle.vert.glsl");
     Triangle_Fragment_Source :: #run EmbedFileContents("GL/triangle.frag.glsl");
 
-    g_triangle_shader = LoadShader("OhMyGUI UI", Triangle_Vertex_Source, Triangle_Fragment_Source);
+    triangle_vertex_source := tprint("%\n%", Common, Triangle_Vertex_Source);
+    triangle_fragment_source := tprint("%\n%", Common, Triangle_Fragment_Source);
+
+    g_triangle_shader = LoadShader("OhMyGUI UI", triangle_vertex_source, triangle_fragment_source);
     assert(g_triangle_shader != 0, "Could not load OhMyGUI UI shader");
 
     Blur_Vertex_Source :: #run EmbedFileContents("GL/blur.vert.glsl");
     Blur_Fragment_Source :: #run EmbedFileContents("GL/blur.frag.glsl");
 
-    g_blur_shader = LoadShader("OhMyGUI Blur", Blur_Vertex_Source, Blur_Fragment_Source);
+    blur_vertex_source := tprint("%\n%", Common, Blur_Vertex_Source);
+    blur_fragment_source := tprint("%\n%", Common, Blur_Fragment_Source);
+
+    g_blur_shader = LoadShader("OhMyGUI Blur", blur_vertex_source, blur_fragment_source);
     assert(g_blur_shader != 0, "Could not load OhMyGUI Blur shader");
 
     white: u32 = 0xffffffff;
