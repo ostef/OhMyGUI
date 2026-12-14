@@ -185,20 +185,6 @@ GetPlatformFuncs :: () -> PlatformFunctions {
 }
 
 HandleEvent :: (event: SDL_Event) {
-    if event.type == SDL_WINDOWEVENT {
-        if event.window.event == SDL_WINDOWEVENT_CLOSE {
-            sdl_window := SDL_GetWindowFromID(event.window.windowID);
-            window := GetWindow(sdl_window, create=false);
-            if window {
-                DestroyWindow(window);
-            }
-        }
-    }
-
-    HandleInputEvent(event);
-}
-
-HandleInputEvent :: (event: SDL_Event) {
     omg := context.omg;
 
     if event.type == {
