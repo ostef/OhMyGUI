@@ -16,24 +16,20 @@ OMG_GL :: #import "OhMyGUI/GL";
     Tracy :: __Tracy;
 }
 
+#load "gl.jai";
 #load "gallery.jai";
 #load "draw.jai";
 #load "style.jai";
 #load "node_editor.jai";
 
 g_quit := false;
-g_window: *SDL_Window;
-g_gl_context: SDL_GLContext;
-g_node_graph_window: *SDL_Window;
-g_node_graph_gl_context: SDL_GLContext;
+g_window: *Window;
+g_node_graph_window: *Window;
 g_time: float;
 g_delta_time: float;
 g_gpu_time: float;
 g_user_time: float;
 g_slow_down: bool;
-
-g_current_timestamp_query: int;
-g_timestamp_queries: [2][2]GLuint;
 
 main :: () {
     #if Enable_Memory_Debugger {
@@ -47,57 +43,19 @@ main :: () {
         }
     }
 
-    window_flags := SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN;
-    g_window = SDL_CreateWindow("Oh My GUI", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 1600, 900, window_flags);
-    defer SDL_DestroyWindow(g_window);
-
-    g_node_graph_window = SDL_CreateWindow("Node Graph", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 1200, 800, window_flags);
-
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, xx SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-
-    g_gl_context = SDL_GL_CreateContext(g_window);
-    defer SDL_GL_DeleteContext(g_gl_context);
-
-    // Share shaders, textures and buffers with the main window's GL context
-    SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1);
-
-    g_node_graph_gl_context = SDL_GL_CreateContext(g_node_graph_window);
-
-    // Only wait for vsync once per frame
-    SDL_GL_SetSwapInterval(0);
-
-    SDL_GL_MakeCurrent(g_window, g_gl_context);
-
-    gl_load(*gl);
+    InitGL();
 
     OMG.Init(OMG_SDL.GetPlatformFuncs(), OMG_GL.GetRendererFuncs());
     defer OMG.Terminate();
 
+    g_window = CreateWindow("OhMyGUI", 1600, 900, enable_custom_window_decorations=true);
+    defer DestroyWindow(g_window);
+
+    g_node_graph_window = CreateWindow("Node Graph", 1200, 800, enable_custom_window_decorations=false);
+    defer DestroyWindow(g_node_graph_window);
+
     OMG_GL.Init();
     defer OMG_GL.Terminate();
-
-    // Must be destroyed while OMG is still initialized
-    defer DestroyNodeGraphWindow();
-
-    OMG.EnableCustomWindowDecorations(OMG.GetWindow(g_window));
-
-    SDL_ShowWindow(g_window);
-    SDL_ShowWindow(g_node_graph_window);
-
-    glGenQueries(xx (g_timestamp_queries.count * 2), xx g_timestamp_queries.data);
-    defer glDeleteQueries(xx (g_timestamp_queries.count * 2), xx g_timestamp_queries.data);
-
-    // Make first query result not cause an error
-    for queries, query_backbuffer_index: g_timestamp_queries {
-        for queries {
-            glQueryCounter(it, GL_TIMESTAMP);
-
-            name := tprint("Query 'Frame Time %, Backbuffer %'", ifx it_index == 0 then "Start" else "End", query_backbuffer_index);
-            glObjectLabel(GL_QUERY, it, xx name.count, name.data);
-        }
-    }
 
     InitGallery();
 
@@ -133,10 +91,13 @@ main :: () {
 
             if event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE {
                 sdl_window := SDL_GetWindowFromID(event.window.windowID);
-                if sdl_window == g_window {
+                if sdl_window == g_window.sdl_window {
                     g_quit = true;
-                } else if sdl_window == g_node_graph_window {
-                    DestroyNodeGraphWindow();
+                }
+
+                if g_node_graph_window != null && sdl_window == g_node_graph_window.sdl_window {
+                    DestroyWindow(g_node_graph_window);
+                    g_node_graph_window = null;
                 }
             }
         }
@@ -146,9 +107,9 @@ main :: () {
         }
         OMG.NewFrame(g_delta_time);
 
-        window := OMG.GetWindow(g_window);
+        window := OMG.GetWindow(g_window.sdl_window);
         if window.has_custom_decorations {
-            TitleBar(OMG.GetRoot(window), "OhMyGUI");
+            TitleBar(OMG.GetRoot(window));
         }
 
         root := OMG.GetRoot(window);
@@ -159,7 +120,7 @@ main :: () {
         StyleEditorSubwindow(window);
 
         if g_node_graph_window {
-            ShowNodeGraphWindow(OMG.GetWindow(g_node_graph_window));
+            ShowNodeGraphWindow(OMG.GetWindow(g_node_graph_window.sdl_window));
         }
 
         user_end := current_time_monotonic();
@@ -170,44 +131,7 @@ main :: () {
         }
         OMG.Render();
 
-        SDL_GL_MakeCurrent(g_window, g_gl_context);
-
-        w, h: s32;
-        SDL_GetWindowSize(g_window, *w, *h);
-
-        last_query_index := g_current_timestamp_query - (g_timestamp_queries.count - 1);
-        if last_query_index < 0 {
-            last_query_index += g_timestamp_queries.count;
-        }
-
-        start_time, end_time: s64;
-        glGetQueryObjecti64v(g_timestamp_queries[last_query_index][0], GL_QUERY_RESULT, *start_time);
-        glGetQueryObjecti64v(g_timestamp_queries[last_query_index][1], GL_QUERY_RESULT, *end_time);
-        elapsed := end_time - start_time;
-        g_gpu_time = cast(float, elapsed / 1_000_000_000.0);
-
-        glQueryCounter(g_timestamp_queries[g_current_timestamp_query][0], GL_TIMESTAMP);
-
-        OMG_GL.Render(window, xx w, xx h);
-
-        glQueryCounter(g_timestamp_queries[g_current_timestamp_query][1], GL_TIMESTAMP);
-
-        g_current_timestamp_query = (g_current_timestamp_query + 1) % g_timestamp_queries.count;
-
-        SDL_GL_SwapWindow(g_window);
-
-        if g_node_graph_window {
-            SDL_GL_MakeCurrent(g_node_graph_window, g_node_graph_gl_context);
-
-            SDL_GetWindowSize(g_node_graph_window, *w, *h);
-
-            OMG_GL.Render(OMG.GetWindow(g_node_graph_window), xx w, xx h);
-
-            SDL_GL_SwapWindow(g_node_graph_window);
-
-            // Keep the main context current outside of rendering (e.g. for textures created during the frame)
-            SDL_GL_MakeCurrent(g_window, g_gl_context);
-        }
+        RenderWindows();
 
         if g_slow_down {
             sleep_milliseconds(100);
@@ -215,25 +139,7 @@ main :: () {
     }
 }
 
-DestroyNodeGraphWindow :: () {
-    if !g_node_graph_window {
-        return;
-    }
-
-    omg_window := OMG.GetWindow(g_node_graph_window, create=false);
-    if omg_window {
-        OMG.DestroyWindow(omg_window);
-    }
-
-    SDL_GL_MakeCurrent(g_window, g_gl_context);
-    SDL_GL_DeleteContext(g_node_graph_gl_context);
-    SDL_DestroyWindow(g_node_graph_window);
-
-    g_node_graph_gl_context = null;
-    g_node_graph_window = null;
-}
-
-TitleBar :: (parent: *OMG.Node, title: string, location := #caller_location) -> *OMG.Node {
+TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
     window := parent.window;
 
     base_background_color := OMG.GetStyle("base", OMG.BoxStyle).fill_colors.top_left;
@@ -257,7 +163,7 @@ TitleBar :: (parent: *OMG.Node, title: string, location := #caller_location) -> 
         OMG.SetPadding(title_container, 6, 6, 6, 6);
         OMG.SetSize(title_container, OMG.SizeFill(), OMG.SizeFill());
 
-        text := OMG.Text(title_container, title);
+        text := OMG.Text(title_container, OMG.GetWindowTitle(window));
         OMG.SetWidth(text, OMG.SizeFill());
 
         Btn_Size :: 30.0;
