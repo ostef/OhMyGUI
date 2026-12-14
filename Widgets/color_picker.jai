@@ -1098,7 +1098,7 @@ ColorInput :: (
                     }
                 }
 
-                // Deactivate on the next frame
+                // Deactivate on the next frame so active text input gets submitted
                 if should_deactivate {
                     preview.state_flags &= ~.Active;
                 }
