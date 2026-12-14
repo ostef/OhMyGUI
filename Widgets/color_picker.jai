@@ -1087,10 +1087,6 @@ ColorInput :: (
                     should_deactivate ||= !IsInTree(context.omg.mouse_hovered_node, prev_popup);
                 }
 
-                if should_deactivate {
-                    preview.state_flags &= ~.Active;
-                }
-
                 if preview.state_flags & .Active {
                     picker_flags: ColorPickerFlags;
                     if flags & .NoAlpha {
@@ -1100,6 +1096,11 @@ ColorInput :: (
                     if ColorPickerPopup(preview, value, picker_flags) {
                         modified = true;
                     }
+                }
+
+                // Deactivate on the next frame
+                if should_deactivate {
+                    preview.state_flags &= ~.Active;
                 }
             }
         }
