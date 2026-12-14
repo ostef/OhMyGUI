@@ -252,6 +252,17 @@ WindowArea :: enum {
     Draggable;
 }
 
+/**
+ * @brief OS window.
+ *
+ * Contains data for an OS window like the root Node, the popup root Node, the DrawList etc.
+ * The application is responsible for creating and destroying the underlying OS window as well as
+ * this OMG Window data, OhMyGUI does not manage the lifetime of windows.
+ *
+ * There is no explicit creation function for a Window, `GetWindow` will create the window if it
+ * does not exist for a specific platform window handle. Call `DestroyWindow` before destroying
+ * the platform window.
+ */
 Window :: struct {
     platform_handle: PlatformWindowHandle;
     prev: *Window;
