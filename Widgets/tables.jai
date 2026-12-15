@@ -87,6 +87,45 @@ TableData :: struct {
 
         array_reset(*columns);
     }
+
+    Serialize :: (serializer: *Serializer, data: *void) {
+        using _ := cast(*TableData, data);
+
+        BeginArray(serializer, "sort_params");
+        {
+            defer EndArray(serializer);
+
+            for sort_params.column_params {
+                BeginMap(serializer);
+                defer EndMap(serializer);
+
+                WriteString(serializer, "str_id", it.str_id);
+                WriteEnum(serializer, "direction", it.direction);
+            }
+        }
+    }
+
+    Deserialize :: (deserializer: *Deserializer, data: *void) {
+        using _ := cast(*TableData, data);
+
+        if BeginArray(deserializer, "sort_params") {
+            defer EndArray(deserializer);
+
+            while !IsAtEndOfArray(deserializer) {
+                if !BeginMap(deserializer) {
+                    break;
+                }
+
+                defer EndMap(deserializer);
+
+                params := array_add(*sort_params.column_params);
+                ReadString(deserializer, "str_id", *params.str_id); // @Todo @Leak
+                ReadEnum(deserializer, "direction", *params.direction);
+            }
+
+            sort_params.modified = true;
+        }
+    }
 }
 
 TableSortParams :: struct {
@@ -101,7 +140,7 @@ TableSortDirection :: enum u8 {
 }
 
 TableColumnSortParams :: struct {
-    str_id: string;
+    str_id: string; // @Todo: change this to an integer ID
     direction: TableSortDirection;
 }
 

@@ -14,6 +14,7 @@
 #load "node.jai";
 #load "style.jai";
 #load "layout.jai";
+#load "serialization.jai";
 
 #load "Widgets/widgets.jai";
 
@@ -75,6 +76,8 @@ Context :: struct {
     mouse_captured_at: Vec2f = .{FLOAT32_NAN, FLOAT32_NAN};
     mouse_captured_node_value: Vec4f = .{FLOAT32_NAN, FLOAT32_NAN, FLOAT32_NAN, FLOAT32_NAN}; ///> Value that nodes can specify upon capturing the mouse.
     scroll_focused_node: *Node;
+
+    deserializer: Deserializer;
 }
 
 #add_context omg: *Context;
@@ -369,11 +372,11 @@ DestroyWindow :: (window: *Window) {
     DestroyDrawList(*window.draw_list);
 
     if window.popup_root_node {
-        FreeNode(window.popup_root_node, recycle_user_data=false);
+        FreeNode(window.popup_root_node);
     }
 
     if window.root_node {
-        FreeNode(window.root_node, recycle_user_data=false);
+        FreeNode(window.root_node);
     }
 
     free(window);
@@ -441,36 +444,41 @@ UserData :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
 
 AddGlobalUserData :: inline ($T: Type) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetGlobalUserData(T, true);
-    #if #exists(T.Destroy) {
-        data.destroy = T.Destroy;
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(null, data);
     }
+
     return ptr, is_new, data;
 }
 
 AddGlobalUserData :: inline (str_id: string, $T: Type) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetGlobalUserData(str_id, T, true);
-    #if #exists(T.Destroy) {
-        data.destroy = T.Destroy;
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(null, data);
     }
+
     return ptr, is_new, data;
 }
 
 AddGlobalUserData :: inline (id: ID, $T: Type) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetGlobalUserData(id, T, true);
-    #if #exists(T.Destroy) {
-        data.destroy = T.Destroy;
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(null, data);
     }
+
     return ptr, is_new, data;
 }
 
-AddGlobalUserData :: (id: ID, size: int, destroy: type_of(NodeUserData.destroy) = null) -> *void, is_new: bool, *NodeUserData {
+AddGlobalUserData :: (id: ID, size: int) -> *void, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetGlobalUserData(id, size, true);
-    data.destroy = destroy;
     return ptr, is_new, data;
 }
 
 GetGlobalUserData :: inline ($T: Type, create := false) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetGlobalUserData(cast(ID, type_info(T)), T, create);
+    ptr, is_new, data := GetGlobalUserData(GetTypeID(T), T, create);
     return ptr, is_new, data;
 }
 
@@ -502,6 +510,7 @@ GetGlobalUserData :: (id: ID, size: int, create := false) -> *void, is_new: bool
     ptr := alloc(size + size_of(NodeUserData) ,, context.omg.general_purpose_allocator);
 
     list_node := cast(*NodeUserData, ptr);
+    list_node.* = .{};
     list_node.id = id;
 
     list_node.next = context.omg.user_data;
@@ -540,9 +549,14 @@ Init :: (platform_funcs: PlatformFunctions, renderer_funcs: RendererFunctions) {
     );
 
     SetTheme(*g_default_theme_dark);
+
+    InitDeserializer(*context.omg.deserializer);
+    LoadStateFromFile();
 } @Profile
 
 Terminate :: () {
+    SaveStateToFile();
+
     while context.omg.windows {
         DestroyWindow(context.omg.windows);
     }
@@ -553,8 +567,8 @@ Terminate :: () {
 
     // Destroy global user data
     for :UserData context.omg {
-        if it.destroy {
-            it.destroy(null, cast(*void, it + 1));
+        if it.callbacks && it.callbacks.destroy {
+            it.callbacks.destroy(null, cast(*void, it + 1));
         }
 
         free(it ,, context.omg.general_purpose_allocator);
@@ -563,8 +577,8 @@ Terminate :: () {
     // Destroy node user data
     for * node: context.omg.node_pool {
         for :UserData node {
-            if it.destroy {
-                it.destroy(node, cast(*void, it + 1));
+            if it.callbacks && it.callbacks.destroy {
+                it.callbacks.destroy(node, cast(*void, it + 1));
             }
 
             free(it ,, context.omg.general_purpose_allocator);
@@ -578,8 +592,8 @@ Terminate :: () {
             next := data.next;
             defer data = next;
 
-            if data.destroy {
-                data.destroy(null, cast(*void, data + 1));
+            if data.callbacks && data.callbacks.destroy {
+                data.callbacks.destroy(null, cast(*void, data + 1));
             }
 
             free(data ,, context.omg.general_purpose_allocator);
@@ -596,6 +610,8 @@ Terminate :: () {
     DestroySystemCursors();
 
     release(*context.omg.node_text_pool);
+
+    ResetDeserializer(*context.omg.deserializer);
 
     HashMapFree(*context.omg.nodes_by_id);
     bucket_array_reset(*context.omg.node_pool);

@@ -151,6 +151,24 @@ DecodeUtf8String :: (str: string, buffer: []u32) -> written: s64, UnicodeResult 
     return i, .Ok;
 }
 
+DecodeUtf8String :: (str: string, buffer: *[..]u32) -> written: s64, UnicodeResult {
+    i := 0;
+    byte_offset := 0;
+    while byte_offset < str.count {
+        codepoint, size, result := DecodeUtf8Character(cast([]u8, str), byte_offset);
+        if result != .Ok {
+            return i, result;
+        }
+
+        array_add(buffer, codepoint);
+
+        i += 1;
+        byte_offset += size;
+    }
+
+    return i, .Ok;
+}
+
 // Should we change `buffer: []u8` to `str: string` ?
 // Note: The encode functions take a []u8 as the output buffer
 DecodeUtf8Character :: (buffer: []u8, byte_offset: s64) -> codepoint: u32, size: s64, UnicodeResult {

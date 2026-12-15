@@ -28,6 +28,65 @@ TextInputData :: struct {
         array_reset(*edit_buffer);
         array_reset(*edit_history);
     }
+
+    Serialize :: (serializer: *Serializer, data: *void) {
+        using _ := cast(*TextInputData, data);
+
+        WriteString(serializer, "buffer", EncodeStringAsUtf8(buffer ,, temp));
+        WriteInt(serializer, "selection", selection);
+        WriteInt(serializer, "cursor", cursor);
+
+        BeginArray(serializer, "edit_history");
+        {
+            for edit_history {
+                BeginMap(serializer);
+                defer EndMap(serializer);
+
+                WriteInt(serializer, "cursor", it.cursor);
+                WriteInt(serializer, "edit_buffer_offset", it.edit_buffer_offset);
+                WriteInt(serializer, "length", it.length);
+                WriteEnum(serializer, "kind", it.kind);
+            }
+
+            EndArray(serializer);
+        }
+
+        WriteString(serializer, "edit_buffer", EncodeStringAsUtf8(edit_buffer ,, temp));
+        WriteInt(serializer, "edit_history_cursor", edit_history_cursor);
+    }
+
+    Deserialize :: (deserializer: *Deserializer, data: *void) {
+        using input := cast(*TextInputData, data);
+
+        ClearTextInputData(input);
+
+        ReadString(deserializer, "buffer", *buffer);
+        ReadInt(deserializer, "selection", *selection);
+        ReadInt(deserializer, "cursor", *cursor);
+
+        if BeginArray(deserializer, "edit_history") {
+            while !IsAtEndOfArray(deserializer) {
+                if !BeginMap(deserializer) {
+                    break;
+                }
+
+                defer EndMap(deserializer);
+
+                edit: TextInputEdit;
+                ReadInt(deserializer, "cursor", *edit.cursor);
+                ReadInt(deserializer, "edit_buffer_offset", *edit.edit_buffer_offset);
+                ReadInt(deserializer, "length", *edit.length);
+                ReadEnum(deserializer, "kind", *edit.kind);
+
+                array_add(*edit_history, edit);
+            }
+
+            EndArray(deserializer);
+        }
+
+        ReadString(deserializer, "edit_buffer", *edit_buffer);
+        ReadInt(deserializer, "edit_history_cursor", *edit_history_cursor);
+    }
 }
 
 ClearTextInputData :: (data: *TextInputData) {

@@ -1,5 +1,15 @@
 TreeNodeData :: struct {
     opened: bool;
+
+    Serialize :: (serializer: *Serializer, data: *void) {
+        using _ := cast(*TreeNodeData, data);
+        WriteBool(serializer, "opened", opened);
+    }
+
+    Deserialize :: (deserializer: *Deserializer, data: *void) {
+        using _ := cast(*TreeNodeData, data);
+        ReadBool(deserializer, "opened", *opened);
+    }
 }
 
 TreeNodeStyle :: struct {

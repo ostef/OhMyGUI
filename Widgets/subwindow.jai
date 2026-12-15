@@ -19,6 +19,60 @@ GlobalSubwindowsData :: struct {
         array_reset(*entries);
         HashMapFree(*subwindow_spawn_position_cursors);
     }
+
+    Serialize :: (serializer: *Serializer, data: *void) {
+        using _ := cast(*GlobalSubwindowsData, data);
+
+        BeginArray(serializer, "entries");
+        {
+            defer EndArray(serializer);
+
+            for entries {
+                BeginMap(serializer);
+                defer EndMap(serializer);
+
+                // @Todo: save whether the window is closed or not
+                WriteInt(serializer, "id", it.id);
+                WriteVector(serializer, "position", it.position);
+                WriteVector(serializer, "size", it.size);
+                WriteBool(serializer, "collapsed", it.collapsed);
+            }
+        }
+    }
+
+    Deserialize :: (deserializer: *Deserializer, data: *void) {
+        using _ := cast(*GlobalSubwindowsData, data);
+
+        if BeginArray(deserializer, "entries") {
+            defer EndArray(deserializer);
+
+            while !IsAtEndOfArray(deserializer) {
+                if !BeginMap(deserializer) {
+                    break;
+                }
+                defer EndMap(deserializer);
+
+                entry: SubwindowData;
+                ReadInt(deserializer, "id", *entry.id);
+                ReadVector(deserializer, "position", *entry.position);
+                ReadVector(deserializer, "size", *entry.size);
+                ReadBool(deserializer, "collapsed", *entry.collapsed);
+
+                // Only add the deserialized entry if it does not already exist
+                exists := false;
+                for entries {
+                    if it.id == entry.id {
+                        exists = true;
+                        break;
+                    }
+                }
+
+                if !exists {
+                    array_add(*entries, entry);
+                }
+            }
+        }
+    }
 }
 
 GetGlobalSubwindowsData :: () -> *GlobalSubwindowsData {

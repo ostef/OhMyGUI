@@ -183,10 +183,32 @@ GetStateLastFrame :: inline (state_flags: NodeStateFlags) -> NodeState {
  * @see GetGlobalUserData
  */
 NodeUserData :: struct {
-    next: *NodeUserData;     ///> Linked list next element.
-    destroy: (*Node, *void); ///> Destroy callback.
-    id: ID;                  ///> Unique id within the node.
-    recycle: bool;           ///> Keep this user data alive when the node is freed so it's reused next time.
+    next: *NodeUserData;               ///> Linked list next element.
+    callbacks: *NodeUserDataCallbacks; ///> Callbacks for destruction and serialization.
+    id: ID;                            ///> Unique id within the node.
+    recycle: bool;                     ///> Keep this user data alive when the node is freed so it's reused next time.
+}
+
+/**
+ * @brief Struct containing callbacks for attached user data.
+ */
+NodeUserDataCallbacks :: struct {
+    destroy: (*Node, *void);
+    serialize: (*Serializer, *void);
+    deserialize: (*Deserializer, *void);
+}
+
+GetNodeUserDataCallbacks :: inline ($T: Type) -> *NodeUserDataCallbacks {
+    #if type_info(T).type == .STRUCT {
+        Callbacks :: #run NodeUserDataCallbacks.{
+            destroy=#ifx #exists(T.Destroy) then T.Destroy else null,
+            serialize=#ifx #exists(T.Serialize) then T.Serialize else null,
+            deserialize=#ifx #exists(T.Deserialize) then T.Deserialize else null,
+        };
+        return *Callbacks;
+    } else {
+        return null;
+    }
 }
 
 /**
@@ -525,75 +547,74 @@ RecycleUserData :: (node_id: ID, user_data: *NodeUserData) {
 
 AddUserData :: inline (node: *Node, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, T, true, recycle);
-    #if type_info(T).type == .STRUCT {
-        #if #exists(T.Destroy) {
-            data.destroy = T.Destroy;
-        }
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(node, data);
     }
+
     return ptr, is_new, data;
 }
 
 AddUserData :: inline (node: *Node, str_id: string, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, str_id, T, true, recycle);
-    #if type_info(T).type == .STRUCT {
-        #if #exists(T.Destroy) {
-            data.destroy = T.Destroy;
-        }
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(node, data);
     }
+
     return ptr, is_new, data;
 }
 
 AddUserData :: inline (node: *Node, id: ID, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, id, T, true, recycle);
-    #if type_info(T).type == .STRUCT {
-        #if #exists(T.Destroy) {
-            data.destroy = T.Destroy;
-        }
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(node, data);
     }
+
     return ptr, is_new, data;
 }
 
-AddUserData :: (node: *Node, id: ID, size: int, destroy: type_of(NodeUserData.destroy) = null, recycle := false) -> *void, is_new: bool, *NodeUserData {
+AddUserData :: (node: *Node, id: ID, size: int, recycle := false) -> *void, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, id, size, true, recycle);
-    data.destroy = destroy;
     return ptr, is_new, data;
 }
 
 SetUserData :: inline (node: *Node, value: $T) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, T, true);
     ptr.* = value;
-    #if type_info(T).type == .STRUCT {
-        #if #exists(T.Destroy) {
-            data.destroy = T.Destroy;
-        }
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(node, data);
     }
+
     return ptr, is_new, data;
 }
 
 SetUserData :: inline (node: *Node, str_id: string, value: $T) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, str_id, T, true);
     ptr.* = value;
-    #if type_info(T).type == .STRUCT {
-        #if #exists(T.Destroy) {
-            data.destroy = T.Destroy;
-        }
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(node, data);
     }
+
     return ptr, is_new, data;
 }
 
 SetUserData :: inline (node: *Node, id: ID, value: $T) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, id, T, true);
     ptr.* = value;
-    #if type_info(T).type == .STRUCT {
-        #if #exists(T.Destroy) {
-            data.destroy = T.Destroy;
-        }
+    data.callbacks = GetNodeUserDataCallbacks(T);
+    if is_new {
+        DeserializeUserData(node, data);
     }
+
     return ptr, is_new, data;
 }
 
 GetUserData :: inline (node: *Node, $T: Type, create := false, recycle := false) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetUserData(node, cast(ID, type_info(T)), T, create, recycle);
+    ptr, is_new, data := GetUserData(node, GetTypeID(T), T, create, recycle);
     return ptr, is_new, data;
 }
 
@@ -670,8 +691,8 @@ FreeNode :: (node: *Node, free_children := true, recycle_user_data := true) {
             continue;
         }
 
-        if it.destroy {
-            it.destroy(node, cast(*void, it + 1));
+        if it.callbacks && it.callbacks.destroy {
+            it.callbacks.destroy(node, cast(*void, it + 1));
         }
 
         free(it ,, context.omg.general_purpose_allocator);
@@ -744,6 +765,11 @@ PushID :: inline (id: ID) {
 
 PopID :: inline () {
     pop(*context.omg.id_stack);
+}
+
+GetTypeID :: inline ($T: Type) -> ID {
+    Str :: #run tprint("%", T);
+    return #run fnv1a_hash(Str.data, Str.count);
 }
 
 GetID :: inline (id: ID, base: ID) -> ID {
