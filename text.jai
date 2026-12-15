@@ -89,11 +89,12 @@ LoadFontFromFile :: (filename: string, config: FontConfig) -> *Font {
 }
 
 LoadFontFromFile :: (name: string, filename: string, config: FontConfig) -> *Font {
-    #import "File";
     contents, ok := read_entire_file(filename);
     if !ok {
         return null;
     }
+
+    defer free(contents.data);
 
     font := LoadFontFromMemory(name, contents, config);
     if font {

@@ -772,7 +772,7 @@ ReadString :: (using deserializer: *Deserializer, name: string, result: *string)
 
 ReadString :: (using deserializer: *Deserializer, result: *[..]u32) -> bool {
     utf8: string;
-    if !ReadString(deserializer, *utf8) {
+    if !ReadString(deserializer, *utf8 ,, temp) {
         return false;
     }
 
@@ -782,7 +782,7 @@ ReadString :: (using deserializer: *Deserializer, result: *[..]u32) -> bool {
 
 ReadString :: (using deserializer: *Deserializer, name: string, result: *[..]u32) -> bool {
     utf8: string;
-    if !ReadString(deserializer, name, *utf8) {
+    if !ReadString(deserializer, name, *utf8 ,, temp) {
         return false;
     }
 
@@ -977,6 +977,8 @@ DeserializeUserData :: (node: *Node, data: *NodeUserData) {
 
 SaveStateToFile :: (filename := "ohmygui.txt") -> bool {
     text := SerializeContext();
+    defer free(text.data);
+
     return write_entire_file(filename, text);
 }
 
@@ -985,6 +987,8 @@ LoadStateFromFile :: (filename := "ohmygui.txt") -> bool {
     if !ok {
         return false;
     }
+
+    defer free(text.data);
 
     return DeserializeContext(text);
 }

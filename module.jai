@@ -3,6 +3,7 @@
 #import "Bucket_Array";
 #import "Pool";
 #import "String";
+#import "File";
 
 #load "math.jai";
 #load "color.jai";
@@ -924,6 +925,8 @@ LoadImageFromFile :: (filename: string) -> TextureHandle, width: u32, height: u3
         return 0, 0, 0;
     }
 
+    defer free(contents.data);
+
     handle, width, height := LoadImageFromFileContents(filename, contents);
 
     return handle, width, height;
@@ -956,7 +959,6 @@ DestroyTexture :: inline (texture: TextureHandle) {
 }
 
 EmbedFileContents :: (filename: string, location := #caller_location) -> string {
-    #import "File";
     absolute_filename := sprint("%/%", #filepath, filename);
     contents, ok := read_entire_file(absolute_filename);
 
