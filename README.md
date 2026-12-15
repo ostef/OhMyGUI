@@ -1,38 +1,21 @@
 # OhMyGUI
-> &#9888;&#65039; This project is a work in progress
 
-Tree based immediate mode GUI library in Jai inspired by Clay and PanGui. For now only OpenGL 4.6 is supported, hence it can only be used on Linux and Windows
+Tree based immediate mode GUI library in Jai inspired by Clay.
+
+Currently only Windows and Linux are supported by default, because only an OpenGL 4.3 backend is implemented. Implementing a Metal backend should not be a hard task however, contributions are appreciated.
 
 ![Node Graph](Examples/node_graph.gif)
 
 ## Main features
 * Immediate mode API: declare the UI by code each frame, nodes are added/removed/persisted accordingly.
-* Tree-based UI: OhMyGUI keeps track of the element tree. This is important to allow easily extending/modifying nodes after they've been declared.
-* Layout system
+* Tree-based UI: OhMyGUI keeps track of the element tree, which allows extending and modifying nodes after they've been declared.
+* Easy to use and understand layout system.
+* Easy to extend: user data can be attached to UI nodes or globally and can contain state that stays live across frames.
+* SDF fonts that scale well.
+* Background blur effect.
+* Triangle based drawing with anti-aliasing, comprehensive library of drawing functions.
 * Style aware: all the widgets can be called with an optional style parameter.
-* Draw callbacks: drawing is done after layout at the end of the frame. This allows you to attach a different draw callback to any node that has already been declared to customize its visuals to your own needs
-* SDF fonts that scale well
-
-## Available widgets
-Here are the widgets that have been implemented so far, with varying level of features for more complex widgets:
-* Clickable text
-* Buttons: classic, toggle, checkbox, radio
-* Sliders of different styles
-* Scrollbar
-* Image
-* Separator
-* Tooltip
-* Progress bar
-* Table
-* Single line text input
-* Number input
-* Subwindow
-* Dock space
-* Combo box
-* Menu, context menu
-* Tab bar
-* Tree nodes
-* Color picker
+* Serialization: user data can be serialized so the state of the UI can be saved and loaded to disk.
 
 ## How it works
 Each frame, the user calls `GetNode` with an ID to declare a UI element or get a node that has been declared prior, or any of the widget functions. This builds a tree which is traversed at the end of the frame to lay UI elements out according to properties specified by the user, then draw UI elements that are visible.
@@ -112,6 +95,52 @@ if OMG.Button(root, "Hello") {
 }
 ```
 
+Additionally, user data can be attached to a Node for more complex widgets such as text inputs:
+```jai
+TextInputData :: struct {
+    buffer: [..]u32;
+    cursor: s32;
+
+    Destroy :: (node: *Node, data: *void) {
+        using _ := cast(*TextInputData, data);
+        array_reset(*buffer);
+    }
+
+    Serialize :: (serializer: *Serializer, data: *void) {
+        using _ := cast(*TextInputData, data);
+        // ...
+    }
+
+    Deserialize :: (deserializer: *Deserializer, data: *void) {
+        using _ := cast(*TextInputData, data);
+        // ...
+    }
+}
+
+TextInputBehavior :: (node: *Node) -> *TextInputData, submitted: bool {
+    input, is_new := AddUserData(node, TextInputData);
+    if ButtonBehavior(node).pressed || node.state_flags & .ActiveLastFrame {
+        node.state_flags |= .Active;
+    }
+
+    submitted := false;
+    if node.state_flags & .Active {
+        if context.omg.input.text.count > 0 {
+            Insert(input, context.omg.input.text);
+        }
+        if IsKeyPressed(.Backspace) {
+            Backspace(input);
+        }
+        if IsKeyPressed(.Return) {
+            node.state_flags &= ~.Active;
+            submitted = true;
+        }
+    }
+
+    return input, submitted;
+}
+```
+
 ## Layout
 Layout in OhMyGUI is done at the end of the frame based on different properties that the user can set. There are 5 layout modes currently available, which define how children are positioned:
 * None
@@ -120,20 +149,10 @@ Layout in OhMyGUI is done at the end of the frame based on different properties 
 * TopToBottom
 * BottomToTop
 
-The None layout mode means child nodes are not positioned. This is useful for e.g. visual node editors, where nodes position themselves and can be freely moved by the user. The offset property of the node is used in that case as the position of the node relative to its parent.
-
-Note that children cannot decide themselves that they want to be positionned differently.
+The None layout mode means child nodes are not positioned. The offset property of the node is used in that case as the position of the node relative to its parent.
 
 Sizing can be parameterized in three ways, on both the X and Y axis:
-* Pixels (`SizePx(value)` function)
-* ParentPercent (`SizePercent(value)` function)
-* FitChildren (`SizeFit()` function)
-* FillParent (`SizeFill(weight)` function)
-
-Pixels will set the pixel size of the node to the specified value.
-
-Parent percent will set the pixel size of the node to value multiplied by the parent's size.
-
-Fit children will set the size of the node to the sum of its children, plus the padding and the child gap.
-
-Fill parent will fill the available space in the parent after nodes with fit and fixed sizing have been calculated. A weight value is used to determine the repartition of the space between the children.
+* Pixels (`SizePx(value)` function): set the pixel size of the node to the specified value.
+* ParentPercent (`SizePercent(value)` function): set the pixel size of the node to value multiplied by the parent's size.
+* FitChildren (`SizeFit()` function): set the size of the node to the sum of its children, plus the padding and the child gap.
+* FillParent (`SizeFill(weight)` function): fill the available space in the parent after nodes with fit and fixed sizing have been calculated. A weight value is used to determine the repartition of the space between the children.
