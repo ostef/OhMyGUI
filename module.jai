@@ -261,12 +261,9 @@ WindowArea :: enum {
  * Contains data for an OS window like the root Node, the popup root Node, the DrawList etc.
  * The application is responsible for creating and destroying the underlying OS window as well as
  * this OMG Window data, OhMyGUI does not manage the lifetime of windows.
- *
- * There is no explicit creation function for a Window, `GetWindow` will create the window if it
- * does not exist for a specific platform window handle. Call `DestroyWindow` before destroying
- * the platform window.
  */
 Window :: struct {
+    id: ID;
     platform_handle: PlatformWindowHandle;
     prev: *Window;
     next: *Window;
@@ -313,27 +310,82 @@ GetMouseFocusedWindow :: () -> *Window {
 }
 
 /**
- * @brief Get or create a Window from a platform window handle.
+ * @brief Get a Window from a platform window handle.
  */
-GetWindow :: (handle: PlatformWindowHandle, create := true) -> *Window {
+GetWindow :: (handle: PlatformWindowHandle) -> *Window {
     for :Windows context.omg {
         if it.platform_handle == handle {
             return it;
         }
     }
 
-    if !create {
-        return null;
+    return null;
+}
+
+/**
+ * @brief Get a Window from an ID.
+ */
+GetWindow :: (id: ID) -> *Window {
+    for :Windows context.omg {
+        if it.id == id {
+            return it;
+        }
     }
 
+    return null;
+}
+
+/**
+ * @brief Get a Window from a string ID.
+ */
+GetWindow :: (str_id: string) -> *Window {
+    id := GetID(str_id);
+    for :Windows context.omg {
+        if it.id == id {
+            return it;
+        }
+    }
+
+    return null;
+}
+
+/**
+ * @brief Create a Window using a string ID and a platform window handle.
+ */
+CreateWindow :: (str_id: string, handle: PlatformWindowHandle) -> *Window {
+    return CreateWindow(GetID(str_id), handle);
+}
+
+/**
+ * @brief Create a Window using an ID and a platform window handle.
+ */
+CreateWindow :: (id: ID, handle: PlatformWindowHandle) -> *Window {
+    assert(id != 0, "ID is 0");
+
+    exists := false;
+    id_collision := false;
+    for :Windows context.omg {
+        if it.platform_handle == handle {
+            exists = true;
+        }
+        if it.id == id {
+            id_collision = true;
+        }
+    }
+
+    assert(!exists, "Window already exists for this platform window handle");
+    assert(!id_collision, "Window with this ID already exists");
+
     w := New(Window);
-    InitDrawList(*w.draw_list);
+    w.id = id;
     w.platform_handle = handle;
     w.next = context.omg.windows;
     if w.next {
         w.next.prev = w;
     }
     context.omg.windows = w;
+
+    InitDrawList(*w.draw_list);
 
     if context.omg.platform_funcs.InitWindow {
         context.omg.platform_funcs.InitWindow(w);
@@ -345,6 +397,11 @@ GetWindow :: (handle: PlatformWindowHandle, create := true) -> *Window {
     return w;
 }
 
+/**
+ * @brief Destroy the OMG window and its Nodes.
+ *
+ * Destroy the OMG window and its Nodes. Does not destroy the underlying platform window; this is the responsibility of the caller.
+ */
 DestroyWindow :: (window: *Window) {
     if window.prev {
         window.prev.next = window.next;

@@ -907,7 +907,7 @@ GetRoot :: (window: *Window) -> *Node, is_new: bool {
         window.root_node = AllocNode();
         window.root_node.window = window;
         window.root_node.local_id = GetID("Root");
-        window.root_node.id = GetID(window.root_node.local_id, cast(u64, window));
+        window.root_node.id = GetID(window.root_node.local_id, window.id);
 
         table_entry := HashMapInsert(*context.omg.nodes_by_id, window.root_node.id);
         assert(table_entry.* == null || table_entry.* == window.root_node);
@@ -933,7 +933,7 @@ GetPopupRoot :: (window: *Window) -> *Node, is_new: bool {
         window.popup_root_node = AllocNode();
         window.popup_root_node.window = window;
         window.popup_root_node.local_id = GetID("PopupRoot");
-        window.popup_root_node.id = GetID(window.popup_root_node.local_id, cast(u64, window));
+        window.popup_root_node.id = GetID(window.popup_root_node.local_id, window.id);
 
         table_entry := HashMapInsert(*context.omg.nodes_by_id, window.popup_root_node.id);
         assert(table_entry.* == null || table_entry.* == window.root_node);

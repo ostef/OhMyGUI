@@ -48,10 +48,10 @@ main :: () {
     OMG.Init(OMG_SDL.GetPlatformFuncs(), OMG_GL.GetRendererFuncs());
     defer OMG.Terminate();
 
-    g_window = CreateWindow("OhMyGUI", 1600, 900, enable_custom_window_decorations=true);
+    g_window = CreateWindow("OhMyGUI", "main_window", 1600, 900, enable_custom_window_decorations=true);
     defer DestroyWindow(g_window);
 
-    g_node_graph_window = CreateWindow("Node Graph", 1200, 800, enable_custom_window_decorations=false);
+    g_node_graph_window = CreateWindow("Node Graph", "node_graph", 1200, 800, enable_custom_window_decorations=false);
     defer DestroyWindow(g_node_graph_window);
 
     OMG_GL.Init();

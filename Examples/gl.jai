@@ -28,7 +28,7 @@ TerminateGL :: () {
     SDL_DestroyWindow(g_dummy_window.sdl_window);
 }
 
-CreateWindow :: (title: string, width: s32, height: s32, enable_custom_window_decorations: bool) -> *Window {
+CreateWindow :: (title: string, str_id: string, width: s32, height: s32, enable_custom_window_decorations: bool) -> *Window {
     window := New(Window);
     array_add(*g_windows, window);
 
@@ -53,7 +53,7 @@ CreateWindow :: (title: string, width: s32, height: s32, enable_custom_window_de
         }
     }
 
-    omg_window := OMG.GetWindow(window.sdl_window);
+    omg_window := OMG.CreateWindow(str_id, window.sdl_window);
 
     if enable_custom_window_decorations {
         OMG.EnableCustomWindowDecorations(omg_window);
@@ -69,7 +69,7 @@ DestroyWindow :: (window: *Window) {
         return;
     }
 
-    omg_window := OMG.GetWindow(window.sdl_window, create=false);
+    omg_window := OMG.GetWindow(window.sdl_window);
     if omg_window {
         OMG.DestroyWindow(omg_window);
     }
