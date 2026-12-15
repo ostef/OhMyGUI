@@ -240,7 +240,7 @@ Node :: struct {
         next_sibling: *Node;
         prev_sibling: *Node;
         num_children: s32;
-    };
+    } #no_padding;
 
     tree_last_frame: type_of(tree);
 
@@ -256,7 +256,7 @@ Node :: struct {
         relative_position: Vec2f;
         rect: Vec4f;
         clipped_rect: Vec4f;
-    };
+    } #no_padding;
 
     /**
      * @brief Layout properties.
@@ -285,7 +285,7 @@ Node :: struct {
         child_gap: Vec2b; ///> Gap between children (at most 127). The value on the cross layout axis is not used by the layout system, but might be useful for specific widgets.
         padding: Vec4b;   ///> Inner padding applied on the left, top, right and bottom of the node (at most 127).
         child_layout_mode := LayoutMode.LeftToRight;
-    };
+    } #no_padding;
 
     /**
      * @brief Styling properties.
@@ -308,7 +308,7 @@ Node :: struct {
         text_color: RGBA8;
         background_blur_size: u8; ///> Size of the gaussian blur kernel for the background blur effect.
         styling_flags: NodeStylingFlags;
-    };
+    } #no_padding;
 
     state_flags: NodeStateFlags; ///> The state combination of the node in the current and last frames.
     interacting_mouse_buttons: NodeInteractingMouseButtons; ///> The mouse button(s) that are interacting with the node in the current and last frames.
@@ -371,7 +371,7 @@ DefaultHitTest :: (node: *Node, point: Vec2f) -> bool {
 
     // @Todo: cache the text layout results
     if node.flags & .TextNode {
-        if !node.font || node.text_size == 0 {
+        if !node.font || node.text_size <= 0 {
             return false;
         }
 
