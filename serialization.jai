@@ -770,24 +770,22 @@ ReadString :: (using deserializer: *Deserializer, name: string, result: *string)
     return ReadPropertyHelper(deserializer, name, result, ReadStringValue);
 }
 
-ReadString :: (using deserializer: *Deserializer, result: *[..]u32) -> bool {
-    utf8: string;
-    if !ReadString(deserializer, *utf8 ,, temp) {
+ReadStringValueUnicode :: (value: Deserializer.Value, result: *[..]u32) -> bool {
+    if value.kind != .String {
         return false;
     }
 
-    DecodeUtf8String(utf8, result);
+    array_reset_keeping_memory(result);
+    DecodeUtf8String(value.string_value, result);
     return true;
 }
 
-ReadString :: (using deserializer: *Deserializer, name: string, result: *[..]u32) -> bool {
-    utf8: string;
-    if !ReadString(deserializer, name, *utf8 ,, temp) {
-        return false;
-    }
+ReadString :: (using deserializer: *Deserializer, result: *[..]u32) -> bool {
+    return ReadElementHelper(deserializer, result, ReadStringValueUnicode);
+}
 
-    DecodeUtf8String(utf8, result);
-    return true;
+ReadString :: (using deserializer: *Deserializer, name: string, result: *[..]u32) -> bool {
+    return ReadPropertyHelper(deserializer, name, result, ReadStringValueUnicode);
 }
 
 ReadEnumValue :: (value: Deserializer.Value, result: *$T) -> bool #modify { return cast(*Type_Info, T).type == .ENUM; } {
