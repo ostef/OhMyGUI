@@ -13,11 +13,6 @@ NodeFlags :: enum_flags u32 {
     PadClipBox;   ///> Pad the clip box.
 }
 
-NodeTextFlags :: enum_flags u32 {
-    WrapText :: NodeFlags.WrapText;       ///> Wrap the text when it goes outside the node width.
-    JustifyText :: NodeFlags.JustifyText; ///> When wrapping text, stretch the spaces between words so that wrapped lines span the full node width.
-}
-
 NodeStylingFlags :: enum_flags u8 {
     NoLeftBorder;
     NoRightBorder;
@@ -223,11 +218,11 @@ Node :: struct {
     local_id: ID;          ///> Local ID within the parent, unique within the node's siblings.
     index: Bucket_Locator; ///> Index in the node_pool Bucket_Array.
 
-    last_used_on_frame: u64; ///> Keeps track of when the node was last declared. If a node was not declared during the current frame it is freed.
-    z_index: s32 = -1;       ///> Used when the parent wants to sort children. After sorting this is set to the actual index in the list of children.
-
     draw: (*DrawList, *Node) -> draw_children: bool;          ///> Drawing function for the node. Initialized to the context's default drawing function.
     hit_test: (*Node, point: Vec2f) -> bool = DefaultHitTest; ///> Hit test function. Change this to perform custom hit test logic. Clipping test must be performed inside this function manually.
+
+    last_used_on_frame: u32; ///> Keeps track of when the node was last declared. If a node was not declared during the current frame it is freed.
+    z_index: s32 = -1;       ///> Used when the parent wants to sort children. After sorting this is set to the actual index in the list of children.
 
     user_data: *NodeUserData; ///> Attached user data.
 
@@ -264,9 +259,7 @@ Node :: struct {
      * User controlled properties that affect the layout, reset each frame except for scroll and offset
      */
     using properties: struct {
-        font: *Font;
-        text: string;     ///> Text used for drawing, layout and hit test. Owned by `Context.node_text_pool`.
-        text_size: float;
+        text: string; ///> Text used for drawing, layout and hit test. Owned by `Context.node_text_pool`.
 
         flags: NodeFlags;
 
@@ -285,6 +278,9 @@ Node :: struct {
         child_gap: Vec2b; ///> Gap between children (at most 127). The value on the cross layout axis is not used by the layout system, but might be useful for specific widgets.
         padding: Vec4b;   ///> Inner padding applied on the left, top, right and bottom of the node (at most 127).
         child_layout_mode := LayoutMode.LeftToRight;
+
+        font_id: FontID;
+        text_size: u8;
     } #no_padding;
 
     /**
@@ -371,13 +367,15 @@ DefaultHitTest :: (node: *Node, point: Vec2f) -> bool {
 
     // @Todo: cache the text layout results
     if node.flags & .TextNode {
-        if !node.font || node.text_size <= 0 {
+        font := GetFont(node.font_id);
+
+        if !font || node.text_size <= 0 {
             return false;
         }
 
         iter: TextGlyphIterator;
-        iter.font = node.font;
-        iter.font_size = node.text_size;
+        iter.font = font;
+        iter.font_size = xx node.text_size;
         iter.text = node.text;
         iter.bounds = node.size;
         iter.justify = node.flags & .JustifyText != 0;

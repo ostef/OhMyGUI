@@ -59,7 +59,7 @@ GetDefaultThemes :: inline () -> light: *Theme, dark: *Theme {
  *
  * Setup a DefaultTheme using a text size, a base color for the background and a base color for accentuation.
  */
-SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_background_color: RGBA8, base_accent_color: RGBA8, rounding_factor := 1.0) {
+SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_color: RGBA8, base_accent_color: RGBA8, rounding_factor := 1.0) {
     // Reset styles but keep the Theme struct intact
     old_theme := theme.theme;
     theme.* = .{};
@@ -386,7 +386,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
         button.normal.background.padding = .{4,4,4,4};
         button.normal.background.child_gap = .{4,4};
         button.normal.text.font = theme.text.font;
-        button.normal.text.text_size = Round(theme.text.text_size * 0.9);
+        button.normal.text.text_size = xx Round(theme.text.text_size * 0.9);
 
         button.focused = button.normal;
         button.hot = button.normal;
@@ -654,7 +654,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
         background.outer_shadow_size = 5;
 
         text = theme.text;
-        text.text_size = Round(text.text_size * 0.9);
+        text.text_size = xx Round(text.text_size * 0.9);
     }
     SetStyle(theme, "tooltip", theme.tooltip);
 
@@ -850,7 +850,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: float, base_backgrou
  * Set a Theme's global text size. Iterate over all the styles and scale all text_size fields in TextStyles accordingly.
  * The function fetches the "text" TextStyle as a base for how much scaling needs to be applied.
  */
-SetGlobalTextSize :: (theme: *Theme, new_size: float) {
+SetGlobalTextSize :: (theme: *Theme, new_size: u8) {
     Recurse :: (value: Any, ratio: float) {
         if value.type == type_info(TextStyle) {
             text_style := cast(*TextStyle, value.value_pointer);

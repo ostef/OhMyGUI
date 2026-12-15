@@ -1,7 +1,7 @@
 g_style_editor_opened := true;
 g_style_editor_custom_theme: OMG.DefaultTheme;
 g_style_editor_custom_theme_initialized := false;
-g_style_editor_base_text_size := 14.0;
+g_style_editor_base_text_size: u8 = 14;
 g_style_editor_base_background_color := #run OMG.MakeRGBA8(0.05, 0.05, 0.05, 1);
 g_style_editor_base_accent_color := #run OMG.MakeRGBA8(0.3, 0.5, 0.8, 1);
 g_style_editor_rounding_factor := 1.0;
@@ -55,7 +55,7 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
         OMG.HorizontalSeparatorText(subwindow, "Quick Setup");
 
         base_text_size := OMG.LabelAndContent(subwindow, "Base Text Size");
-        OMG.FloatInput(base_text_size, *g_style_editor_base_text_size, 2, 100, 1);
+        OMG.IntInput(base_text_size, *g_style_editor_base_text_size, 2, 100, 1);
 
         base_background_color := OMG.LabelAndContent(subwindow, "Base Background Color");
         OMG.ColorInput(base_background_color, *g_style_editor_base_background_color);

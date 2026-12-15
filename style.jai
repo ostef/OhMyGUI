@@ -172,7 +172,7 @@ Apply :: inline (node: *Node, style: BoxStyle) {
  */
 TextStyle :: struct {
     font: *Font;
-    text_size: float;
+    text_size: u8;
     text_color: RGBA8;
     text_effects: TextEffects;
     outer_shadow_size: float;
@@ -184,7 +184,7 @@ TextStyle :: struct {
  * @brief Apply the TextStyle onto the Node.
  */
 Apply :: inline (node: *Node, style: TextStyle) {
-    node.font = style.font;
+    node.font_id = ifx style.font then style.font.id;
     node.text_size = style.text_size;
     node.text_color = style.text_color;
     node.styling_flags |= GetNodeStylingFlags(style.text_effects);

@@ -231,7 +231,7 @@ LayoutFixedAndFitSizing :: (node: *Node, axis: Axis) #no_abc {
 
     text_size: Vec2f;
     if (node.flags & .TextNode) && (axis == .X || !(node.flags & .WrapText)) && (node.desired_size[axis].kind == .FitChildren || min_should_fit || max_should_fit) {
-        text_size = CalculateTextSize(node.font, node.text_size, node.text);
+        text_size = CalculateTextSize(GetFont(node.font_id), xx node.text_size, node.text);
     }
 
     if min_should_fit {
@@ -459,8 +459,8 @@ LayoutPosition :: (node: *Node) #no_abc {
 LayoutWrapText :: (node: *Node) #no_abc {
     if (node.flags & .TextNode) && (node.flags & .WrapText) && node.desired_size.y.kind == .FitChildren {
         iter: TextGlyphIterator;
-        iter.font = node.font;
-        iter.font_size = node.text_size;
+        iter.font = GetFont(node.font_id);
+        iter.font_size = xx node.text_size;
         iter.text = node.text;
         iter.bounds = node.size;
         for :WordWrap iter {

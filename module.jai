@@ -23,7 +23,7 @@
  * @brief Global OhMyGUI context.
  */
 Context :: struct {
-    frame_index: u64;
+    frame_index: u32;
     delta_time: float;
     layout_time_last_frame: float; ///> Time taken for the layout last frame.
     draw_time_last_frame: float;   ///> Time taken for drawing on the CPU last frame.
@@ -52,6 +52,7 @@ Context :: struct {
     hovered_window: *Window; ///> Window under the mouse in the current frame.
 
     fonts: *Font; ///> Linked list of loaded fonts.
+    font_id_counter: FontID = 1;
 
     node_pool: Bucket_Array(Node, 300);
     nodes_by_id: HashMap(ID, *Node);

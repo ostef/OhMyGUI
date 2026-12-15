@@ -704,7 +704,7 @@ ColorPicker :: (
         modified, slider := ColoredSlider(content, value, min, max, step, style, dynamic_color);
 
         value_text := Text(content, "%", FormatFloat.{value=value.*, trailing_width=2}, style=*label_and_content_style.text);
-        approx_max_text_size := CalculateTextSize(value_text.font, value_text.text_size, "00.00");
+        approx_max_text_size := CalculateTextSize(GetFont(value_text.font_id), xx value_text.text_size, "00.00");
         SetWidth(value_text, SizePx(approx_max_text_size.x));
 
         return modified, slider;

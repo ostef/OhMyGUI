@@ -2,9 +2,13 @@
 
 // https://freetype.org/freetype2/docs/glyphs/glyphs-3.html
 
+FontID :: u16;
+
 Font :: struct {
     prev: *Font;
     next: *Font;
+
+    id: FontID;
 
     filename: string;
     name: string;
@@ -133,6 +137,8 @@ LoadFontFromMemory :: (name: string, data: string, config: FontConfig) -> *Font 
     FT_Set_Pixel_Sizes(ft_face, 0, config.resolution);
 
     font := New(Font);
+    font.id = context.omg.font_id_counter;
+    context.omg.font_id_counter += 1;
     font.name = name;
     font.resolution = config.resolution;
     font.ascent = FractToFloat(ft_face.size.metrics.ascender) / cast(float, config.resolution);
@@ -203,6 +209,23 @@ DestroyFont :: (font: *Font) {
 
     free(font);
 } @Profile
+
+GetFont :: (id: FontID) -> *Font {
+    if !id {
+        return null;
+    }
+
+    font := context.omg.fonts;
+    while font {
+        if font.id == id {
+            return font;
+        }
+
+        font = font.next;
+    }
+
+    return null;
+}
 
 GetFont :: (name: string) -> *Font {
     font := context.omg.fonts;
@@ -411,8 +434,8 @@ ResetPen :: (using iter: *TextGlyphIterator) {
 IterText :: inline (node: *Node) -> TextGlyphIterator {
     return .{
         text=node.text,
-        font=node.font,
-        font_size=node.text_size,
+        font=GetFont(node.font_id),
+        font_size=xx node.text_size,
     };
 }
 

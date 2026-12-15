@@ -58,16 +58,30 @@ Image :: (parent: *Node, image: TextureHandle, width: u32, height: u32, uv_bound
 }
 
 /**
+ * @brief Flags for the text widgets
+ */
+TextFlags :: enum_flags u32 {
+    Wrap;       ///> Wrap the text when it goes outside the node width.
+    Justify;    ///> When wrapping text, stretch the spaces between words so that wrapped lines span the full node width.
+}
+
+/**
  * @brief Text widget with string formatting.
  */
-Text :: (parent: *Node, fmt_str: string, args: ..Any, flags: NodeTextFlags = 0, style: *TextStyle = null, location := #caller_location) -> *Node {
+Text :: (parent: *Node, fmt_str: string, args: ..Any, flags: TextFlags = 0, style: *TextStyle = null, location := #caller_location) -> *Node {
     EnsureStyle(*style, "text");
 
     node := GetNode(parent, location);
     SetText(node, tprint(fmt_str, ..args));
 
-    node.flags |= xx flags;
-    if flags & .WrapText {
+    if flags & .Wrap {
+        node.flags |= .WrapText;
+    }
+    if flags & .Justify {
+        node.flags |= .JustifyText;
+    }
+
+    if flags & .Wrap {
         SetWidth(node, SizeFill());
     } else {
         SetWidth(node, SizeFit());

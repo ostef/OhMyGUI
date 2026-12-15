@@ -53,9 +53,9 @@ g_slider_u64: SliderValues(u64);
 g_roboto_extended_font: *OMG.Font;
 g_lora_font: *OMG.Font;
 g_text_font: *OMG.Font;
-g_text_size := 14.0;
+g_text_size: u8 = 14;
 g_text_effects: OMG.TextEffects;
-g_text_flags := OMG.NodeTextFlags.WrapText | .JustifyText;
+g_text_flags := OMG.TextFlags.Wrap | .Justify;
 g_text_language: enum {
     English;
     French;
@@ -327,7 +327,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
         OMG.EnumCombo(flags, *g_text_effects);
 
         size := OMG.LabelAndContent(text, "Size");
-        OMG.FloatInput(size, *g_text_size, 3, 100, 1);
+        OMG.IntInput(size, *g_text_size, 3, 100, 1);
 
         OMG.Spacing(text, 10);
 
@@ -335,7 +335,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
         OMG.SetSize(text_node, OMG.SizeFill(), OMG.SizeFit());
 
         text_node.text_size = g_text_size;
-        text_node.font = g_text_font;
+        text_node.font_id = ifx g_text_font then g_text_font.id;
         text_node.flags |= xx g_text_flags;
         text_node.styling_flags |= OMG.GetNodeStylingFlags(g_text_effects);
 
@@ -343,7 +343,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
         OMG.SetSize(text_node, OMG.SizeFill(), OMG.SizeFit());
 
         text_node.text_size = g_text_size;
-        text_node.font = g_text_font;
+        text_node.font_id = ifx g_text_font then g_text_font.id;
         text_node.flags |= xx g_text_flags;
         text_node.styling_flags |= OMG.GetNodeStylingFlags(g_text_effects);
     }
@@ -521,19 +521,19 @@ WidgetsGallery :: (parent: *OMG.Node) {
         tab_bar := OMG.TabBar(tabs, "tabs_gallery");
 
         if OMG.Tab(tab_bar, "One", "one", *g_tab1_opened) {
-            OMG.Text(tabs, Lorem_Ipsum, flags=.WrapText | .JustifyText);
+            OMG.Text(tabs, Lorem_Ipsum, flags=.Wrap | .Justify);
         }
 
         if OMG.Tab(tab_bar, "Two", "two", *g_tab2_opened) {
-            OMG.Text(tabs, Lorem_Ipsum1, flags=.WrapText | .JustifyText);
+            OMG.Text(tabs, Lorem_Ipsum1, flags=.Wrap | .Justify);
         }
 
         if OMG.Tab(tab_bar, "Three", "three", *g_tab3_opened) {
-            OMG.Text(tabs, Lorem_Ipsum2, flags=.WrapText | .JustifyText);
+            OMG.Text(tabs, Lorem_Ipsum2, flags=.Wrap | .Justify);
         }
 
         if OMG.Tab(tab_bar, "Four", "four", *g_tab4_opened) {
-            OMG.Text(tabs, Lorem_Ipsum3, flags=.WrapText | .JustifyText);
+            OMG.Text(tabs, Lorem_Ipsum3, flags=.Wrap | .Justify);
         }
     }
 

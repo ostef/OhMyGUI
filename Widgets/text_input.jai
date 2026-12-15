@@ -695,7 +695,8 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
         return false;
     }
 
-    if !node.font || (node.text_color & 0xff) == 0 {
+    font := GetFont(node.font_id);
+    if !font || (node.text_color & 0xff) == 0 {
         return true;
     }
 
@@ -703,9 +704,9 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
     if !input {
         DrawText(
             draw_list,
-            node.font,
+            font,
             node.rect.xy,
-            node.text_size,
+            xx node.text_size,
             node.text,
             node.text_color
         );
@@ -762,9 +763,9 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
         });
     }
 
-    prev_texture := SetTexture(draw_list, node.font.texture, has_white_px=true);
+    prev_texture := SetTexture(draw_list, font.texture, has_white_px=true);
 
-    sdf_range := node.font.sdf_range * node.text_size;
+    sdf_range := font.sdf_range * node.text_size;
 
     iter = IterText(node);
     for iter {
@@ -1052,7 +1053,7 @@ TextInput :: (parent: *Node, flags: TextInputFlags = 0, style: *TextInputStyle =
 
             if flags & .Password {
                 password_codepoint: u32 = style.password_codepoint;
-                password_glyph := GetGlyph(text_node.font, password_codepoint);
+                password_glyph := GetGlyph(GetFont(text_node.font_id), password_codepoint);
                 if !password_glyph {
                     password_codepoint = #char "*";
                 }

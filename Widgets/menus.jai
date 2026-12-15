@@ -74,7 +74,7 @@ MenuItem :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string,
             fill := GetNode(node);
             SetSize(fill, SizeFill(), SizeFill());
 
-            size := GetLineHeight(style.button.states[state].text.font, style.button.states[state].text.text_size) * style.checkmark_size;
+            size := GetLineHeight(style.button.states[state].text.font, xx style.button.states[state].text.text_size) * style.checkmark_size;
 
             checkmark := GetNode(node);
             SetSize(checkmark, SizePx(size), SizePx(size));
@@ -260,11 +260,12 @@ Menu :: (
         Apply(menu_item, menu_item_style.button.states[state].background);
         Apply(text_node, menu_item_style.button.states[state].text);
 
-        if parent_menu_data && text_node.font {
+        font := GetFont(text_node.font_id);
+        if parent_menu_data && font {
             SetWidth(text_node, SizeFill());
             SetMinWidthFit(text_node);
 
-            chevron_size := GetLineHeight(text_node.font, text_node.text_size);
+            chevron_size := GetLineHeight(font, xx text_node.text_size);
             chevron_size = floor(chevron_size * 0.5);
             Chevron(menu_item, SizePx(chevron_size), SizePx(chevron_size), .Right, text_node.text_color);
         }

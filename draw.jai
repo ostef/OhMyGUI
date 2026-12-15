@@ -1826,9 +1826,9 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
 
         if node.flags & .WrapText {
             DrawWrappedText(draw_list,
-                node.font,
+                GetFont(node.font_id),
                 node.rect.xy,
-                node.text_size,
+                xx node.text_size,
                 node.text,
                 node.size,
                 node.text_color,
@@ -1837,9 +1837,9 @@ DrawNodeDefault :: (draw_list: *DrawList, node: *Node) -> bool {
             );
         } else {
             DrawText(draw_list,
-                node.font,
+                GetFont(node.font_id),
                 node.rect.xy,
-                node.text_size,
+                xx node.text_size,
                 node.text,
                 node.text_color,
                 GetTextEffects(node.styling_flags)
