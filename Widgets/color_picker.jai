@@ -49,8 +49,6 @@ ColorPickerStyle :: struct {
     dynamic_opacity_slider_color := true;
     opacity_checkerboard_white: RGBA8;
     opacity_checkerboard_black: RGBA8;
-
-    preview: ColorPreviewStyle;
 }
 
 ColorPickerData :: struct {
@@ -494,7 +492,7 @@ ColorPreviewStyle :: struct {
     opacity_checkerboard_black: RGBA8;
 }
 
-ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle, location := #caller_location) -> *Node {
+ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle = null, location := #caller_location) -> *Node {
     Draw :: (draw_list: *DrawList, node: *Node) -> bool {
         if IsClipped(draw_list, node.rect) {
             return false;
@@ -539,6 +537,8 @@ ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle, locatio
 
         return true;
     }
+
+    EnsureStyle(*style, "color_preview");
 
     node := GetNode(parent, location=location);
     node.flags |= .Focusable;
@@ -892,14 +892,14 @@ ColorPicker :: (
     SetSize(current, SizeFit(), SizeFit());
 
     Text(current, "New");
-    ColorPreview(current, MakeRGBA8(color), *style.preview);
+    ColorPreview(current, MakeRGBA8(color));
 
     previous := GetNode(previews);
     SetLayout(previous, .TopToBottom);
     SetSize(previous, SizeFit(), SizeFit());
 
     Text(previous, "Old");
-    previous_preview := ColorPreview(previous, MakeRGBA8(previous_color), *style.preview);
+    previous_preview := ColorPreview(previous, MakeRGBA8(previous_color));
 
     if ButtonBehavior(previous_preview).released {
         color.* = previous_color;
@@ -951,7 +951,6 @@ ColorInputFlags :: enum_flags {
 ColorInputStyle :: struct {
     label_and_content: LabelAndContentStyle;
     number_input: TextInputStyle;
-    preview: ColorPreviewStyle;
     number_input_gap: s8;
     preview_gap: s8;
 }
@@ -1070,7 +1069,7 @@ ColorInput :: (
         }
 
         if !(flags & .NoPreview) {
-            preview := ColorPreview(parent, MakeRGBA8(value.*), *style.preview);
+            preview := ColorPreview(parent, MakeRGBA8(value.*));
 
             if !(flags & .NoColorPickerWindow) {
                 preview_button := ButtonBehavior(preview);

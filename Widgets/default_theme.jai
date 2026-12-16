@@ -30,6 +30,7 @@ DefaultTheme :: struct {
     subwindow: SubwindowStyle;
     color_picker: ColorPickerStyle;
     color_input: ColorInputStyle;
+    color_preview: ColorPreviewStyle;
     combo: ComboStyle;
     tooltip: TooltipStyle;
     table: TableStyle;
@@ -596,12 +597,6 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         opacity_checkerboard_white = MakeTone(0xffffffff, 0.5);
         opacity_checkerboard_black = MakeTone(0x000000ff, 0.5);
-
-        preview.corner_radiuses = rounding_factor * Vec4f.{5,5,5,5};
-        preview.border_size = 1;
-        SetColors(*preview.border_colors, MakeTone(button_base_background_color, 0.3));
-        preview.opacity_checkerboard_white = opacity_checkerboard_white;
-        preview.opacity_checkerboard_black = opacity_checkerboard_black;
     }
     SetStyle(theme, "color_picker", theme.color_picker);
 
@@ -614,9 +609,18 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         label_and_content = theme.label_and_content;
         label_and_content.text_fill = 0.2;
         number_input = theme.text_input;
-        preview = theme.color_picker.preview;
     }
     SetStyle(theme, "color_input", theme.color_input);
+
+    {
+        using theme.color_preview;
+
+        border_size = 1;
+        SetColors(*border_colors, MakeTone(button_base_background_color, 0.3));
+        opacity_checkerboard_white = MakeTone(0xffffffff, 0.5);
+        opacity_checkerboard_black = MakeTone(0x000000ff, 0.5);
+    }
+    SetStyle(theme, "color_preview", theme.color_preview);
 
     {
         using theme.combo;
