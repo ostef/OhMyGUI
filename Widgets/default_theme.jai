@@ -105,11 +105,11 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         hot = focused;
         active = focused;
 
-        normal.text.text_color = ChooseTextColor(base_background_color);
-        focused.text.text_color = base_accent_color;
-        hot.text.text_color = Whiten(base_accent_color, 0.05);
+        normal.text.text_color = base_accent_color;
+        focused.text.text_color = Whiten(base_accent_color, 0.05);
+        hot.text.text_color = Whiten(base_accent_color, 0.1);
         active.text.text_color = Whiten(base_accent_color, 0.1);
-        disabled.text.text_color = SetAlpha(normal.text.text_color, 0.5);
+        disabled.text.text_color = SetAlpha(theme.text.text_color, 0.5);
     }
     SetStyle(theme, "clickable_text", theme.clickable_text);
 
