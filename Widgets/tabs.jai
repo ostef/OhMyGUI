@@ -116,7 +116,14 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
             delta := GetMousePosition().x - context.omg.mouse_captured_at.x;
             if abs(delta) > 6 {
                 mouse := GetMousePosition(node.window);
-                prev := node.tree_last_frame.prev_sibling;
+
+                prev: *Node;
+                for :PrevFrameChildren node.parent {
+                    if it.next_sibling == node {
+                        prev = it;
+                        break;
+                    }
+                }
 
                 // Move the tab left only if the mouse enters where the rect would be, otherwise
                 // it can cause the tab to move left then right then left... each frame

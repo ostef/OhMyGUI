@@ -119,13 +119,10 @@ MergeSort :: (first: *Node) -> *Node {
             slow = slow.next_sibling;
         }
 
-        tmp := slow.next_sibling;
+        next := slow.next_sibling;
         slow.next_sibling = null;
-        if tmp {
-            tmp.prev_sibling = null;
-        }
 
-        return tmp;
+        return next;
     }
 
     Merge :: (first: *Node, second: *Node) -> *Node {
@@ -138,18 +135,10 @@ MergeSort :: (first: *Node) -> *Node {
 
         if first.z_index < second.z_index {
             first.next_sibling = Merge(first.next_sibling, second);
-            if first.next_sibling {
-                first.next_sibling.prev_sibling = first;
-            }
-            first.prev_sibling = null;
 
             return first;
         } else {
             second.next_sibling = Merge(first, second.next_sibling);
-            if second.next_sibling {
-                second.next_sibling.prev_sibling = second;
-            }
-            second.prev_sibling = null;
 
             return second;
         }

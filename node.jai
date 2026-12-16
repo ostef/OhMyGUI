@@ -233,7 +233,6 @@ Node :: struct {
         first_child: *Node;
         last_child: *Node;
         next_sibling: *Node;
-        prev_sibling: *Node;
         num_children: s32;
     } #no_padding;
 
@@ -299,7 +298,7 @@ Node :: struct {
         outer_shadow_size: float;
         outer_shadow_offset: Vec2f;
         outer_shadow_color: RGBA8;
-        inner_shadow_size: float;     ///> Size of the inner shadow.
+        inner_shadow_size: float;
         inner_shadow_color: RGBA8;
         text_color: RGBA8;
         background_blur_size: u8; ///> Size of the gaussian blur kernel for the background blur effect.
@@ -315,21 +314,18 @@ Node :: struct {
  */
 Children :: (node: *Node, body: Code, flags: For_Flags) #expand {
     #if flags & .REVERSE {
-        `it := node.last_child;
-        `it_index := node.num_children - 1;
-    } else {
-        `it := node.first_child;
-        `it_index := 0;
+        #assert false "Reverse iteration is not supported.";
     }
 
-    while it {
-        #if flags & .REVERSE {
-            next := it.prev_sibling;
-        } else {
-            next := it.next_sibling;
-        }
+    `it := node.first_child;
+    `it_index := 0;
 
-        defer it = next;
+    while it {
+        next := it.next_sibling;
+        defer {
+            it_index += 1;
+            it = next;
+        }
 
         #insert body;
     }
@@ -340,21 +336,18 @@ Children :: (node: *Node, body: Code, flags: For_Flags) #expand {
  */
 PrevFrameChildren :: (node: *Node, body: Code, flags: For_Flags) #expand {
     #if flags & .REVERSE {
-        `it := node.tree_last_frame.last_child;
-        `it_index := node.tree_last_frame.num_children - 1;
-    } else {
-        `it := node.tree_last_frame.first_child;
-        `it_index := 0;
+        #assert false "Reverse iteration is not supported.";
     }
 
-    while it {
-        #if flags & .REVERSE {
-            next := it.tree_last_frame.prev_sibling;
-        } else {
-            next := it.tree_last_frame.next_sibling;
-        }
+    `it := node.tree_last_frame.first_child;
+    `it_index := 0;
 
-        defer it = next;
+    while it {
+        next := it.tree_last_frame.next_sibling;
+        defer {
+            it_index += 1;
+            it = next;
+        }
 
         #insert body;
     }
@@ -724,15 +717,8 @@ FreeNode :: (node: *Node, free_children := true, recycle_user_data := true) {
 } @Profile
 
 PushChild :: (parent: *Node, node: *Node) {
-    after := parent.last_child;
-    if after {
-        node.next_sibling = after.next_sibling;
-        if node.next_sibling {
-            node.next_sibling.prev_sibling = node;
-        }
-
-        after.next_sibling = node;
-        node.prev_sibling = after;
+    if parent.last_child {
+        parent.last_child.next_sibling = node;
     } else {
         parent.first_child = node;
     }
