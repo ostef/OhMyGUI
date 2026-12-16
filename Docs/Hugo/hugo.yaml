@@ -1,0 +1,6 @@
+baseURL: https://ostef.github.io/OhMyGUI/
+locale: en-us
+title: OhMyGUI
+module:
+  imports:
+    - path: github.com/imfing/hextra

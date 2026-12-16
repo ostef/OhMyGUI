@@ -1,6 +1,7 @@
 #import "Basic";
 #import "Compiler";
 #import "File";
+#import "File_Utilities";
 #import "String";
 #import "Hash_Table";
 #import "Sort";
@@ -127,43 +128,43 @@ LoadFile :: (filename: string) -> *DocFile {
     }
 
     file_contents, ok := read_entire_file(filename);
-    if ok {
-        file := New(DocFile);
-        array_add(*g_files, file);
-
-        file.filename = filename;
-        file.short_filename = advance(filename, #filepath.count);
-
-        file.name = copy_string(file.short_filename);
-        for i: 0..file.name.count - 1 {
-            if !is_alnum(file.name[i]) {
-                file.name[i] = #char "_";
-            }
-        }
-
-        file.full_name = file.name;
-        table_set(*g_all_docs_by_name, file.full_name, file);
-
-        file.contents = file_contents;
-
-        byte := 0;
-        line := 0;
-        array_add(*file.line_offsets, 0);
-
-        while byte < file_contents.count {
-            if file_contents[byte] == #char "\n" {
-                array_add(*file.line_offsets, byte + 1);
-            }
-
-            byte += 1;
-        }
-
-        array_add(*file.line_offsets, byte);
-
-        return file;
+    if !ok {
+        return null;
     }
 
-    return null;
+    file := New(DocFile);
+    array_add(*g_files, file);
+
+    file.filename = filename;
+    file.short_filename = advance(filename, #filepath.count + "../".count);
+
+    file.name = copy_string(file.short_filename);
+    for i: 0..file.name.count - 1 {
+        if !is_alnum(file.name[i]) {
+            file.name[i] = #char "_";
+        }
+    }
+
+    file.full_name = file.name;
+    table_set(*g_all_docs_by_name, file.full_name, file);
+
+    file.contents = file_contents;
+
+    byte := 0;
+    line := 0;
+    array_add(*file.line_offsets, 0);
+
+    while byte < file_contents.count {
+        if file_contents[byte] == #char "\n" {
+            array_add(*file.line_offsets, byte + 1);
+        }
+
+        byte += 1;
+    }
+
+    array_add(*file.line_offsets, byte);
+
+    return file;
 }
 
 GetDeclarationRange :: (decl: *Code_Declaration) -> line_start: int, line_end: int, char_start: int, char_end: int {
@@ -558,6 +559,176 @@ HandleCompilerMessage :: (msg: *Message) {
     }
 }
 
+AppendRef :: (builder: *String_Builder, doc: *DocElement) {
+    AppendPath :: (builder: *String_Builder, doc: *DocElement) {
+        root := doc;
+        while root.parent {
+            root = root.parent;
+        }
+
+        print_to_builder(builder, "/files/file_%#%_%", root.name, to_lower_copy(doc.name), cast(u64, doc));
+    }
+
+    print_to_builder(builder, "[%](", doc.name);
+    AppendPath(builder, doc);
+    print_to_builder(builder, ")");
+}
+
+AppendFileHeader :: (builder: *String_Builder, file: *DocFile) {
+    AppendIndex :: (builder: *String_Builder, file: *DocFile, name: string, docs: []*$T) {
+        if docs.count <= 0 {
+            return;
+        }
+
+        print_to_builder(builder, "%:\n\n", name);
+        print_to_builder(builder, "| Name | Brief Description |\n");
+        print_to_builder(builder, "| - | - |\n");
+
+        for docs {
+            print_to_builder(builder, "| ");
+            AppendRef(builder, it);
+            print_to_builder(builder, " | % |\n", it.brief);
+        }
+
+        print_to_builder(builder, "\n");
+    }
+
+    print_to_builder(builder, "+++\n");
+    print_to_builder(builder, "title = '%'\n", file.short_filename);
+    print_to_builder(builder, "+++\n\n");
+
+    print_to_builder(builder, "## Index\n");
+    AppendIndex(builder, file, "Structs", file.structs);
+    AppendIndex(builder, file, "Enums", file.enums);
+    AppendIndex(builder, file, "Functions", file.functions);
+
+    print_to_builder(builder, "\n");
+}
+
+AppendDocStructMembers :: (builder: *String_Builder, doc: *DocStruct) {
+    print_to_builder(builder, "| Name | Type | Description |\n");
+    print_to_builder(builder, "| - | -: | - |\n");
+
+    has_anon_types := false;
+    for doc.members {
+        desc := ifx it.description then it.description else it.brief;
+        print_to_builder(builder, "| % | % | % |\n", it.name, cast(*Type, *it.type).*, desc);
+
+        if it.anonymous_type_documentation {
+            has_anon_types = true;
+        }
+    }
+
+    if has_anon_types || doc.sub_structs || doc.sub_enums || doc.sub_functions {
+        print_to_builder(builder, "\n**Subtypes:**\n\n");
+        for doc.members {
+            if !it.anonymous_type_documentation {
+                continue;
+            }
+
+            anon_type := it.anonymous_type_documentation;
+            if anon_type.kind == {
+            case .Struct;
+                print_to_builder(builder, "Member ***%*** (struct):\n", it.name);
+                AppendDocStructMembers(builder, xx anon_type);
+            case .Enum;
+                print_to_builder(builder, "Member ***%*** (enum):\n", it.name);
+                AppendDocEnumValues(builder, xx anon_type);
+            }
+        }
+
+        for doc.sub_structs {
+            print_to_builder(builder, "Struct ***%***:\n", it.name);
+            AppendDocStructMembers(builder, it);
+        }
+
+        for doc.sub_enums {
+            print_to_builder(builder, "Enum ***%***:\n", it.name);
+            AppendDocEnumValues(builder, it);
+        }
+    }
+
+    print_to_builder(builder, "\n");
+}
+
+AppendAnchor :: (builder: *String_Builder, doc: *DocElement) {
+    print_to_builder(builder, "{#%_%}", to_lower_copy(doc.full_name), cast(u64, doc));
+}
+
+AppendDocStruct :: (builder: *String_Builder, doc: *DocStruct) {
+    print_to_builder(builder, "### %1 ", doc.full_name);
+    AppendAnchor(builder, doc);
+    print_to_builder(builder, "\n");
+
+    if doc.description {
+        print_to_builder(builder, "%\n", doc.description);
+    } else if doc.brief {
+        print_to_builder(builder, "%\n", doc.brief);
+    }
+
+    print_to_builder(builder, "\n");
+
+    print_to_builder(builder, "Members:\n");
+    AppendDocStructMembers(builder, doc);
+}
+
+AppendDocEnumValues :: (builder: *String_Builder, doc: *DocEnum) {
+    print_to_builder(builder, "| Name | Description |\n");
+    print_to_builder(builder, "| - | - |\n");
+
+    for doc.values {
+        desc := ifx it.description then it.description else it.brief;
+        print_to_builder(builder, "| % | % |\n", it.name, desc);
+    }
+
+    print_to_builder(builder, "\n");
+}
+
+AppendDocEnum :: (builder: *String_Builder, doc: *DocEnum) {
+    print_to_builder(builder, "### %1 ", doc.full_name);
+    AppendAnchor(builder, doc);
+    print_to_builder(builder, "\n");
+
+    if doc.description {
+        print_to_builder(builder, "%\n", doc.description);
+    } else if doc.brief {
+        print_to_builder(builder, "%\n", doc.brief);
+    }
+
+    print_to_builder(builder, "\n");
+
+    print_to_builder(builder, "Values:\n");
+    AppendDocEnumValues(builder, doc);
+}
+
+AppendDocFunction :: (builder: *String_Builder, doc: *DocFunction) {
+    print_to_builder(builder, "### %1 ", doc.full_name);
+    AppendAnchor(builder, doc);
+    print_to_builder(builder, "\n");
+
+    text := GetNodeText(doc.node);
+    print_to_builder(builder, "```jai\n%\n```\n\n", text);
+
+    if doc.description {
+        print_to_builder(builder, "%\n\n", doc.description);
+    } else if doc.brief {
+        print_to_builder(builder, "%\n\n", doc.brief);
+    }
+
+    if doc.returns {
+        print_to_builder(builder, "**Returns:** %\n\n", doc.returns);
+    }
+
+    if doc.see_also.count > 0 {
+        print_to_builder(builder, "See also:\n");
+        for doc.see_also {
+            print_to_builder(builder, "* %\n", it);
+        }
+
+        print_to_builder(builder, "\n");
+    }
+}
+
 #run {
     w := compiler_create_workspace("Docs");
 
@@ -581,7 +752,17 @@ HandleCompilerMessage :: (msg: *Message) {
 
     builder: String_Builder;
 
-    make_directory_if_it_does_not_exist("Generated", recursive=true);
+    make_directory_if_it_does_not_exist("Hugo/content/files");
+    for file_list("Hugo/content/files") {
+        if !starts_with(it, "Hugo/content/files/") {
+            continue;
+        }
+
+        name := advance(it, "Hugo/content/files/".count);
+        if name != "_index.md" {
+            file_delete(it);
+        }
+    }
 
     for g_files {
         quick_sort(it.structs, (a, b) => compare_strings(a.name, b.name));
@@ -611,7 +792,6 @@ HandleCompilerMessage :: (msg: *Message) {
             AppendMarkdownDocFunction(*builder, doc);
         }
 
-        result := builder_to_string(*builder);
-        write_entire_file(tprint("Generated/file_%.md", it.name), result);
+        write_entire_file(tprint("Hugo/content/files/file_%.md", it.name), *builder);
     }
 }
