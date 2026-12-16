@@ -240,6 +240,19 @@ GetFont :: (name: string) -> *Font {
     return null;
 }
 
+GetFontID :: (name: string) -> FontID {
+    font := context.omg.fonts;
+    while font {
+        if font.name == name {
+            return font.id;
+        }
+
+        font = font.next;
+    }
+
+    return 0;
+}
+
 GetGlyph :: (font: *Font, codepoint: u32, replace_if_missing := true) -> *Glyph {
     if codepoint < 128 #no_abc {
         glyph := *font.ascii_glyphs[codepoint];
