@@ -1205,9 +1205,9 @@ SetText :: inline (node: *Node, text: string) {
     node.text = copy_string(text ,, context.omg.node_text_allocator);
 }
 
-SetText :: inline (node: *Node, font: *Font, size: float, text: string) {
+SetText :: inline (node: *Node, font: *Font, size: u8, text: string) {
     node.flags |= .TextNode;
-    node.font = font;
+    node.font_id = ifx font then font.id;
     node.text = copy_string(text ,, context.omg.node_text_allocator);
     node.text_size = size;
 }
