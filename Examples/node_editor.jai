@@ -794,10 +794,10 @@ Canvas :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
 
 ShowNodeGraphWindow :: (window: *OMG.Window) {
     if !g_pose_empty_icon {
-        g_pose_empty_icon = OMG.LoadImageFromFile("pose_empty_icon.png");
+        g_pose_empty_icon = OMG.LoadImageFromFile("Assets/pose_empty_icon.png");
     }
     if !g_pose_filled_icon {
-        g_pose_filled_icon = OMG.LoadImageFromFile("pose_filled_icon.png");
+        g_pose_filled_icon = OMG.LoadImageFromFile("Assets/pose_filled_icon.png");
     }
 
     for g_graph.nodes_to_destroy {

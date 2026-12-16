@@ -4,7 +4,7 @@ Tree based immediate mode GUI library in Jai inspired by Clay.
 
 Currently only Windows and Linux are supported by default, because only an OpenGL 4.3 backend is implemented. Implementing a Metal backend should not be a hard task however, contributions are appreciated.
 
-![Node Graph](Examples/node_graph.gif)
+![Node Graph](Docs/Images/node_graph.gif)
 
 ## Main features
 * Immediate mode API: declare the UI by code each frame, nodes are added/removed/persisted accordingly.

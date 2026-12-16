@@ -242,7 +242,7 @@ g_system_cursors: [SystemCursor.Count]PlatformCursorHandle;
 
 #scope_export
 
-Eyedropper_Contents :: #run EmbedFileContents("eyedropper-cursor.png");
+Eyedropper_Contents :: #run EmbedFileContents("Assets/eyedropper-cursor.png");
 
 InitSystemCursors :: () {
     if context.omg.platform_funcs.CreateSystemCursor {

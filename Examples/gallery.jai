@@ -215,7 +215,7 @@ InitGallery :: () {
     config.atlas_height = 2048;
 
     g_roboto_extended_font = OMG.LoadFontFromMemory("Roboto-Regular", OMG.Roboto_Regular, config);
-    g_lora_font = OMG.LoadFontFromFile("Lora-Regular.ttf", config);
+    g_lora_font = OMG.LoadFontFromFile("Assets/Lora-Regular.ttf", config);
 
     g_text_font = g_roboto_extended_font;
 }

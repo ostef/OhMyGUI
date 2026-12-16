@@ -66,9 +66,9 @@ GetLineHeight :: inline (font: *Font, size: float) -> float {
     return (font.descent + font.ascent) * size;
 }
 
-Roboto_Regular :: #run EmbedFileContents("Roboto-Regular.ttf");
-Roboto_Medium :: #run EmbedFileContents("Roboto-Medium.ttf");
-Roboto_Bold :: #run EmbedFileContents("Roboto-Bold.ttf");
+Roboto_Regular :: #run EmbedFileContents("Assets/Roboto-Regular.ttf");
+Roboto_Medium :: #run EmbedFileContents("Assets/Roboto-Medium.ttf");
+Roboto_Bold :: #run EmbedFileContents("Assets/Roboto-Bold.ttf");
 
 LoadDefaultFonts :: () {
     config: FontConfig;
