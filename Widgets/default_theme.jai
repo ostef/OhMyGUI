@@ -858,7 +858,7 @@ SetGlobalTextSize :: (theme: *Theme, new_size: u8) {
     Recurse :: (value: Any, ratio: float) {
         if value.type == type_info(TextStyle) {
             text_style := cast(*TextStyle, value.value_pointer);
-            text_style.text_size = ifx ratio < 1 then floor(text_style.text_size * ratio) else ceil(text_style.text_size * ratio);
+            text_style.text_size = xx ifx ratio < 1 then floor(text_style.text_size * ratio) else ceil(text_style.text_size * ratio);
         } else if value.type.type == .STRUCT {
             struct_info := cast(*Type_Info_Struct, value.type);
 
@@ -891,7 +891,7 @@ SetGlobalTextSize :: (theme: *Theme, new_size: u8) {
 
     text := GetStyle(theme, "text", TextStyle);
 
-    ratio := new_size / text.text_size;
+    ratio := new_size / cast(float, text.text_size);
 
     for theme.styles {
         Recurse(it, ratio);

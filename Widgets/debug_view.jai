@@ -141,7 +141,7 @@ DebugViewNodeProperties :: (data: *DebugViewData, parent: *Node, style: *DebugVi
     DebugViewProperty(parent, *alternate, "Clipped Rect", "%, %, %, %", selected_node.clipped_rect.x, selected_node.clipped_rect.y, selected_node.clipped_rect.z, selected_node.clipped_rect.w, style=style);
 
     HorizontalSeparatorText(parent, "Properties");
-    DebugViewProperty(parent, *alternate, "Font", "%, size %", ifx selected_node.font then selected_node.font.name else "null", selected_node.text_size, style=style);
+    DebugViewProperty(parent, *alternate, "Font", "%, size %", ifx GetFont(selected_node.font_id) then GetFont(selected_node.font_id).name else "null", selected_node.text_size, style=style);
     DebugViewProperty(parent, *alternate, "Text", "\"%\"", selected_node.text, style=style);
     DebugViewProperty(parent, *alternate, "Flags", "%", selected_node.flags, style=style);
     DebugViewProperty(parent, *alternate, "Offset", "%, %", selected_node.offset.x, selected_node.offset.y, style=style);
