@@ -424,6 +424,7 @@ ParseValue :: (lexer: *Lexer) -> bool, Deserializer.Value {
                 case "'";  array_add(*buffer, #char "'");
                 case "\""; array_add(*buffer, #char "\"");
                 case "n";  array_add(*buffer, #char "\n");
+                case "r";  array_add(*buffer, #char "\r");
                 case "t";  array_add(*buffer, #char "\t");
                 }
 
