@@ -1,6 +1,3 @@
-// @Todo: reorder tabs
-// @Todo: close tabs
-
 TabBarData :: struct {
     active_tab: ID;
     next_active_tab: ID;
