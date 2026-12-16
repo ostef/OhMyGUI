@@ -205,12 +205,12 @@ DebugView :: (parent: *Node, style: *DebugViewStyle = null, location := #caller_
     data := AddUserData(parent, DebugViewData, recycle=true);
     data.hovered_node_id = 0;
 
-    node_tree, node_tree_container := ScrollView(parent);
+    node_tree, node_tree_container := Container(parent, SizeFill(), SizeFill(), .ScrollY | .ScrollbarY);
     SetWidth(node_tree_container, SizeFill(0.3));
     SetLayout(node_tree, .TopToBottom);
     DebugViewNodeTree(data, node_tree);
 
-    properties, properties_container := ScrollView(parent);
+    properties, properties_container := Container(parent, SizeFill(), SizeFill(), .ScrollY | .ScrollbarY);
     SetWidth(properties_container, SizeFill(0.7));
     DebugViewNodeProperties(data, properties, style);
 

@@ -365,34 +365,35 @@ SetContentScrollY :: inline (node: *Node, value: float) {
     node.scroll.y = clamp(value, avail_scroll, 0);
 }
 
-ScrollViewStyle :: struct {
+ContainerStyle :: struct {
     background: BoxStyle;
     horizontal_scrollbar: ScrollbarStyle;
     vertical_scrollbar: ScrollbarStyle;
 }
 
-ScrollViewFlags :: enum_flags {
-    NoScrollX;
-    NoScrollY;
-    NoScrollbarX;
-    NoScrollbarY;
+ContainerFlags :: enum_flags {
     NoBackground;
+    ScrollX;
+    ScrollY;
+    ScrollbarX;
+    ScrollbarY;
 
-    NoScrollbar :: NoScrollbarX | NoScrollbarY;
+    Scroll :: ScrollX | ScrollY;
+    Scollbar :: ScrollbarX | ScrollbarY;
 }
 
 /**
  * @brief Container widget that can be scrolled via the mouse wheel or scrollbars.
  */
-ScrollView :: (parent: *Node, flags: ScrollViewFlags = 0, style: *ScrollViewStyle = null, location := #caller_location) -> *Node, container: *Node {
-    EnsureStyle(*style, "scroll_view");
+Container :: (parent: *Node, width: Size1D, height: Size1D, flags: ContainerFlags = 0, style: *ContainerStyle = null, location := #caller_location) -> contents: *Node, container: *Node {
+    EnsureStyle(*style, "container");
 
     PushDisabled(false);
     defer PopDisabled();
 
     node := GetNode(parent, location);
     {
-        SetSize(node, SizeFill(), SizeFill());
+        SetSize(node, width, height);
         SetLayout(node, .None);
 
         if !(flags & .NoBackground) {
@@ -402,14 +403,14 @@ ScrollView :: (parent: *Node, flags: ScrollViewFlags = 0, style: *ScrollViewStyl
         content_and_hscrollbar, content_and_vscrollbar: *Node;
         content_parent := node;
 
-        if !(flags & .NoScrollbarX) {
+        if flags & .ScrollbarX {
             content_and_hscrollbar = GetNode(content_parent, "content_and_hscrollbar");
             SetLayout(content_and_hscrollbar, .TopToBottom);
             SetSize(content_and_hscrollbar, SizeFill(), SizeFill());
             content_parent = content_and_hscrollbar;
         }
 
-        if !(flags & .NoScrollbarY) {
+        if flags & .ScrollbarY {
             content_and_vscrollbar = GetNode(content_parent, "content_and_vscrollbar");
             SetLayout(content_and_vscrollbar, .LeftToRight);
             SetSize(content_and_vscrollbar, SizeFill(), SizeFill());
@@ -423,19 +424,19 @@ ScrollView :: (parent: *Node, flags: ScrollViewFlags = 0, style: *ScrollViewStyl
         SetChildGap(content, parent.child_gap);
 
         scroll_view_axes: AxisFlags;
-        if !(flags & .NoScrollX) {
+        if flags & .ScrollX {
             scroll_view_axes |= .X;
         }
-        if !(flags & .NoScrollY) {
+        if flags & .ScrollY {
             scroll_view_axes |= .Y;
         }
 
         ScrollViewBehavior(content, scroll_view_axes);
 
-        if !(flags & .NoScrollbarX) && content.children_size.x > 0 && content.children_size.x > content.size.x - content.padding.x - content.padding.z {
+        if (flags & .ScrollbarX) && content.children_size.x > 0 && content.children_size.x > content.size.x - content.padding.x - content.padding.z {
             Scrollbar(content_and_hscrollbar, content, .X, style=*style.horizontal_scrollbar);
         }
-        if !(flags & .NoScrollbarY) && content.children_size.y > 0 && content.children_size.y > content.size.y - content.padding.y - content.padding.w {
+        if (flags & .ScrollbarY) && content.children_size.y > 0 && content.children_size.y > content.size.y - content.padding.y - content.padding.w {
             Scrollbar(content_and_vscrollbar, content, .Y, style=*style.vertical_scrollbar);
         }
 

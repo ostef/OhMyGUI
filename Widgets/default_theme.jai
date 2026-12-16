@@ -39,7 +39,7 @@ DefaultTheme :: struct {
     tab_bar: BoxStyle;
     tab: TabStyle;
     dock_space: DockSpaceStyle;
-    scroll_view: ScrollViewStyle;
+    container: ContainerStyle;
     debug_view: DebugViewStyle;
     grid_view: GridViewStyle;
 }
@@ -802,7 +802,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
     SetStyle(theme, "dock_space", theme.dock_space);
 
     {
-        using theme.scroll_view;
+        using theme.container;
 
         background.corner_radiuses = Vec4f.{6,6,6,6} * rounding_factor;
         background.padding = .{1,1,1,1};
@@ -814,7 +814,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         horizontal_scrollbar = theme.scrollbar;
         vertical_scrollbar = theme.scrollbar;
     }
-    SetStyle(theme, "scroll_view", theme.scroll_view);
+    SetStyle(theme, "container", theme.container);
 
     {
         using theme.debug_view;

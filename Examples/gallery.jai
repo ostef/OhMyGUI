@@ -284,7 +284,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
     OMG.PushDisabled(g_disabled);
     defer OMG.PopDisabled();
 
-    scroll_view := OMG.ScrollView(parent, .NoBackground | .NoScrollbarX);
+    scroll_view := OMG.Container(parent, OMG.SizeFill(), OMG.SizeFill(), .NoBackground | .ScrollY | .ScrollbarY);
 
     buttons := OMG.CollapsingHeader(scroll_view, "Buttons");
     if buttons {
@@ -511,13 +511,6 @@ WidgetsGallery :: (parent: *OMG.Node) {
 
     tabs := OMG.CollapsingHeader(scroll_view, "Tabs");
     if tabs {
-        if OMG.Button(tabs, "Open All Tabs") {
-            g_tab1_opened = true;
-            g_tab2_opened = true;
-            g_tab3_opened = true;
-            g_tab4_opened = true;
-        }
-
         tab_bar := OMG.TabBar(tabs, "tabs_gallery");
 
         if OMG.Tab(tab_bar, "One", "one", *g_tab1_opened) {
@@ -534,6 +527,13 @@ WidgetsGallery :: (parent: *OMG.Node) {
 
         if OMG.Tab(tab_bar, "Four", "four", *g_tab4_opened) {
             OMG.Text(tabs, Lorem_Ipsum3, flags=.Wrap | .Justify);
+        }
+
+        if OMG.ClickableText(tabs, "Open All Tabs") {
+            g_tab1_opened = true;
+            g_tab2_opened = true;
+            g_tab3_opened = true;
+            g_tab4_opened = true;
         }
     }
 
