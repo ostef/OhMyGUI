@@ -25,9 +25,9 @@
 Context :: struct {
     frame_index: u32;
     delta_time: float;
-    layout_time_last_frame: float; ///> Time taken for the layout last frame.
-    draw_time_last_frame: float;   ///> Time taken for drawing on the CPU last frame.
-    total_time_last_frame: float;  ///> Time taken to render (layout, drawing, bookkeeping) last frame.
+    layout_time_last_frame: float; ///> Time taken in seconds for the layout last frame.
+    draw_time_last_frame: float;   ///> Time taken in seconds for drawing on the CPU last frame.
+    total_time_last_frame: float;  ///> Time taken in seconds to render (layout, drawing, bookkeeping) last frame.
     num_vertices_last_frame: int;  ///> Number of vertices drawn last frame.
     num_indices_last_frame: int;   ///> Number of indices drawn last frame.
 
