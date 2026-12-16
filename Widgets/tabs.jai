@@ -119,7 +119,7 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
 
                 prev: *Node;
                 for :PrevFrameChildren node.parent {
-                    if it.next_sibling == node {
+                    if it.tree_last_frame.next_sibling == node {
                         prev = it;
                         break;
                     }
