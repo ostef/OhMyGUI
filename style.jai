@@ -190,6 +190,7 @@ Apply :: inline (node: *Node, style: TextStyle) {
     node.styling_flags |= GetNodeStylingFlags(style.text_effects);
     node.outer_shadow_size = style.outer_shadow_size;
     node.outer_shadow_offset = style.outer_shadow_offset;
+    node.outer_shadow_color = style.outer_shadow_color;
 }
 
 /**
