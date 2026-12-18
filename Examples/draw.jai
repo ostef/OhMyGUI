@@ -16,6 +16,9 @@ DrawingExamplesSubwindow :: (window: *OMG.Window) {
     aa_margin := OMG.LabelAndContent(subwindow, "Anti-Aliasing Margin");
     OMG.FloatInput(aa_margin, *context.omg.anti_alias_margin, 0, 5, 0.1);
 
+    global_resolution := OMG.LabelAndContent(subwindow, "Polygon Resolution");
+    OMG.FloatInput(global_resolution, *context.omg.global_polygon_resolution, 0.1, 2, 0.1);
+
     rect_example := OMG.CollapsingHeader(subwindow, "Rect");
     if rect_example {
         corner_radiuses := OMG.LabelAndContent(rect_example, "Corner Radiuses");
