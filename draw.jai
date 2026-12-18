@@ -471,6 +471,7 @@ DrawRect :: (
     }
 
     blur_size = max(blur_size, context.omg.anti_alias_margin, 0.0);
+    half_blur := blur_size * 0.5;
 
     half_size := (bounds.zw - bounds.xy) * 0.5;
     max_radius := min(half_size.x, half_size.y);
@@ -482,21 +483,28 @@ DrawRect :: (
         max(min(corner_radiuses.w, max_radius), 0),
     };
 
+    inner_radiuses := Vec4f.{
+        max(radiuses.x - half_blur, 0),
+        max(radiuses.y - half_blur, 0),
+        max(radiuses.z - half_blur, 0),
+        max(radiuses.w - half_blur, 0),
+    };
+
     top_left := bounds.xy;
-    top_left.x += min(radiuses.x + blur_size * 0.5, max_radius);
-    top_left.y += min(radiuses.x + blur_size * 0.5, max_radius);
+    top_left.x += min(max(radiuses.x, half_blur), max_radius);
+    top_left.y += min(max(radiuses.x, half_blur), max_radius);
 
     top_right := Vec2f.{bounds.z, bounds.y};
-    top_right.x -= min(radiuses.y + blur_size * 0.5, max_radius);
-    top_right.y += min(radiuses.y + blur_size * 0.5, max_radius);
+    top_right.x -= min(max(radiuses.y, half_blur), max_radius);
+    top_right.y += min(max(radiuses.y, half_blur), max_radius);
 
     bottom_left := Vec2f.{bounds.x, bounds.w};
-    bottom_left.x += min(radiuses.z + blur_size * 0.5, max_radius);
-    bottom_left.y -= min(radiuses.z + blur_size * 0.5, max_radius);
+    bottom_left.x += min(max(radiuses.z, half_blur), max_radius);
+    bottom_left.y -= min(max(radiuses.z, half_blur), max_radius);
 
     bottom_right := bounds.zw;
-    bottom_right.x -= min(radiuses.w + blur_size * 0.5, max_radius);
-    bottom_right.y -= min(radiuses.w + blur_size * 0.5, max_radius);
+    bottom_right.x -= min(max(radiuses.w, half_blur), max_radius);
+    bottom_right.y -= min(max(radiuses.w, half_blur), max_radius);
 
     PushCornerVertices :: (draw_list: *DrawList, left: Vec2f, right: Vec2f, left_radius: float, right_radius: float, bottom: bool) -> num_segments: int #expand {
         #if #exists(context._Tracy) {
@@ -581,8 +589,8 @@ DrawRect :: (
                 };
             } else {
                 sin_y := ifx bottom
-                    then InverseLerp(non_dominant_center.y, bounds.w, dominant_position.y)
-                    else InverseLerp(non_dominant_center.y, bounds.y, dominant_position.y);
+                    then InverseLerp(non_dominant_center.y, non_dominant_center.y + non_dominant_radius, dominant_position.y)
+                    else InverseLerp(non_dominant_center.y, non_dominant_center.y - non_dominant_radius, dominant_position.y);
                 sin_y = clamp(sin_y, 0, 1);
                 angle := asin(sin_y);
                 non_dominant_p = SampleCosSinTable(angle);
@@ -649,7 +657,7 @@ DrawRect :: (
     }
 
     first_top_vertex := GetCurrentIndex(draw_list);
-    num_top_segments := PushCornerVertices(draw_list, top_left, top_right, radiuses.x, radiuses.y, bottom=false);
+    num_top_segments := PushCornerVertices(draw_list, top_left, top_right, inner_radiuses.x, inner_radiuses.y, bottom=false);
 
     last_top_left_outer_vertex := cast(u32, first_top_vertex + num_top_segments * 4);
     last_top_left_inner_vertex := last_top_left_outer_vertex + 1;
@@ -714,7 +722,7 @@ DrawRect :: (
     }
 
     first_bottom_vertex := GetCurrentIndex(draw_list);
-    num_bottom_segments := PushCornerVertices(draw_list, bottom_left, bottom_right, radiuses.z, radiuses.w, bottom=true);
+    num_bottom_segments := PushCornerVertices(draw_list, bottom_left, bottom_right, inner_radiuses.z, inner_radiuses.w, bottom=true);
 
     first_bottom_left_outer_vertex := cast(u32, first_bottom_vertex);
     first_bottom_left_inner_vertex := first_bottom_left_outer_vertex + 1;
