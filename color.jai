@@ -383,3 +383,31 @@ MixColors :: (a: RGBA8, b: RGBA8, t: float) -> RGBA8 {
         xx clamp((aa * inv_t) + (ba * t), 0, 255),
     );
 }
+
+/**
+ * @brief Mix two BoxColors together
+ *
+ * Mix two BoxColors together, interpolate each component from a to b by a factor of t.
+ */
+MixColors :: inline (a: BoxColors, b: BoxColors, t: float) -> BoxColors {
+    return .{
+        MixColors(a.top_left, b.top_left, t),
+        MixColors(a.top_right, b.top_right, t),
+        MixColors(a.bottom_left, b.bottom_left, t),
+        MixColors(a.bottom_right, b.bottom_right, t),
+    };
+}
+
+/**
+ * @brief Mix a BoxColors with another color
+ *
+ * Mix a BoxColors with another color, interpolate each component from a to b by a factor of t.
+ */
+MixColors :: inline (a: BoxColors, b: RGBA8, t: float) -> BoxColors {
+    return .{
+        MixColors(a.top_left, b, t),
+        MixColors(a.top_right, b, t),
+        MixColors(a.bottom_left, b, t),
+        MixColors(a.bottom_right, b, t),
+    };
+}

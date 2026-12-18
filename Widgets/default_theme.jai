@@ -203,7 +203,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         using theme.toggle;
 
-        active.background.fill_colors = normal.background.fill_colors;
+        active.background.fill_colors = MixColors(normal.background.fill_colors, base_accent_color, 0.25);
         active.background.border_size = 2;
         SetColors(*active.background.border_colors, base_accent_color);
     }
