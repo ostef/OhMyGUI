@@ -676,30 +676,15 @@ ColorPicker :: (
     style: *ColorPickerStyle = null,
     location := #caller_location
 ) -> modified: bool, *Node {
-    LabelSlider :: (
+    LabelAndSlider :: (
         parent: *Node,
         label: string,
         value: *float, min: float, max: float, step: float,
         label_and_content_style: *LabelAndContentStyle, style: *SliderStyle, dynamic_color: bool,
         location := #caller_location
     ) -> bool, slider: *Node {
-        node := GetNode(parent, location);
-        SetSize(node, SizeFill(), SizeFit());
-        SetChildAlign(node, label_and_content_style.child_align);
-        SetLayout(node, .LeftToRight);
-
-        SetPadding(node, label_and_content_style.padding);
-
-        text := Text(node, "%", label, style=*label_and_content_style.text);
-        SetSize(text, SizeFill(label_and_content_style.text_fill), SizeFit());
-        SetLayout(text, .LeftToRight);
-
-        content := GetNode(node);
-        SetSize(content, SizeFill(), SizeFit());
-
-        SetLayout(content, .LeftToRight);
-        SetChildGap(content, label_and_content_style.child_gap);
-        SetChildAlign(content, label_and_content_style.child_align);
+        label_width := CalculateTextSize(label_and_content_style.text.font, xx label_and_content_style.text.text_size, "AA");
+        content := LabelAndContent(parent, label, label_width=SizePx(label_width.x), style=label_and_content_style, location=location);
 
         modified, slider := ColoredSlider(content, value, min, max, step, style, dynamic_color);
 
@@ -735,7 +720,7 @@ ColorPicker :: (
     SetChildAlign(tab_bar, 0.5, 0.5);
 
     if !(flags & .NoAlpha) {
-        opacity_modified, opacity_slider := LabelSlider(tab_content, "A", *color.w, 0, 1, 0.01, *style.label_and_slider, *style.opacity_slider, style.dynamic_opacity_slider_color);
+        opacity_modified, opacity_slider := LabelAndSlider(tab_content, "A", *color.w, 0, 1, 0.01, *style.label_and_slider, *style.opacity_slider, style.dynamic_opacity_slider_color);
         modified |= opacity_modified;
 
         if style.dynamic_opacity_slider_color {
@@ -757,9 +742,9 @@ ColorPicker :: (
     }
 
     if Tab(tab_bar, "Sliders", "sliders", style=*style.tab) {
-        h_modified, h_slider := LabelSlider(tab_content, "H", *data.hsv.hue, 0, 360, 1, *style.label_and_slider, *style.hue_slider, style.dynamic_hsv_slider_color);
-        s_modified, s_slider := LabelSlider(tab_content, "S", *data.hsv.saturation, 0, 1, 0.01, *style.label_and_slider, *style.saturation_slider, style.dynamic_hsv_slider_color);
-        v_modified, v_slider := LabelSlider(tab_content, "V", *data.hsv.value, 0, 1, 0.01, *style.label_and_slider, *style.value_slider, style.dynamic_hsv_slider_color);
+        h_modified, h_slider := LabelAndSlider(tab_content, "H", *data.hsv.hue, 0, 360, 1, *style.label_and_slider, *style.hue_slider, style.dynamic_hsv_slider_color);
+        s_modified, s_slider := LabelAndSlider(tab_content, "S", *data.hsv.saturation, 0, 1, 0.01, *style.label_and_slider, *style.saturation_slider, style.dynamic_hsv_slider_color);
+        v_modified, v_slider := LabelAndSlider(tab_content, "V", *data.hsv.value, 0, 1, 0.01, *style.label_and_slider, *style.value_slider, style.dynamic_hsv_slider_color);
 
         data.modifying_hsv |= h_modified | s_modified | v_modified;
 
@@ -777,9 +762,9 @@ ColorPicker :: (
 
         Separator(tab_content);
 
-        r_modified, r_slider := LabelSlider(tab_content, "R", *color.x, 0, 1, 0.01, *style.label_and_slider, *style.red_slider, style.dynamic_rgb_slider_color);
-        g_modified, g_slider := LabelSlider(tab_content, "G", *color.y, 0, 1, 0.01, *style.label_and_slider, *style.green_slider, style.dynamic_rgb_slider_color);
-        b_modified, b_slider := LabelSlider(tab_content, "B", *color.z, 0, 1, 0.01, *style.label_and_slider, *style.blue_slider, style.dynamic_rgb_slider_color);
+        r_modified, r_slider := LabelAndSlider(tab_content, "R", *color.x, 0, 1, 0.01, *style.label_and_slider, *style.red_slider, style.dynamic_rgb_slider_color);
+        g_modified, g_slider := LabelAndSlider(tab_content, "G", *color.y, 0, 1, 0.01, *style.label_and_slider, *style.green_slider, style.dynamic_rgb_slider_color);
+        b_modified, b_slider := LabelAndSlider(tab_content, "B", *color.z, 0, 1, 0.01, *style.label_and_slider, *style.blue_slider, style.dynamic_rgb_slider_color);
 
         if style.dynamic_rgb_slider_color {
             SetUserData(r_slider, ColoredSliderData.{
@@ -803,9 +788,6 @@ ColorPicker :: (
     }
 
     if Tab(tab_bar, "Inputs", "inputs", style=*style.tab) {
-        label_and_content_style := GetStyle("label_and_content", LabelAndContentStyle).*;
-        label_and_content_style.text_fill = 0.2;
-
         inputs := GetNode(tab_content);
         SetSize(inputs, SizeFill(), SizeFit());
         SetLayout(inputs, .TopToBottom);
@@ -816,16 +798,16 @@ ColorPicker :: (
         SetLayout(hsv_inputs, .LeftToRight);
         SetChildGap(hsv_inputs, 4);
 
-        h_field := LabelAndContent(hsv_inputs, "H", style=*label_and_content_style);
+        h_field := LabelAndContent(hsv_inputs, "H", label_width=SizeFill(0.2));
         data.modifying_hsv |= FloatInput(h_field, *data.hsv.hue, 0, 360, 1, trailing_digits=2);
 
-        s_field := LabelAndContent(hsv_inputs, "S", style=*label_and_content_style);
+        s_field := LabelAndContent(hsv_inputs, "S", label_width=SizeFill(0.2));
         data.modifying_hsv |= FloatInput(s_field, *data.hsv.saturation, 0, 1, 0.1);
 
-        v_field := LabelAndContent(hsv_inputs, "V", style=*label_and_content_style);
+        v_field := LabelAndContent(hsv_inputs, "V", label_width=SizeFill(0.2));
         data.modifying_hsv |= FloatInput(v_field, *data.hsv.value, 0, 1, 0.1);
 
-        hsva_field := LabelAndContent(hsv_inputs, "A", style=*label_and_content_style);
+        hsva_field := LabelAndContent(hsv_inputs, "A", label_width=SizeFill(0.2));
         FloatInput(hsva_field, *color.w, 0, 1, 0.1);
 
         rgb_inputs := GetNode(inputs);
@@ -835,34 +817,34 @@ ColorPicker :: (
 
         rgb_modified: bool;
 
-        r_field := LabelAndContent(rgb_inputs, "R", style=*label_and_content_style);
+        r_field := LabelAndContent(rgb_inputs, "R", label_width=SizeFill(0.2));
         r255: u8 = xx clamp(color.x * 255, 0, 255);
         if IntInput(r_field, *r255, 0, 255, 10) {
             rgb_modified = true;
             color.x = r255 / 255.0;
         }
 
-        g_field := LabelAndContent(rgb_inputs, "G", style=*label_and_content_style);
+        g_field := LabelAndContent(rgb_inputs, "G", label_width=SizeFill(0.2));
         g255: u8 = xx clamp(color.y * 255, 0, 255);
         if IntInput(g_field, *g255, 0, 255, 10) {
             rgb_modified = true;
             color.y = g255 / 255.0;
         }
 
-        b_field := LabelAndContent(rgb_inputs, "B", style=*label_and_content_style);
+        b_field := LabelAndContent(rgb_inputs, "B", label_width=SizeFill(0.2));
         b255: u8 = xx clamp(color.z * 255, 0, 255);
         if IntInput(b_field, *b255, 0, 255, 10) {
             rgb_modified = true;
             color.z = b255 / 255.0;
         }
 
-        rgba_field := LabelAndContent(rgb_inputs, "A", style=*label_and_content_style);
+        rgba_field := LabelAndContent(rgb_inputs, "A", label_width=SizeFill(0.2));
         a255: u8 = xx clamp(color.w * 255, 0, 255);
         if IntInput(rgba_field, *a255, 0, 255, 10) {
             color.w = a255 / 255.0;
         }
 
-        hex_field := LabelAndContent(inputs, "Hex", style=*label_and_content_style);
+        hex_field := LabelAndContent(inputs, "Hex", label_width=SizeFill(0.2));
 
         hex := cast(u32, MakeRGBA8(color));
         if IntInput(hex_field, *hex, 0, 0xffffffff, flags=.NoDragging, base=16, min_digits=8) {

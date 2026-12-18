@@ -16,31 +16,42 @@
 LabelAndContentStyle :: struct {
     padding: Vec4b;
     child_gap: Vec2b;
-    child_align := Vec2f.{0,0.5};
     text: TextStyle;
-    text_fill := 0.35;
+    text_align := 0.0;
+    content_align := 0.0;
 }
 
 /**
  * @brief Container widget for label followed by content.
  */
-LabelAndContent :: (parent: *Node, label: string, style: *LabelAndContentStyle = null, location := #caller_location) -> *Node, container: *Node {
+LabelAndContent :: (
+    parent: *Node,
+    label: string,
+    width: Size1D = .{kind=.FillParent, value=1},
+    label_width: Size1D = .{kind=.FillParent, value=0.6},
+    style: *LabelAndContentStyle = null,
+    location := #caller_location
+) -> *Node, container: *Node {
     EnsureStyle(*style, "label_and_content");
 
     node := GetNode(parent, location);
-    SetSize(node, SizeFill(), SizeFit());
-    SetChildAlign(node, style.child_align);
+    SetSize(node, width, SizeFit());
+    SetChildGap(node, style.child_gap);
+    SetChildAlign(node, 0, 0.5);
     SetLayout(node, .LeftToRight);
     SetPadding(node, style.padding);
 
-    text := Text(node, "%", label, style=*style.text);
-    SetSize(text, SizeFill(style.text_fill), SizeFit());
-    SetLayout(text, .LeftToRight);
+    text_container := GetNode(node);
+    SetSize(text_container, label_width, SizeFit());
+    SetChildAlign(text_container, style.text_align, 0.5);
+
+    Text(text_container, "%", label, style=*style.text);
 
     content := GetNode(node);
-    SetSize(content, SizeFill(1 - style.text_fill), SizeFit());
+    SetSize(content, SizeFill(), SizeFit());
     SetLayout(content, .LeftToRight);
     SetChildGap(content, style.child_gap);
+    SetChildAlign(content, style.content_align, 0.5);
 
     return content, node;
 }

@@ -523,7 +523,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         label_and_slider = theme.label_and_content;
         label_and_slider.padding = .{2,2,2,2};
-        label_and_slider.text_fill = 0.1;
+        label_and_slider.text_align = 1;
 
         dynamic_rgb_slider_color = true;
         dynamic_hsv_slider_color = true;
@@ -607,7 +607,6 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         preview_gap = 8;
 
         label_and_content = theme.label_and_content;
-        label_and_content.text_fill = 0.2;
         number_input = theme.text_input;
     }
     SetStyle(theme, "color_input", theme.color_input);
