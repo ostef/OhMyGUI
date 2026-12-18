@@ -20,7 +20,7 @@ GlobalSubwindowsData :: struct {
         HashMapFree(*subwindow_spawn_position_cursors);
     }
 
-    Serialize :: (serializer: *Serializer, data: *void) {
+    Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
         using _ := cast(*GlobalSubwindowsData, data);
 
         BeginArray(serializer, "entries");
@@ -40,7 +40,7 @@ GlobalSubwindowsData :: struct {
         }
     }
 
-    Deserialize :: (deserializer: *Deserializer, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
         using _ := cast(*GlobalSubwindowsData, data);
 
         if BeginArray(deserializer, "entries") {

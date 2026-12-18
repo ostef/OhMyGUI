@@ -29,7 +29,7 @@ TextInputData :: struct {
         array_reset(*edit_history);
     }
 
-    Serialize :: (serializer: *Serializer, data: *void) {
+    Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
         using _ := cast(*TextInputData, data);
 
         WriteString(serializer, "buffer", EncodeStringAsUtf8(buffer ,, temp));
@@ -55,7 +55,7 @@ TextInputData :: struct {
         WriteInt(serializer, "edit_history_cursor", edit_history_cursor);
     }
 
-    Deserialize :: (deserializer: *Deserializer, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
         using input := cast(*TextInputData, data);
 
         ClearTextInputData(input);

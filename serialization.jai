@@ -882,10 +882,10 @@ SerializeContext :: () -> string {
     BeginMap(*serializer);
 
     for :UserData context.omg {
-        SerializeUserData(*serializer, it);
+        SerializeUserData(*serializer, null, it);
     }
 
-    for node: context.omg.node_pool {
+    for * node: context.omg.node_pool {
         if !node.user_data {
             continue;
         }
@@ -901,7 +901,7 @@ SerializeContext :: () -> string {
                 first = false;
             }
 
-            SerializeUserData(*serializer, it);
+            SerializeUserData(*serializer, node, it);
         }
 
         if !first {
@@ -917,7 +917,7 @@ SerializeContext :: () -> string {
         while it {
             defer it = it.next;
 
-            SerializeUserData(*serializer, it);
+            SerializeUserData(*serializer, null, it);
         }
     }
 
@@ -941,7 +941,7 @@ DeserializeContext :: (text: string) -> bool {
     return true;
 }
 
-SerializeUserData :: (serializer: *Serializer, data: *NodeUserData) {
+SerializeUserData :: (serializer: *Serializer, node: *Node, data: *NodeUserData) {
     if !data.callbacks || !data.callbacks.serialize {
         return;
     }
@@ -949,7 +949,7 @@ SerializeUserData :: (serializer: *Serializer, data: *NodeUserData) {
     BeginMap(serializer, tprint("UserData_%", FormatInt.{value=data.id, base=16}));
     defer EndMap(serializer);
 
-    data.callbacks.serialize(serializer, cast(*void, data + 1));
+    data.callbacks.serialize(serializer, node, cast(*void, data + 1));
 }
 
 DeserializeUserData :: (node: *Node, data: *NodeUserData) {
@@ -971,7 +971,7 @@ DeserializeUserData :: (node: *Node, data: *NodeUserData) {
 
     defer EndMap(*context.omg.deserializer);
 
-    data.callbacks.deserialize(*context.omg.deserializer, cast(*void, data + 1));
+    data.callbacks.deserialize(*context.omg.deserializer, node, cast(*void, data + 1));
 }
 
 SaveStateToFile :: (filename := "ohmygui.txt") -> bool {

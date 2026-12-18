@@ -189,8 +189,8 @@ NodeUserData :: struct {
  */
 NodeUserDataCallbacks :: struct {
     destroy: (*Node, *void);
-    serialize: (*Serializer, *void);
-    deserialize: (*Deserializer, *void);
+    serialize: (*Serializer, *Node, *void);
+    deserialize: (*Deserializer, *Node, *void);
 }
 
 GetNodeUserDataCallbacks :: inline ($T: Type) -> *NodeUserDataCallbacks {

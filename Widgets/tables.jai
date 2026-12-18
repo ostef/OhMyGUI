@@ -88,7 +88,7 @@ TableData :: struct {
         array_reset(*columns);
     }
 
-    Serialize :: (serializer: *Serializer, data: *void) {
+    Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
         using _ := cast(*TableData, data);
 
         BeginArray(serializer, "sort_params");
@@ -105,7 +105,7 @@ TableData :: struct {
         }
     }
 
-    Deserialize :: (deserializer: *Deserializer, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
         using _ := cast(*TableData, data);
 
         if BeginArray(deserializer, "sort_params") {

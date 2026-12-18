@@ -2,13 +2,13 @@ TabBarData :: struct {
     active_tab: ID;
     next_active_tab: ID;
 
-    Serialize :: (serializer: *Serializer, data: *void) {
+    Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
         using _ := cast(*TabBarData, data);
 
         WriteInt(serializer, "active_tab", active_tab);
     }
 
-    Deserialize :: (deserializer: *Deserializer, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
         using _ := cast(*TabBarData, data);
 
         ReadInt(deserializer, "active_tab", *next_active_tab);

@@ -106,12 +106,12 @@ TextInputData :: struct {
         array_reset(*buffer);
     }
 
-    Serialize :: (serializer: *Serializer, data: *void) {
+    Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
         using _ := cast(*TextInputData, data);
         // ...
     }
 
-    Deserialize :: (deserializer: *Deserializer, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
         using _ := cast(*TextInputData, data);
         // ...
     }

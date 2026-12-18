@@ -1,12 +1,12 @@
 TreeNodeData :: struct {
     opened: bool;
 
-    Serialize :: (serializer: *Serializer, data: *void) {
+    Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
         using _ := cast(*TreeNodeData, data);
         WriteBool(serializer, "opened", opened);
     }
 
-    Deserialize :: (deserializer: *Deserializer, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
         using _ := cast(*TreeNodeData, data);
         ReadBool(deserializer, "opened", *opened);
     }
