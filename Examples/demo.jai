@@ -50,6 +50,12 @@ g_widgets_demo: struct {
         u32_value: SliderValues(u32);
         u64_value: SliderValues(u64);
     }
+
+    text_inputs: struct {
+        show_password := false;
+        color: OMG.Vec4f = .{1,1,1,1};
+        color_input_flags: OMG.ColorInputFlags;
+    }
 }
 
 g_drawing_demo: struct {
@@ -192,7 +198,7 @@ WidgetsDemo :: (window: *OMG.Window) {
     }
 
     left, right: *OMG.Node;
-    if subwindow.size.x > 600 {
+    if subwindow.size.x > 1000 {
         OMG.SetLayout(subwindow, .LeftToRight);
 
         left = OMG.GetNode(subwindow);
@@ -326,10 +332,16 @@ WidgetsDemo :: (window: *OMG.Window) {
         Sliders(sliders_container, *sliders.u64_value);
     }
 
-    text_inputs := OMG.Container(left, OMG.SizeFill(), OMG.SizeFit());
-    OMG.SetLayout(text_inputs, .TopToBottom);
+    inputs := OMG.Container(left, OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetLayout(inputs, .TopToBottom);
 
-    OMG.TextInput(text_inputs);
+    OMG.TextInput(OMG.LabelAndContent(inputs, "Name"));
+    password_field := OMG.LabelAndContent(inputs, "Password");
+    OMG.TextInput(password_field, flags=ifx !text_inputs.show_password then .Password);
+    OMG.Toggle(password_field, "Show", *text_inputs.show_password);
+
+    OMG.EnumCombo(OMG.LabelAndContent(inputs, "ColorInput Flags"), *text_inputs.color_input_flags);
+    OMG.ColorInput(inputs, *text_inputs.color, flags=text_inputs.color_input_flags);
 }
 
 DrawingDemo :: (window: *OMG.Window) {

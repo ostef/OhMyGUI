@@ -916,7 +916,7 @@ ColorInputFlags :: enum_flags {
     IntegerMode;
     NoAlpha;
     NoPreview;
-    NoColorPickerWindow;
+    NoColorPickerPopup;
 }
 
 ColorInputStyle :: struct {
@@ -1037,7 +1037,7 @@ ColorInput :: (
         if !(flags & .NoPreview) {
             preview := ColorPreview(parent, MakeRGBA8(value.*));
 
-            if !(flags & .NoColorPickerWindow) {
+            if !(flags & .NoColorPickerPopup) {
                 preview_button := ButtonBehavior(preview);
                 if preview_button.released || preview.state_flags & .ActiveLastFrame {
                     preview.state_flags |= .Active;
