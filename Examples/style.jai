@@ -95,6 +95,9 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
 
                     OMG.SetAlpha(*color_picker.popup.fill_colors, g_style_editor_overall_opacity);
                     color_picker.popup.background_blur_size = g_style_editor_overall_blur_size;
+
+                    OMG.SetAlpha(*tooltip.background.fill_colors, g_style_editor_overall_opacity);
+                    tooltip.background.background_blur_size = g_style_editor_overall_blur_size;
                 }
 
                 if g_style_editor_apply_blur_and_transparency_on & .Subwindows {
