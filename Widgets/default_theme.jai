@@ -308,8 +308,11 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         SetColors(*normal.background.border_colors, MakeTone(button_base_background_color, 0.3));
         normal.background.inner_shadow_size = 5;
         normal.background.inner_shadow_color = SetAlpha(Darken(button_base_background_color, 0.2), 0.4);
+
         normal.text.font = theme.text.font;
         normal.text.text_size = theme.text.text_size;
+        normal.prefix = normal.text;
+        normal.suffix = normal.text;
 
         focused = normal;
         focused.cursor = GetSystemCursor(.IBeam);
@@ -607,7 +610,20 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         preview_gap = 8;
 
         label_and_content = theme.label_and_content;
-        number_input = theme.text_input;
+        red_input = theme.text_input;
+        green_input = theme.text_input;
+        blue_input = theme.text_input;
+        alpha_input = theme.text_input;
+
+        for * red_input.states {
+            it.prefix.text_color = MakeRGBA8(1, 0, 0, 1);
+        }
+        for * green_input.states {
+            it.prefix.text_color = MakeRGBA8(0, 1, 0, 1);
+        }
+        for * blue_input.states {
+            it.prefix.text_color = MakeRGBA8(0, 0, 1, 1);
+        }
     }
     SetStyle(theme, "color_input", theme.color_input);
 

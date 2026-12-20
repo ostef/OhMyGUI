@@ -110,9 +110,6 @@ SetTextInputResult :: (node: *Node, str: string) {
     for MakeUtf8String(str) {
         array_add(*data.buffer, it);
     }
-
-    // @Todo: take into account Password flag
-    SetText(GetNode(node, "text"), str);
 }
 
 GetTextInputResultUtf32 :: (node: *Node) -> []u32 {
@@ -600,6 +597,7 @@ TextInputBehavior :: (node: *Node, activate_on: enum { Press; Release; } = .Pres
  * @see TextInputBehavior
  */
 TextInputMouseSelectionBehavior :: (node: *Node, text_node: *Node, input: *TextInputData, allow_select: bool) {
+    container := text_node.parent;
     if node.state_flags & .Active {
         cursor_position: Vec2f;
 
@@ -637,23 +635,25 @@ TextInputMouseSelectionBehavior :: (node: *Node, text_node: *Node, input: *TextI
             cursor_position = .{iter.pen.x, iter.pen.y - iter.font.ascent * iter.font_size};
         }
 
-        if text_node.rect.x + cursor_position.x < node.rect.x + node.padding.x {
-            node.scroll.x = ceil(-cursor_position.x);
+        if text_node.rect.x + cursor_position.x < container.rect.x + container.padding.x {
+            container.scroll.x = ceil(-cursor_position.x);
         }
 
-        if text_node.rect.x + cursor_position.x >= node.rect.z - node.padding.z {
-            node.scroll.x = floor(-cursor_position.x + node.size.x - node.padding.x - node.padding.z - 1);
+        if text_node.rect.x + cursor_position.x >= container.rect.z - container.padding.z {
+            container.scroll.x = floor(-cursor_position.x + container.size.x - container.padding.x - container.padding.z - 1);
         }
 
-        node.scroll.x = clamp(node.scroll.x, -text_node.size.x, 0);
+        container.scroll.x = clamp(container.scroll.x, -text_node.size.x, 0);
     } else if node.state_flags & .ActiveLastFrame {
-        node.scroll.x = 0;
+        container.scroll.x = 0;
     }
 }
 
 TextInputStateStyle :: struct {
     background: BoxStyle;
     text: TextStyle;
+    prefix: TextStyle;
+    suffix: TextStyle;
     cursor: PlatformCursorHandle;
 }
 
@@ -672,6 +672,18 @@ SetColors :: (using style: *TextInputStyle, base_background_color: RGBA8, accent
     hot.text.text_color = text_color;
     active.text.text_color = text_color;
     disabled.text.text_color = SetAlpha(text_color, 0.5);
+
+    normal.prefix.text_color = SetAlpha(text_color, 0.5);
+    focused.prefix.text_color = SetAlpha(text_color, 0.5);
+    hot.prefix.text_color = SetAlpha(text_color, 0.5);
+    active.prefix.text_color = SetAlpha(text_color, 0.5);
+    disabled.prefix.text_color = SetAlpha(text_color, 0.5);
+
+    normal.suffix.text_color = SetAlpha(text_color, 0.5);
+    focused.suffix.text_color = SetAlpha(text_color, 0.5);
+    hot.suffix.text_color = SetAlpha(text_color, 0.5);
+    active.suffix.text_color = SetAlpha(text_color, 0.5);
+    disabled.suffix.text_color = SetAlpha(text_color, 0.5);
 
     SetColors(*cursor.fill_colors, text_color);
     SetColors(*selection.fill_colors, accent_color);
@@ -700,7 +712,13 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
         return true;
     }
 
-    input := GetUserData(node.parent, TextInputData);
+    input_node := node.parent;
+    input := GetUserData(input_node, TextInputData);
+    if !input && node.parent.parent {
+        input_node = node.parent.parent;
+        input = GetUserData(input_node, TextInputData);
+    }
+
     if !input {
         DrawText(
             draw_list,
@@ -714,7 +732,7 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
         return true;
     }
 
-    style := GetUserData(node.parent, TextInputStyle);
+    style := GetUserData(input_node, TextInputStyle);
 
     cursor_position := node.rect.xy;
     selection_position := node.rect.xy;
@@ -739,7 +757,7 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
 
     // We used to push the box drawing before rendering the text so we don't
     // iterate twice, but with the new vertex renderer we can't do that :/
-    if node.parent.state_flags & .Active && input.selection != 0 {
+    if input_node.state_flags & .Active && input.selection != 0 {
         selection_size := Vec2f.{abs(cursor_position.x - selection_position.x), node.rect.w - node.rect.y};
         selection_size.x = ceil(selection_size.x);
         selection_size.y = ceil(selection_size.y);
@@ -783,7 +801,7 @@ DrawTextInputText :: (draw_list: *DrawList, node: *Node) -> bool {
     SetTexture(draw_list, prev_texture);
 
     // Draw cursor
-    if node.parent.state_flags & .Active && (fmod_cycling(input.cursor_blink_time, 1) < 0.5 || input.cursor_blink_time > 5) {
+    if input_node.state_flags & .Active && (fmod_cycling(input.cursor_blink_time, 1) < 0.5 || input.cursor_blink_time > 5) {
         start := cursor_position;
         start.x += 0.5;
 
@@ -822,11 +840,46 @@ NumberInputFlags :: enum_flags {
 /**
  * @brief Float text input widget.
  */
+FloatInputPercent :: (
+    parent: *Node,
+    value: *$T/.[float32, float64],
+    min: T = 0, max: T = 1, step: T = 0.01,
+    trailing_digits := 1,
+    prefix := "", suffix := "",
+    flags: NumberInputFlags = 0,
+    style: *TextInputStyle = null,
+    location := #caller_location
+) -> submitted: bool, *Node {
+    user: struct {
+        trailing_digits: int;
+    } = .{trailing_digits};
+
+    FromString :: (str: string, node: *Node, user_data: *void) -> bool, T {
+        using _ := cast(*type_of(user), user_data);
+
+        v, ok, remainder := string_to_float64(str);
+        return ok && remainder.count == 0, cast(T, v) / 100;
+    }
+
+    ToString :: (value: T, node: *Node, user_data: *void) -> string {
+        using _ := cast(*type_of(user), user_data);
+        return trim(tprint("%", FormatFloat.{value=value * 100, trailing_width=trailing_digits}));
+    }
+
+    submitted, node := NumberInput(parent, value, min, max, step, prefix, suffix, flags, *user, FromString, ToString, style=style, location=location);
+
+    return submitted, node;
+}
+
+/**
+ * @brief Float text input widget.
+ */
 FloatInput :: (
     parent: *Node,
     value: *$T/.[float32, float64],
     min: T, max: T, step: T,
     trailing_digits := 3,
+    prefix := "", suffix := "",
     flags: NumberInputFlags = 0,
     style: *TextInputStyle = null,
     location := #caller_location
@@ -847,7 +900,7 @@ FloatInput :: (
         return trim(tprint("%", FormatFloat.{value=value, trailing_width=trailing_digits}));
     }
 
-    submitted, node := NumberInput(parent, value, min, max, step, flags, *user, FromString, ToString, style=style, location=location);
+    submitted, node := NumberInput(parent, value, min, max, step, prefix, suffix, flags, *user, FromString, ToString, style=style, location=location);
 
     return submitted, node;
 }
@@ -861,6 +914,7 @@ IntInput :: (
     min: T, max: T, step: T = 1,
     base := 10,
     min_digits := 1,
+    prefix := "", suffix := "",
     flags: NumberInputFlags = 0,
     style: *TextInputStyle = null,
     location := #caller_location
@@ -881,7 +935,7 @@ IntInput :: (
         return tprint("%", FormatInt.{value=value, base=base, minimum_digits=min_digits});
     }
 
-    submitted, node := NumberInput(parent, value, min, max, step, flags, *user, FromString, ToString, style=style, location=location);
+    submitted, node := NumberInput(parent, value, min, max, step, prefix, suffix, flags, *user, FromString, ToString, style=style, location=location);
 
     return submitted, node;
 }
@@ -893,6 +947,7 @@ NumberInput :: (
     parent: *Node,
     value: *$T/.[u8,s8,u16,s16,u32,s32,u64,s64,float32,float64],
     min: T, max: T, step: T,
+    prefix := "", suffix := "",
     flags: NumberInputFlags = 0,
     user_data := null,
     from_string: (str: string, node: *Node, user_data: *void) -> (bool, T) = null,
@@ -910,6 +965,7 @@ NumberInput :: (
 
     allow_dragging := (flags & .NoDragging) == 0;
 
+    text_node: *Node;
     node := GetNode(parent, location=location);
     {
         SetSize(node, SizeFill(), SizeFit());
@@ -951,11 +1007,24 @@ NumberInput :: (
 
         is_dragging := (node.state_flags & .Hot) != 0 && (node.state_flags & .Active) == 0;
 
-        text_node := GetNode(node, "text");
+        state := GetState(node);
+
+        if prefix {
+            Text(node, "%", prefix, style=*style.states[state].prefix);
+        }
+
+        text_container := GetNode(node);
+        SetSize(text_container, SizeFill(), SizeFit());
+
+        if suffix {
+            Text(node, "%", suffix, style=*style.states[state].suffix);
+        }
+
+        text_node = GetNode(text_container);
+
         {
             SetDraw(text_node, DrawTextInputText);
 
-            state := GetState(node);
             Apply(node, style.states[state].background);
             Apply(text_node, style.states[state].text);
 
@@ -1019,6 +1088,7 @@ NumberInput :: (
     } else if !(node.state_flags & .Active) {
         str := ifx to_string then to_string(value.*, node, user_data) else trim(tprint("%", value.*));
         SetTextInputResult(node, str);
+        SetText(text_node, str);
     }
 
     return modified | submitted, node;
@@ -1027,27 +1097,40 @@ NumberInput :: (
 /**
  * @brief Single line text input widget.
  */
-TextInput :: (parent: *Node, flags: TextInputFlags = 0, style: *TextInputStyle = null, location := #caller_location) -> submitted: bool, *Node, input_button: ButtonResult {
+TextInput :: (parent: *Node, prefix := "", suffix := "", flags: TextInputFlags = 0, style: *TextInputStyle = null, location := #caller_location) -> submitted: bool, *Node, input_button: ButtonResult {
     EnsureStyle(*style, "text_input");
 
-    input_field := GetNode(parent, location=location);
+    node := GetNode(parent, location=location);
     {
-        SetSize(input_field, SizeFill(), SizeFit());
-        SetChildAlign(input_field, 0, 0.5);
+        SetSize(node, SizeFill(), SizeFit());
+        SetChildAlign(node, 0, 0.5);
 
-        SetUserData(input_field, style.*);
+        SetUserData(node, style.*);
 
-        input, submitted, input_button := TextInputBehavior(input_field, .Press, no_submit_on_click_away=(flags & .NoSubmitOnClickAway) != 0);
+        input, submitted, input_button := TextInputBehavior(node, .Press, no_submit_on_click_away=(flags & .NoSubmitOnClickAway) != 0);
 
-        text_node := GetNode(input_field, "text");
+        state := GetState(node);
+
+        if prefix {
+            Text(node, "%", prefix, style=*style.states[state].prefix);
+        }
+
+        text_container := GetNode(node);
+        SetSize(text_container, SizeFill(), SizeFit());
+
+        if suffix {
+            Text(node, "%", suffix, style=*style.states[state].suffix);
+        }
+
+        text_node := GetNode(text_container);
+
         {
             SetDraw(text_node, DrawTextInputText);
 
-            state := GetState(input_field);
-            Apply(input_field, style.states[state].background);
+            Apply(node, style.states[state].background);
             Apply(text_node, style.states[state].text);
 
-            if HasCursorControl(input_field) {
+            if HasCursorControl(node) {
                 SetCursor(style.states[state].cursor);
             }
 
@@ -1072,10 +1155,10 @@ TextInput :: (parent: *Node, flags: TextInputFlags = 0, style: *TextInputStyle =
                 SetText(text_node, text);
             }
 
-            activated_this_frame := (input_field.state_flags & .Active) != 0 && (input_field.state_flags & .ActiveLastFrame) == 0;
-            TextInputMouseSelectionBehavior(input_field, text_node, input, !input_button.pressed && !activated_this_frame);
+            activated_this_frame := (node.state_flags & .Active) != 0 && (node.state_flags & .ActiveLastFrame) == 0;
+            TextInputMouseSelectionBehavior(node, text_node, input, !input_button.pressed && !activated_this_frame);
         }
 
-        return submitted, input_field, input_button;
+        return submitted, node, input_button;
     }
 }

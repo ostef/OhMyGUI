@@ -351,7 +351,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
     text_inputs := OMG.CollapsingHeader(scroll_view, "Text Inputs");
     if text_inputs {
         OMG.SetLayout(text_inputs, .LeftToRight);
-        OMG.TextInput(text_inputs, g_text_input_flags);
+        OMG.TextInput(text_inputs, flags=g_text_input_flags);
 
         flags := OMG.LabelAndContent(text_inputs, "Flags");
         OMG.EnumCombo(flags, *g_text_input_flags);

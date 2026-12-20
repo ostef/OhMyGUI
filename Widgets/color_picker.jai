@@ -798,17 +798,10 @@ ColorPicker :: (
         SetLayout(hsv_inputs, .LeftToRight);
         SetChildGap(hsv_inputs, 4);
 
-        h_field := LabelAndContent(hsv_inputs, "H", label_width=SizeFill(0.2));
-        data.modifying_hsv |= FloatInput(h_field, *data.hsv.hue, 0, 360, 1, trailing_digits=2);
-
-        s_field := LabelAndContent(hsv_inputs, "S", label_width=SizeFill(0.2));
-        data.modifying_hsv |= FloatInput(s_field, *data.hsv.saturation, 0, 1, 0.1);
-
-        v_field := LabelAndContent(hsv_inputs, "V", label_width=SizeFill(0.2));
-        data.modifying_hsv |= FloatInput(v_field, *data.hsv.value, 0, 1, 0.1);
-
-        hsva_field := LabelAndContent(hsv_inputs, "A", label_width=SizeFill(0.2));
-        FloatInput(hsva_field, *color.w, 0, 1, 0.1);
+        data.modifying_hsv |= FloatInput(hsv_inputs, *data.hsv.hue, 0, 360, 1, prefix="H", suffix="°", trailing_digits=2);
+        data.modifying_hsv |= FloatInputPercent(hsv_inputs, *data.hsv.saturation, prefix="S", suffix="%");
+        data.modifying_hsv |= FloatInputPercent(hsv_inputs, *data.hsv.value, prefix="V", suffix="%");
+        FloatInputPercent(hsv_inputs, *color.w, prefix="A", suffix="%");
 
         rgb_inputs := GetNode(inputs);
         SetSize(rgb_inputs, SizeFill(), SizeFit());
@@ -817,37 +810,33 @@ ColorPicker :: (
 
         rgb_modified: bool;
 
-        r_field := LabelAndContent(rgb_inputs, "R", label_width=SizeFill(0.2));
+        color_input_style := GetStyle("color_input", ColorInputStyle);
+
         r255: u8 = xx clamp(color.x * 255, 0, 255);
-        if IntInput(r_field, *r255, 0, 255, 10) {
+        if IntInput(rgb_inputs, *r255, 0, 255, 10, prefix="R", style=*color_input_style.red_input) {
             rgb_modified = true;
             color.x = r255 / 255.0;
         }
 
-        g_field := LabelAndContent(rgb_inputs, "G", label_width=SizeFill(0.2));
         g255: u8 = xx clamp(color.y * 255, 0, 255);
-        if IntInput(g_field, *g255, 0, 255, 10) {
+        if IntInput(rgb_inputs, *g255, 0, 255, 10, prefix="G", style=*color_input_style.green_input) {
             rgb_modified = true;
             color.y = g255 / 255.0;
         }
 
-        b_field := LabelAndContent(rgb_inputs, "B", label_width=SizeFill(0.2));
         b255: u8 = xx clamp(color.z * 255, 0, 255);
-        if IntInput(b_field, *b255, 0, 255, 10) {
+        if IntInput(rgb_inputs, *b255, 0, 255, 10, prefix="B", style=*color_input_style.blue_input) {
             rgb_modified = true;
             color.z = b255 / 255.0;
         }
 
-        rgba_field := LabelAndContent(rgb_inputs, "A", label_width=SizeFill(0.2));
         a255: u8 = xx clamp(color.w * 255, 0, 255);
-        if IntInput(rgba_field, *a255, 0, 255, 10) {
+        if IntInput(rgb_inputs, *a255, 0, 255, 10, prefix="A", style=*color_input_style.alpha_input) {
             color.w = a255 / 255.0;
         }
 
-        hex_field := LabelAndContent(inputs, "Hex", label_width=SizeFill(0.2));
-
         hex := cast(u32, MakeRGBA8(color));
-        if IntInput(hex_field, *hex, 0, 0xffffffff, flags=.NoDragging, base=16, min_digits=8) {
+        if IntInput(inputs, *hex, 0, 0xffffffff, prefix="#", flags=.NoDragging, base=16, min_digits=8) {
             color.* = ToVec4f(cast(RGBA8, hex));
             modified = true;
         }
@@ -903,7 +892,7 @@ ColorPickerPopup :: (parent: *Node, color: *Vec4f, flags: ColorPickerFlags = 0, 
 
     window := parent.window;
     popup, is_new := GetPopupNode(window, GetID(GetID("color_picker"), parent.id));
-    SetSize(popup, SizePx(400), SizePx(400));
+    SetSize(popup, SizePx(450), SizePx(450));
 
     if is_new {
         BringForward(popup);
@@ -932,7 +921,10 @@ ColorInputFlags :: enum_flags {
 
 ColorInputStyle :: struct {
     label_and_content: LabelAndContentStyle;
-    number_input: TextInputStyle;
+    red_input: TextInputStyle;
+    green_input: TextInputStyle;
+    blue_input: TextInputStyle;
+    alpha_input: TextInputStyle;
     number_input_gap: s8;
     preview_gap: s8;
 }
@@ -996,57 +988,49 @@ ColorInput :: (
         SetLayout(inputs, .LeftToRight);
         SetChildGap(inputs, style.number_input_gap);
 
-        r_field := LabelAndContent(inputs, "R", style=*style.label_and_content);
-
         if flags & .IntegerMode {
             v := cast(u8, clamp(value.x * 255, 0, 255));
 
-            modified |= IntInput(r_field, *v, 0, 255, 10, style=*style.number_input);
+            modified |= IntInput(inputs, *v, 0, 255, 10, prefix="R", style=*style.red_input);
             if modified {
                 value.x = v / 255.0;
             }
         } else {
-            modified |= FloatInput(r_field, *value.x, 0, 1, 0.1, style=*style.number_input);
+            modified |= FloatInput(inputs, *value.x, 0, 1, 0.1, prefix="R", style=*style.red_input);
         }
-
-        g_field := LabelAndContent(inputs, "G", style=*style.label_and_content);
 
         if flags & .IntegerMode {
             v := cast(u8, clamp(value.y * 255, 0, 255));
 
-            modified |= IntInput(g_field, *v, 0, 255, 10, style=*style.number_input);
+            modified |= IntInput(inputs, *v, 0, 255, 10, prefix="G", style=*style.green_input);
             if modified {
                 value.y = v / 255.0;
             }
         } else {
-            modified |= FloatInput(g_field, *value.y, 0, 1, 0.1, style=*style.number_input);
+            modified |= FloatInput(inputs, *value.y, 0, 1, 0.1, prefix="G", style=*style.green_input);
         }
-
-        b_field := LabelAndContent(inputs, "B", style=*style.label_and_content);
 
         if flags & .IntegerMode {
             v := cast(u8, clamp(value.z * 255, 0, 255));
 
-            modified |= IntInput(b_field, *v, 0, 255, 10, style=*style.number_input);
+            modified |= IntInput(inputs, *v, 0, 255, 10, prefix="B", style=*style.blue_input);
             if modified {
                 value.z = v / 255.0;
             }
         } else {
-            modified |= FloatInput(b_field, *value.y, 0, 1, 0.1, style=*style.number_input);
+            modified |= FloatInput(inputs, *value.y, 0, 1, 0.1, prefix="B", style=*style.blue_input);
         }
 
         if !(flags & .NoAlpha) {
-            a_field := LabelAndContent(inputs, "A", style=*style.label_and_content);
-
             if flags & .IntegerMode {
                 v := cast(u8, clamp(value.w * 255, 0, 255));
 
-                modified |= IntInput(a_field, *v, 0, 255, 10, style=*style.number_input);
+                modified |= IntInput(inputs, *v, 0, 255, 10, prefix="A", style=*style.alpha_input);
                 if modified {
                     value.w = v / 255.0;
                 }
             } else {
-                modified |= FloatInput(a_field, *value.w, 0, 1, 0.1, style=*style.number_input);
+                modified |= FloatInput(inputs, *value.w, 0, 1, 0.1, prefix="A", style=*style.alpha_input);
             }
         }
 

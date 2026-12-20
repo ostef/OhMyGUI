@@ -92,13 +92,9 @@ SizeInput :: (parent: *OMG.Node, size: *OMG.Size1D, min: *float, max: *float, mi
     }
 
     if size.kind == .Pixels {
-        OMG.FloatInput(parent, *size.value, 0, 10000, 1);
-        OMG.Text(parent, "px");
+        OMG.FloatInput(parent, *size.value, 0, 10000, 1, suffix="px");
     } else if size.kind == .ParentPercent {
-        value := size.value * 100;
-        OMG.FloatInput(parent, *value, 0, 100, 1);
-        OMG.Text(parent, "\%");
-        size.value = value / 100;
+        OMG.FloatInputPercent(parent, *size.value, suffix="%");
     }
 }
 
@@ -127,30 +123,30 @@ LayoutDemo :: (window: *OMG.Window) {
     }
 
     align_container := OMG.LabelAndContent(container, "Align", label_width=OMG.SizeFit());
-    OMG.FloatInput(align_container, *child_align.x, 0, 1, 0.1);
-    OMG.FloatInput(align_container, *child_align.y, 0, 1, 0.1);
+    OMG.FloatInputPercent(align_container, *child_align.x, prefix="X", suffix="%");
+    OMG.FloatInputPercent(align_container, *child_align.y, prefix="Y", suffix="%");
 
     if subwindow.size.x < 600 {
         container = HorizontalContainer(subwindow);
     }
 
     padding_container := OMG.LabelAndContent(container, "Padding", label_width=OMG.SizeFit());
-    OMG.IntInput(padding_container, *padding.x, OMG.MinValue(s8), OMG.MaxValue(s8));
-    OMG.IntInput(padding_container, *padding.y, OMG.MinValue(s8), OMG.MaxValue(s8));
+    OMG.IntInput(padding_container, *padding.x, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="X", suffix="px");
+    OMG.IntInput(padding_container, *padding.y, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="Y", suffix="px");
 
     if subwindow.size.x < 800 {
         container = HorizontalContainer(subwindow);
     }
 
-    OMG.IntInput(OMG.LabelAndContent(container, "Gap", label_width=OMG.SizeFit()), *child_gap, OMG.MinValue(s8), OMG.MaxValue(s8));
+    OMG.IntInput(OMG.LabelAndContent(container, "Gap", label_width=OMG.SizeFit()), *child_gap, OMG.MinValue(s8), OMG.MaxValue(s8), suffix="px");
 
     OMG.Spacing(subwindow, 15);
 
     container = HorizontalContainer(subwindow);
 
     child_padding_container := OMG.LabelAndContent(container, "Child Padding", label_width=OMG.SizeFit());
-    OMG.IntInput(child_padding_container, *child_padding.x, OMG.MinValue(s8), OMG.MaxValue(s8));
-    OMG.IntInput(child_padding_container, *child_padding.y, OMG.MinValue(s8), OMG.MaxValue(s8));
+    OMG.IntInput(child_padding_container, *child_padding.x, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="X", suffix="px");
+    OMG.IntInput(child_padding_container, *child_padding.y, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="Y", suffix="px");
 
     if subwindow.size.x < 600 {
         container = HorizontalContainer(subwindow);
@@ -374,10 +370,10 @@ DrawingDemo :: (window: *OMG.Window) {
     half_size := ceil(min(preview.size.x, preview.size.y) * 0.5);
 
     radiuses := OMG.LabelAndContent(params, "Radiuses");
-    OMG.FloatInput(radiuses, *box.corner_radiuses.x, 0, half_size, 1);
-    OMG.FloatInput(radiuses, *box.corner_radiuses.y, 0, half_size, 1);
-    OMG.FloatInput(radiuses, *box.corner_radiuses.z, 0, half_size, 1);
-    OMG.FloatInput(radiuses, *box.corner_radiuses.w, 0, half_size, 1);
+    OMG.FloatInput(radiuses, *box.corner_radiuses.x, 0, half_size, 1, prefix="TL", suffix="px");
+    OMG.FloatInput(radiuses, *box.corner_radiuses.y, 0, half_size, 1, prefix="TR", suffix="px");
+    OMG.FloatInput(radiuses, *box.corner_radiuses.z, 0, half_size, 1, prefix="BL", suffix="px");
+    OMG.FloatInput(radiuses, *box.corner_radiuses.w, 0, half_size, 1, prefix="BR", suffix="px");
     OMG.SetCornerRadiuses(preview, box.corner_radiuses);
 
     OMG.ColorInput(OMG.LabelAndContent(params, "Fill Color"), *box.fill_color);
@@ -386,24 +382,24 @@ DrawingDemo :: (window: *OMG.Window) {
     OMG.ColorInput(OMG.LabelAndContent(params, "Border Color"), *box.border_color);
     OMG.SetBorderColor(preview, box.border_color);
 
-    OMG.FloatInput(OMG.LabelAndContent(params, "Border Size"), *box.border_size, 0, half_size, 1);
+    OMG.FloatInput(OMG.LabelAndContent(params, "Border Size"), *box.border_size, 0, half_size, 1, suffix="px");
     OMG.SetBorderSize(preview, box.border_size);
 
-    OMG.FloatInput(OMG.LabelAndContent(params, "Border Inset"), *box.border_inset, -half_size, half_size, 1);
+    OMG.FloatInput(OMG.LabelAndContent(params, "Border Inset"), *box.border_inset, -half_size, half_size, 1, suffix="px");
     OMG.SetBorderInset(preview, box.border_inset);
 
-    OMG.FloatInput(OMG.LabelAndContent(params, "Outer Shadow Size"), *box.outer_shadow_size, 0, 1000, 1);
+    OMG.FloatInput(OMG.LabelAndContent(params, "Outer Shadow Size"), *box.outer_shadow_size, 0, 1000, 1, suffix="px");
     OMG.SetOuterShadowSize(preview, box.outer_shadow_size);
 
     OMG.ColorInput(OMG.LabelAndContent(params, "Outer Shadow Color"), *box.outer_shadow_color);
     OMG.SetOuterShadowColor(preview, box.outer_shadow_color);
 
     offset := OMG.LabelAndContent(params, "Outer Shadow Offset");
-    OMG.FloatInput(offset, *box.outer_shadow_offset.x, 0, half_size, 1);
-    OMG.FloatInput(offset, *box.outer_shadow_offset.y, 0, half_size, 1);
+    OMG.FloatInput(offset, *box.outer_shadow_offset.x, 0, half_size, 1, prefix="X", suffix="px");
+    OMG.FloatInput(offset, *box.outer_shadow_offset.y, 0, half_size, 1, prefix="Y", suffix="px");
     OMG.SetOuterShadowOffset(preview, box.outer_shadow_offset);
 
-    OMG.FloatInput(OMG.LabelAndContent(params, "Inner Shadow Size"), *box.inner_shadow_size, 0, half_size, 1);
+    OMG.FloatInput(OMG.LabelAndContent(params, "Inner Shadow Size"), *box.inner_shadow_size, 0, half_size, 1, suffix="px");
     OMG.SetInnerShadowSize(preview, box.inner_shadow_size);
 
     OMG.ColorInput(OMG.LabelAndContent(params, "Inner Shadow Color"), *box.inner_shadow_color);

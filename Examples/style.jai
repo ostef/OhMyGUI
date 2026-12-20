@@ -124,7 +124,16 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
                         OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
                     }
 
-                    for * color_input.number_input.states {
+                    for * color_input.red_input.states {
+                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
+                    }
+                    for * color_input.green_input.states {
+                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
+                    }
+                    for * color_input.blue_input.states {
+                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
+                    }
+                    for * color_input.alpha_input.states {
                         OMG.SetAlpha(*it.background.fill_colors, g_style_editor_overall_opacity);
                     }
                 }
