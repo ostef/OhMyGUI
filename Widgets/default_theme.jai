@@ -434,7 +434,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         using theme.subwindow;
 
         background.padding = .{10,10,10,10};
-        background.child_gap = .{4,4};
+        background.child_gap = .{6,6};
 
         background.corner_radiuses = rounding_factor * Vec4f.{6,6,6,6};
 
@@ -808,7 +808,8 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         using theme.container;
 
         background.corner_radiuses = Vec4f.{6,6,6,6} * rounding_factor;
-        background.padding = .{1,1,1,1};
+        background.padding = .{10,10,10,10};
+        background.child_gap = .{6,6};
 
         SetColors(*background.border_colors, MakeTone(button_base_background_color, 0.3));
         SetAlpha(*background.border_colors, 0.25);
