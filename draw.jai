@@ -1499,12 +1499,18 @@ DrawBox :: inline (draw_list: *DrawList, box: BoxDrawing, texture: TextureHandle
     );
 
     // Border
+    border_radiuses: Vec4f = .{
+        box.corner_radiuses.x - box.border_inset,
+        box.corner_radiuses.y - box.border_inset,
+        box.corner_radiuses.z - box.border_inset,
+        box.corner_radiuses.w - box.border_inset,
+    };
     DrawRectOutline(
         draw_list,
         InflateRect(box.bounds, -box.border_inset),
         box.border_colors,
         box.border_size,
-        box.corner_radiuses,
+        border_radiuses,
         box.uv_bounds,
         edges=box.border_edges
     );
