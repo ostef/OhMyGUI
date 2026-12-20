@@ -21,6 +21,7 @@ OMG_GL :: #import "OhMyGUI/GL";
 #load "draw.jai";
 #load "style.jai";
 #load "node_editor.jai";
+#load "demo.jai";
 
 g_quit := false;
 g_window: *Window;
@@ -51,8 +52,8 @@ main :: () {
     g_window = CreateWindow("OhMyGUI", "main_window", 1600, 900, enable_custom_window_decorations=true);
     defer DestroyWindow(g_window);
 
-    g_node_graph_window = CreateWindow("Node Graph", "node_graph", 1200, 800, enable_custom_window_decorations=false);
-    defer DestroyWindow(g_node_graph_window);
+    // g_node_graph_window = CreateWindow("Node Graph", "node_graph", 1200, 800, enable_custom_window_decorations=false);
+    // defer DestroyWindow(g_node_graph_window);
 
     OMG_GL.Init();
     defer OMG_GL.Terminate();
@@ -116,8 +117,12 @@ main :: () {
         OMG.DockSpace(root, "dock_space");
 
         WidgetsGallerySubwindow(window);
-        DrawingExamplesSubwindow(window);
+        // DrawingExamplesSubwindow(window);
         StyleEditorSubwindow(window);
+
+        WidgetsDemo(window);
+        LayoutDemo(window);
+        DrawingDemo(window);
 
         if g_node_graph_window {
             ShowNodeGraphWindow(OMG.GetWindow(g_node_graph_window.sdl_window));

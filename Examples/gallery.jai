@@ -220,11 +220,11 @@ InitGallery :: () {
     g_text_font = g_roboto_extended_font;
 }
 
-SlidersGallery :: (parent: *OMG.Node, values: *SliderValues) {
-    SlidersGallery(parent, *values.value, *values.min, *values.max, *values.step);
+SlidersGallery :: (parent: *OMG.Node, axis: OMG.Axis, values: *SliderValues) {
+    SlidersGallery(parent, axis, *values.value, *values.min, *values.max, *values.step);
 }
 
-SlidersGallery :: (parent: *OMG.Node, value: *$T, min: *T, max: *T, step: *T) {
+SlidersGallery :: (parent: *OMG.Node, axis: OMG.Axis, value: *$T, min: *T, max: *T, step: *T) {
     min_max_step_container := OMG.LabelAndContent(parent, "Min, Max, Step");
     OMG.NumberInput(min_max_step_container, min, OMG.MinValue(T), OMG.MaxValue(T), OMG.DefaultStep(T));
     OMG.NumberInput(min_max_step_container, max, OMG.MinValue(T), OMG.MaxValue(T), OMG.DefaultStep(T));
@@ -232,18 +232,18 @@ SlidersGallery :: (parent: *OMG.Node, value: *$T, min: *T, max: *T, step: *T) {
 
     container := OMG.GetNode(parent);
     OMG.SetChildGap(container, parent.child_gap);
-    if g_sliders_axis == .X {
+    if axis == .X {
         OMG.SetLayout(container, .TopToBottom);
         OMG.SetSize(container, OMG.SizeFill(), OMG.SizeFit());
 
         OMG.HorizontalSeparatorText(container, "Normal");
-        OMG.Slider(container, value, min.*, max.*, step.*, axis=g_sliders_axis);
+        OMG.Slider(container, value, min.*, max.*, step.*, axis=axis);
 
         OMG.HorizontalSeparatorText(container, "Knob style");
-        OMG.KnobSlider(container, value, min.*, max.*, step.*, axis=g_sliders_axis);
+        OMG.KnobSlider(container, value, min.*, max.*, step.*, axis=axis);
 
         OMG.HorizontalSeparatorText(container, "Fill style");
-        OMG.FillSlider(container, value, min.*, max.*, step.*, axis=g_sliders_axis);
+        OMG.FillSlider(container, value, min.*, max.*, step.*, axis=axis);
     } else {
         OMG.SetLayout(container, .LeftToRight);
         OMG.SetSize(container, OMG.SizeFill(), OMG.SizePx(300));
@@ -254,7 +254,7 @@ SlidersGallery :: (parent: *OMG.Node, value: *$T, min: *T, max: *T, step: *T) {
         OMG.SetChildAlign(normal, 0.5, 0);
 
         OMG.HorizontalSeparatorText(normal, "Normal");
-        OMG.Slider(normal, value, min.*, max.*, step.*, axis=g_sliders_axis);
+        OMG.Slider(normal, value, min.*, max.*, step.*, axis=axis);
 
         knob := OMG.GetNode(container);
         OMG.SetLayout(knob, .TopToBottom);
@@ -262,7 +262,7 @@ SlidersGallery :: (parent: *OMG.Node, value: *$T, min: *T, max: *T, step: *T) {
         OMG.SetChildAlign(knob, 0.5, 0);
 
         OMG.HorizontalSeparatorText(knob, "Knob style");
-        OMG.KnobSlider(knob, value, min.*, max.*, step.*, axis=g_sliders_axis);
+        OMG.KnobSlider(knob, value, min.*, max.*, step.*, axis=axis);
 
         fill := OMG.GetNode(container);
         OMG.SetLayout(fill, .TopToBottom);
@@ -270,7 +270,7 @@ SlidersGallery :: (parent: *OMG.Node, value: *$T, min: *T, max: *T, step: *T) {
         OMG.SetChildAlign(fill, 0.5, 0);
 
         OMG.HorizontalSeparatorText(fill, "Fill style");
-        OMG.FillSlider(fill, value, min.*, max.*, step.*, axis=g_sliders_axis);
+        OMG.FillSlider(fill, value, min.*, max.*, step.*, axis=axis);
     }
 }
 
@@ -284,7 +284,7 @@ WidgetsGallery :: (parent: *OMG.Node) {
     OMG.PushDisabled(g_disabled);
     defer OMG.PopDisabled();
 
-    scroll_view := OMG.Container(parent, OMG.SizeFill(), OMG.SizeFill(), .NoBackground | .ScrollY | .ScrollbarY);
+    scroll_view := OMG.Container(parent, OMG.SizeFill(), OMG.SizeFill(), flags=.NoBackground | .ScrollY | .ScrollbarY);
 
     buttons := OMG.CollapsingHeader(scroll_view, "Buttons");
     if buttons {
@@ -370,25 +370,25 @@ WidgetsGallery :: (parent: *OMG.Node) {
 
         if #complete g_sliders_data_type == {
         case .Float32;
-            SlidersGallery(sliders, *g_slider_float32);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_float32);
         case .Float64;
-            SlidersGallery(sliders, *g_slider_float64);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_float64);
         case .Int8;
-            SlidersGallery(sliders, *g_slider_s8);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_s8);
         case .Int16;
-            SlidersGallery(sliders, *g_slider_s16);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_s16);
         case .Int32;
-            SlidersGallery(sliders, *g_slider_s32);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_s32);
         case .Int64;
-            SlidersGallery(sliders, *g_slider_s64);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_s64);
         case .UInt8;
-            SlidersGallery(sliders, *g_slider_u8);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_u8);
         case .UInt16;
-            SlidersGallery(sliders, *g_slider_u16);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_u16);
         case .UInt32;
-            SlidersGallery(sliders, *g_slider_u32);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_u32);
         case .UInt64;
-            SlidersGallery(sliders, *g_slider_u64);
+            SlidersGallery(sliders, g_sliders_axis, *g_slider_u64);
         }
     }
 
