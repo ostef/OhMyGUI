@@ -37,7 +37,6 @@ g_widgets_demo: struct {
             UInt32;
             UInt64;
         } = .Int8;
-        axis := OMG.Axis.X;
 
         float32_value: SliderValues(float32);
         float64_value: SliderValues(float64);
@@ -252,7 +251,6 @@ WidgetsDemo :: (window: *OMG.Window) {
     OMG.SetLayout(sliders_container, .TopToBottom);
 
     OMG.EnumCombo(OMG.LabelAndContent(sliders_container, "Type"), *sliders.data_type);
-    OMG.EnumCombo(OMG.LabelAndContent(sliders_container, "Axis"), *sliders.axis);
 
     Sliders :: (parent: *OMG.Node, using values: *SliderValues) {
         min_max_step_container := OMG.LabelAndContent(parent, "Min, Max, Step");
