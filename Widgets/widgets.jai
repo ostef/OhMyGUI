@@ -146,12 +146,28 @@ SeparatorStyle :: struct {
     text: TextStyle;
 }
 
+/**
+ * @brief Invisible spacing node.
+ *
+ * Invisible spacing node that takes into account the parent's child gap.
+ *
+ * @param amount Size of the spacing, must be greater than 2 * parent.child_gap on the layout axis, otherwise this function has no effect.
+ */
 Spacing :: (parent: *Node, amount: float) {
-    node := GetNode(parent);
     if parent.child_layout_mode == .TopToBottom || parent.child_layout_mode == .BottomToTop {
-        SetSize(node, SizeFill(), SizePx(amount));
+        if 2.0 * parent.child_gap.y > amount {
+            return;
+        }
+
+        node := GetNode(parent);
+        SetSize(node, SizeFill(), SizePx(amount - 2.0 * parent.child_gap.y));
     } else {
-        SetSize(node, SizePx(amount), SizeFill());
+        if 2.0 * parent.child_gap.x > amount {
+            return;
+        }
+
+        node := GetNode(parent);
+        SetSize(node, SizePx(amount - 2.0 * parent.child_gap.x), SizeFill());
     }
 }
 
