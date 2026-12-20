@@ -911,8 +911,8 @@ ColorPickerPopup :: (parent: *Node, color: *Vec4f, flags: ColorPickerFlags = 0, 
         popup.offset = .{parent.rect.z, parent.rect.y};
     }
 
-    // Bring forward on mouse release of any element inside the window
-    if IsAnyMouseButtonReleased() && IsInTree(context.omg.mouse_hovered_node, popup) {
+    // Bring forward on mouse press of any element inside the window
+    if IsAnyMouseButtonPressed() && IsInTree(context.omg.mouse_hovered_node, popup) {
         BringForward(popup);
     }
 

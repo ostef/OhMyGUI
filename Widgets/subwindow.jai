@@ -483,8 +483,8 @@ Subwindow :: (
 
         subwindow.flags |= .Focusable | .Scrollable; // Prevent the mouse from getting used through the window
 
-        // Bring forward on mouse release of any element inside the window
-        if IsAnyMouseButtonReleased() && IsInTree(context.omg.mouse_hovered_node, subwindow) {
+        // Bring forward on mouse press of any element inside the window
+        if IsAnyMouseButtonPressed() && IsInTree(context.omg.mouse_hovered_node, subwindow) {
             BringForward(subwindow);
         }
 
