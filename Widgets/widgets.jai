@@ -406,7 +406,7 @@ ContainerFlags :: enum_flags {
     ScrollbarY;
 
     Scroll :: ScrollX | ScrollY;
-    Scollbar :: ScrollbarX | ScrollbarY;
+    Scrollbar :: ScrollbarX | ScrollbarY;
 }
 
 /**
@@ -418,6 +418,18 @@ Container :: (parent: *Node, width: Size1D, height: Size1D, flags: ContainerFlag
     PushDisabled(false);
     defer PopDisabled();
 
+    if !(flags & .Scroll) && !(flags & .Scrollbar) {
+        node := GetNode(parent, location);
+        SetSize(node, width, height);
+        SetLayout(node, parent.child_layout_mode);
+
+        if !(flags & .NoBackground) {
+            Apply(node, style.background);
+        }
+
+        return node, node;
+    }
+
     node := GetNode(parent, location);
     {
         SetSize(node, width, height);
@@ -425,6 +437,7 @@ Container :: (parent: *Node, width: Size1D, height: Size1D, flags: ContainerFlag
 
         if !(flags & .NoBackground) {
             Apply(node, style.background);
+            SetChildGap(node, 0);
         }
 
         content_and_hscrollbar, content_and_vscrollbar: *Node;
@@ -444,11 +457,11 @@ Container :: (parent: *Node, width: Size1D, height: Size1D, flags: ContainerFlag
             content_parent = content_and_vscrollbar;
         }
 
-        content_id := GetID(GetID("content"), node.id);
-        content := GetNode(content_parent, content_id, is_global_id=true);
-        SetSize(content, SizeFill(), SizeFill());
+        content := GetNode(content_parent);
+        SetSize(content, width, height);
         SetLayout(content, parent.child_layout_mode);
-        SetChildGap(content, parent.child_gap);
+        SetChildGap(content, style.background.child_gap);
+        SetPadding(content, style.background.padding);
 
         scroll_view_axes: AxisFlags;
         if flags & .ScrollX {
