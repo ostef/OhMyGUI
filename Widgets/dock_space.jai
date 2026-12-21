@@ -225,8 +225,117 @@ MergeDockNode :: (parent: *DockNode, child_index: int) -> bool {
     return true;
 }
 
+SerializeDockNode :: (serializer: *Serializer, node: *DockNode) {
+    if node.children[0] {
+        BeginMap(serializer, "child0");
+        defer EndMap(serializer);
+
+        SerializeDockNode(serializer, node.children[0]);
+    }
+    if node.children[1] {
+        BeginMap(serializer, "child1");
+        defer EndMap(serializer);
+
+        SerializeDockNode(serializer, node.children[1]);
+    }
+
+    BeginArray(serializer, "docked_subwindows");
+    for node.docked_subwindows {
+        WriteInt(serializer, it);
+    }
+    EndArray(serializer);
+
+    WriteEnum(serializer, "split_dir", node.split_dir);
+    WriteFloat(serializer, "fill_ratio", node.fill_ratio);
+    WriteBool(serializer, "created_by_docking", node.created_by_docking);
+}
+
+DeserializeDockNode :: (deserializer: *Deserializer, parent: *DockNode) -> *DockNode {
+    node := CreateDockNode(parent);
+
+    if BeginMap(deserializer, "child0") {
+        defer EndMap(deserializer);
+
+        node.children[0] = DeserializeDockNode(deserializer, node);
+    }
+    if BeginMap(deserializer, "child1") {
+        defer EndMap(deserializer);
+
+        node.children[1] = DeserializeDockNode(deserializer, node);
+    }
+
+    if BeginArray(deserializer, "docked_subwindows") {
+        defer EndArray(deserializer);
+
+        while !IsAtEndOfArray(deserializer) {
+            id: ID;
+            if !ReadInt(deserializer, *id) {
+                break;
+            }
+
+            array_add(*node.docked_subwindows, id);
+        }
+    }
+
+    ReadEnum(deserializer, "split_dir", *node.split_dir);
+    ReadFloat(deserializer, "fill_ratio", *node.fill_ratio);
+    ReadBool(deserializer, "created_by_docking", *node.created_by_docking);
+
+    return node;
+}
+
 GlobalDockSpaceData :: struct {
     root_dock_nodes: HashMap(ID, *DockNode);
+
+    Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
+        using _ := cast(*GlobalDockSpaceData, data);
+
+        BeginArray(serializer, "root_dock_nodes");
+        defer EndArray(serializer);
+
+        for root_dock_nodes {
+            BeginMap(serializer);
+            defer EndMap(serializer);
+
+            WriteInt(serializer, "id", it_index);
+
+            BeginMap(serializer, "node");
+            defer EndMap(serializer);
+
+            SerializeDockNode(serializer, it);
+        }
+    }
+
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
+        using _ := cast(*GlobalDockSpaceData, data);
+
+        Destroy(node, data);
+
+        if BeginArray(deserializer, "root_dock_nodes") {
+            defer EndArray(deserializer);
+
+            while !IsAtEndOfArray(deserializer) {
+                if !BeginMap(deserializer) {
+                    break;
+                }
+
+                defer EndMap(deserializer);
+
+                id: ID;
+                ReadInt(deserializer, "id", *id);
+
+                if !BeginMap(deserializer, "node") {
+                    break;
+                }
+
+                defer EndMap(deserializer);
+
+                node := DeserializeDockNode(deserializer, null);
+
+                HashMapInsert(*root_dock_nodes, id, node);
+            }
+        }
+    }
 
     Destroy :: (_: *Node, data: *void) {
         using _ := cast(*GlobalDockSpaceData, data);
