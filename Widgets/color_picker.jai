@@ -492,8 +492,36 @@ ColorPreviewStyle :: struct {
     opacity_checkerboard_black: RGBA8;
 }
 
-ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle = null, location := #caller_location) -> *Node {
-    Draw :: (draw_list: *DrawList, node: *Node) -> bool {
+ColorPreviewFlags :: enum_flags {
+    NoOpaquePreview;
+}
+
+ColorPreview :: (parent: *Node, color: RGBA8, flags: ColorPreviewFlags = 0, style: *ColorPreviewStyle = null, location := #caller_location) -> *Node {
+    node := ColorPreview(parent, .{color,color,color,color}, flags, style, location);
+
+    if node == context.omg.mouse_hovered_node {
+        r, g, b, a := GetRGBAU8(color);
+        rgba := ToVec4f(color);
+        hsv := RGBToHSV(rgba.xyz);
+        Tooltip(
+            "R: %  G: %  B: %  A: %\n%, %, %, %\n\n#%",
+            FormatInt.{value=r, minimum_digits=3, padding=" "},
+            FormatInt.{value=g, minimum_digits=3, padding=" "},
+            FormatInt.{value=b, minimum_digits=3, padding=" "},
+            FormatInt.{value=a, minimum_digits=3, padding=" "},
+            FormatFloat.{value=rgba.x, trailing_width=3, zero_removal=.NO},
+            FormatFloat.{value=rgba.y, trailing_width=3, zero_removal=.NO},
+            FormatFloat.{value=rgba.z, trailing_width=3, zero_removal=.NO},
+            FormatFloat.{value=rgba.w, trailing_width=3, zero_removal=.NO},
+            FormatInt.{value=cast(u32, color), base=16, minimum_digits=8},
+        );
+    }
+
+    return node;
+}
+
+ColorPreview :: (parent: *Node, colors: BoxColors, flags: ColorPreviewFlags = .NoOpaquePreview, style: *ColorPreviewStyle = null, location := #caller_location) -> *Node {
+    Draw :: (draw_list: *DrawList, node: *Node, opaque_preview: bool) -> bool {
         if IsClipped(draw_list, node.rect) {
             return false;
         }
@@ -513,27 +541,38 @@ ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle = null, 
             PopClipBox(draw_list);
         }
 
-        left := Vec4f.{xy=node.rect.xy, z=floor(node.rect.x + node.size.x * 0.5), w=node.rect.w};
-        DrawBox(draw_list, .{
-            bounds=left,
-            corner_radiuses=.{node.corner_radiuses.x,0,node.corner_radiuses.z,0},
-            fill_colors=MakeBoxColors(SetAlpha(node.fill_colors.top_left, 1)),
-        });
+        if opaque_preview {
+            left := Vec4f.{xy=node.rect.xy, z=floor(node.rect.x + node.size.x * 0.5), w=node.rect.w};
+            DrawBox(draw_list, .{
+                bounds=left,
+                corner_radiuses=.{node.corner_radiuses.x,0,node.corner_radiuses.z,0},
+                fill_colors=SetAlpha(node.fill_colors, 1),
+            });
 
-        right := Vec4f.{x=left.z, y=left.y, zw=node.rect.zw};
-        DrawBox(draw_list, .{
-            bounds=right,
-            corner_radiuses=.{0,node.corner_radiuses.y,0,node.corner_radiuses.w},
-            fill_colors=node.fill_colors,
-        });
+            right := Vec4f.{x=left.z, y=left.y, zw=node.rect.zw};
+            DrawBox(draw_list, .{
+                bounds=right,
+                corner_radiuses=.{0,node.corner_radiuses.y,0,node.corner_radiuses.w},
+                fill_colors=node.fill_colors,
+            });
 
-        DrawBox(draw_list, .{
-            bounds=node.rect,
-            corner_radiuses=node.corner_radiuses,
-            border_colors=node.border_colors,
-            border_size=node.border_size,
-            border_inset=node.border_inset,
-        });
+            DrawBox(draw_list, .{
+                bounds=node.rect,
+                corner_radiuses=node.corner_radiuses,
+                border_colors=node.border_colors,
+                border_size=node.border_size,
+                border_inset=node.border_inset,
+            });
+        } else {
+            DrawBox(draw_list, .{
+                bounds=node.rect,
+                corner_radiuses=node.corner_radiuses,
+                fill_colors=node.fill_colors,
+                border_colors=node.border_colors,
+                border_size=node.border_size,
+                border_inset=node.border_inset,
+            });
+        }
 
         return true;
     }
@@ -544,28 +583,14 @@ ColorPreview :: (parent: *Node, color: RGBA8, style: *ColorPreviewStyle = null, 
     node.flags |= .Focusable;
 
     SetSize(node, SizePx(50), SizePx(40));
-    SetDraw(node, Draw);
+    if flags & .NoOpaquePreview {
+        SetDraw(node, #bake_arguments Draw(opaque_preview=false));
+    } else {
+        SetDraw(node, #bake_arguments Draw(opaque_preview=true));
+    }
     SetUserData(node, style.*);
     Apply(node, style.box);
-    SetFillColor(node, color);
-
-    if node == context.omg.mouse_hovered_node {
-        r, g, b, a := GetRGBAU8(color);
-        rgba := ToVec4f(color);
-        hsv := RGBToHSV(rgba.xyz);
-        Tooltip(
-            "R: %  G: %  B: %  A: %\n%, %, %, %\n\n#%",
-            FormatInt.{value=r, minimum_digits=3, padding=" "},
-            FormatInt.{value=g, minimum_digits=3, padding=" "},
-            FormatInt.{value=b, minimum_digits=3, padding=" "},
-            FormatInt.{value=a, minimum_digits=3, padding=" "},
-            FormatFloat.{value=rgba.x, trailing_width=3, zero_removal=.NO},
-            FormatFloat.{value=rgba.y, trailing_width=3, zero_removal=.NO},
-            FormatFloat.{value=rgba.z, trailing_width=3, zero_removal=.NO},
-            FormatFloat.{value=rgba.w, trailing_width=3, zero_removal=.NO},
-            FormatInt.{value=cast(u32, color), base=16, minimum_digits=8},
-        );
-    }
+    SetFillColors(node, colors);
 
     return node;
 }
