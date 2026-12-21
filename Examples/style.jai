@@ -14,6 +14,22 @@ g_style_editor_apply_blur_and_transparency_on: enum_flags {
     ComboPopups;
 };
 
+BoxColorsInput :: (parent: *OMG.Node, colors: *OMG.BoxColors, location := #caller_location) -> bool {
+    container := OMG.GetNode(parent, location);
+    OMG.SetLayout(container, .LeftToRight);
+    OMG.SetSize(container, OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetChildGap(container, OMG.GetStyle("label_and_content", OMG.LabelAndContentStyle).child_gap);
+    OMG.SetChildAlign(container, 0, 0.5);
+
+    OMG.IntInput(container, cast(*u32, *colors.top_left), 0, 0xffffffff, base=16, prefix="TL #", flags=.NoDragging);
+    OMG.IntInput(container, cast(*u32, *colors.top_right), 0, 0xffffffff, base=16, prefix="TR #", flags=.NoDragging);
+    OMG.IntInput(container, cast(*u32, *colors.bottom_left), 0, 0xffffffff, base=16, prefix="BL #", flags=.NoDragging);
+    OMG.IntInput(container, cast(*u32, *colors.bottom_right), 0, 0xffffffff, base=16, prefix="BR #", flags=.NoDragging);
+    preview := OMG.ColorPreview(container, colors.*);
+
+    return false;
+}
+
 StyleEditorSubwindow :: (window: *OMG.Window) {
     if !g_style_editor_custom_theme_initialized {
         OMG.SetupDefaultTheme(*g_style_editor_custom_theme, g_style_editor_base_text_size, g_style_editor_base_background_color, g_style_editor_base_accent_color, g_style_editor_rounding_factor);
@@ -172,31 +188,35 @@ Inspect :: (parent: *OMG.Node, name: string, any: Any) {
     if type == type_info(OMG.Vec2f) {
         v := cast(*OMG.Vec2f, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.FloatInput(container, *v.x, -1000, 1000, 1);
-        OMG.FloatInput(container, *v.y, -1000, 1000, 1);
+        OMG.FloatInput(container, *v.x, -1000, 1000, 1, prefix="X");
+        OMG.FloatInput(container, *v.y, -1000, 1000, 1, prefix="Y");
     } else if type == type_info(OMG.Vec4f) {
         v := cast(*OMG.Vec4f, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.FloatInput(container, *v.x, -1000, 1000, 1);
-        OMG.FloatInput(container, *v.y, -1000, 1000, 1);
-        OMG.FloatInput(container, *v.z, -1000, 1000, 1);
-        OMG.FloatInput(container, *v.w, -1000, 1000, 1);
+        OMG.FloatInput(container, *v.x, -1000, 1000, 1, prefix="X");
+        OMG.FloatInput(container, *v.y, -1000, 1000, 1, prefix="Y");
+        OMG.FloatInput(container, *v.z, -1000, 1000, 1, prefix="Z");
+        OMG.FloatInput(container, *v.w, -1000, 1000, 1, prefix="W");
     } else if type == type_info(OMG.Vec2b) {
         v := cast(*OMG.Vec2b, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.IntInput(container, *v.x, OMG.MinValue(s8), OMG.MaxValue(s8), 1);
-        OMG.IntInput(container, *v.y, OMG.MinValue(s8), OMG.MaxValue(s8), 1);
+        OMG.IntInput(container, *v.x, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="X");
+        OMG.IntInput(container, *v.y, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Y");
     } else if type == type_info(OMG.Vec4b) {
         v := cast(*OMG.Vec4b, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.IntInput(container, *v.x, OMG.MinValue(s8), OMG.MaxValue(s8), 1);
-        OMG.IntInput(container, *v.y, OMG.MinValue(s8), OMG.MaxValue(s8), 1);
-        OMG.IntInput(container, *v.z, OMG.MinValue(s8), OMG.MaxValue(s8), 1);
-        OMG.IntInput(container, *v.w, OMG.MinValue(s8), OMG.MaxValue(s8), 1);
+        OMG.IntInput(container, *v.x, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="X");
+        OMG.IntInput(container, *v.y, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Y");
+        OMG.IntInput(container, *v.z, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Z");
+        OMG.IntInput(container, *v.w, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="W");
     } else if type == type_info(OMG.RGBA8) {
         color := cast(*OMG.RGBA8, ptr);
         container := OMG.LabelAndContent(parent, name);
         OMG.ColorInput(container, color);
+    } else if type == type_info(OMG.BoxColors) {
+        color := cast(*OMG.BoxColors, ptr);
+        container := OMG.LabelAndContent(parent, name);
+        BoxColorsInput(container, color);
     } else if type.type == {
     case .FLOAT;
         container := OMG.LabelAndContent(parent, name);
