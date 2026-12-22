@@ -39,13 +39,6 @@ g_layout_demo: struct {
 g_widgets_demo: struct {
     disable_all_widgets: bool;
 
-    text_input: struct {
-        int_value: int;
-        x: float;
-        y: float;
-        z: float;
-    }
-
     sliders: struct {
         data_type: enum {
             Float32;
@@ -74,6 +67,8 @@ g_widgets_demo: struct {
 
     text_inputs: struct {
         show_password := false;
+        float_value := PI;
+        float_input_flags: OMG.NumberInputFlags;
         color: OMG.Vec4f = .{1,1,1,1};
         color_input_flags: OMG.ColorInputFlags;
     }
@@ -539,6 +534,10 @@ WidgetsDemo :: (window: *OMG.Window) {
 
     _, show_toggle := OMG.Toggle(password_field, ifx text_inputs.show_password then g_icons.eye else g_icons.eye_closed, 16, *text_inputs.show_password);
     OMG.FocusTooltip(show_toggle, ifx text_inputs.show_password then "Hide password" else "Show password");
+
+    float_input_container := OMG.LabelAndContent(inputs, "Value");
+    OMG.FloatInput(float_input_container, *text_inputs.float_value, 0, 100, 0.01, flags=text_inputs.float_input_flags);
+    OMG.EnumCombo(float_input_container, *text_inputs.float_input_flags);
 
     OMG.EnumCombo(OMG.LabelAndContent(inputs, "ColorInput Flags"), *text_inputs.color_input_flags);
     OMG.ColorInput(inputs, *text_inputs.color, flags=text_inputs.color_input_flags);
