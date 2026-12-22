@@ -164,6 +164,27 @@ Button :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, s
 }
 
 /**
+ * @brief Button widget with icon.
+ */
+Button :: (parent: *Node, icon: TextureHandle, icon_size: float, style: *ButtonStyle = null, location := #caller_location) -> clicked: bool, *Node {
+    EnsureStyle(*style, "button");
+
+    clicked, node := Button(parent, SizeFit(), SizeFit(), style, location);
+
+    icon_node := GetNode(node, "icon");
+    SetSize(icon_node, SizePx(icon_size), SizePx(icon_size));
+
+    state := GetState(node);
+
+    if icon {
+        SetImage(icon_node, icon);
+        SetFillColor(icon_node, style.states[state].text.text_color);
+    }
+
+    return clicked, node;
+}
+
+/**
  * @brief Empty toggle button widget.
  */
 Toggle :: (parent: *Node, width: Size1D, height: Size1D, value: *bool, style: *ButtonStyle = null, location := #caller_location) -> clicked: bool, *Node {
@@ -234,6 +255,27 @@ Toggle :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, v
     state := GetState(node);
 
     Apply(text_node, style.states[state].text);
+
+    if icon {
+        SetImage(icon_node, icon);
+        SetFillColor(icon_node, style.states[state].text.text_color);
+    }
+
+    return clicked, node;
+}
+
+/**
+ * @brief Toggle widget with icon.
+ */
+Toggle :: (parent: *Node, icon: TextureHandle, icon_size: float, value: *bool, style: *ButtonStyle = null, location := #caller_location) -> clicked: bool, *Node {
+    EnsureStyle(*style, "toggle");
+
+    clicked, node := Toggle(parent, SizeFit(), SizeFit(), value, style, location);
+
+    icon_node := GetNode(node, "icon");
+    SetSize(icon_node, SizePx(icon_size), SizePx(icon_size));
+
+    state := GetState(node);
 
     if icon {
         SetImage(icon_node, icon);
