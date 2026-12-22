@@ -33,6 +33,8 @@ g_layout_demo: struct {
 }
 
 g_widgets_demo: struct {
+    disable_all_widgets: bool;
+
     text_input: struct {
         int_value: int;
         x: float;
@@ -274,27 +276,37 @@ WidgetsDemo :: (window: *OMG.Window) {
 
     w, h := OMG.GetWindowSize(window);
 
-    subwindow := OMG.Subwindow(window, "Widgets", "widgets", initial_size=.{w * 0.9, h * 0.9});
+    subwindow, subwindow_menu_container := OMG.Subwindow(window, "Widgets", "widgets", initial_size=.{w * 0.9, h * 0.9});
     if !subwindow {
         return;
     }
+
+    menu_bar := OMG.MenuBar(subwindow_menu_container, "menu_bar");
+    if OMG.MenuItem(menu_bar, "Disable All Widgets", selected=disable_all_widgets) {
+        disable_all_widgets = !disable_all_widgets;
+    }
+
+    OMG.PushDisabled(disable_all_widgets);
+    defer OMG.PopDisabled();
 
     left, right: *OMG.Node;
     if subwindow.size.x > 1000 {
         OMG.SetLayout(subwindow, .LeftToRight);
 
         left = OMG.GetNode(subwindow);
-        OMG.SetSize(left, OMG.SizeFill(), OMG.SizeFill());
+        OMG.SetSize(left, OMG.SizeFill(), OMG.SizeFit());
         OMG.SetChildGap(left, subwindow.child_gap);
         OMG.SetLayout(left, .TopToBottom);
 
         right = OMG.GetNode(subwindow);
-        OMG.SetSize(right, OMG.SizeFill(), OMG.SizeFill());
+        OMG.SetSize(right, OMG.SizeFill(), OMG.SizeFit());
         OMG.SetChildGap(right, subwindow.child_gap);
         OMG.SetLayout(right, .TopToBottom);
     } else {
         left = subwindow;
         right = subwindow;
+
+        OMG.SetLayout(subwindow, .TopToBottom);
     }
 
     buttons := OMG.Container(left, OMG.SizeFill(), OMG.SizeFit());
