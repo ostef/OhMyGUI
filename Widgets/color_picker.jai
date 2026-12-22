@@ -595,6 +595,84 @@ ColorPreview :: (parent: *Node, colors: BoxColors, flags: ColorPreviewFlags = .N
     return node;
 }
 
+ColorPreviewInput :: (
+    parent: *Node,
+    value: *RGBA8,
+    flags: ColorPreviewFlags = 0,
+    picker_flags: ColorPickerFlags = 0,
+    style: *ColorPreviewStyle = null,
+    location := #caller_location
+) -> modified: bool, *Node {
+    rgba := ToVec4f(value.*);
+
+    modified, preview := ColorPreviewInput(parent, *rgba, flags, picker_flags, style, location);
+
+    if modified {
+        value.* = MakeRGBA8(rgba);
+    }
+
+    return modified, preview;
+}
+
+ColorPreviewInput :: (
+    parent: *Node,
+    value: *Vec3f,
+    flags: ColorPreviewFlags = 0,
+    picker_flags: ColorPickerFlags = 0,
+    style: *ColorPreviewStyle = null,
+    location := #caller_location
+) -> modified: bool, *Node {
+    rgba := Vec4f.{xyz=value.*, w=1};
+
+    modified, preview := ColorPreviewInput(parent, *rgba, flags, picker_flags | .NoAlpha, style, location);
+
+    if modified {
+        value.* = rgba.xyz;
+    }
+
+    return modified, preview;
+}
+
+ColorPreviewInput :: (
+    parent: *Node,
+    value: *Vec4f,
+    flags: ColorPreviewFlags = 0,
+    picker_flags: ColorPickerFlags = 0,
+    style: *ColorPreviewStyle = null,
+    location := #caller_location
+) -> bool, *Node {
+    preview := ColorPreview(parent, MakeRGBA8(value.*), flags, style, location);
+
+    modified: bool;
+
+    preview_button := ButtonBehavior(preview);
+    if preview_button.released || preview.state_flags & .ActiveLastFrame {
+        preview.state_flags |= .Active;
+    }
+
+    popup_root := GetPopupRoot(preview.window);
+    popup_id := GetID(GetID("color_picker"), preview.id);
+    prev_popup := FindPrevFrameNode(popup_root, popup_id);
+
+    should_deactivate := IsKeyPressed(.Escape);
+    if prev_popup && preview.state_flags & .ActiveLastFrame && !(preview.state_flags & .Focused) && IsAnyMouseButtonPressed() {
+        should_deactivate ||= !IsInTree(context.omg.mouse_hovered_node, prev_popup);
+    }
+
+    if preview.state_flags & .Active {
+        if ColorPickerPopup(preview, value, picker_flags) {
+            modified = true;
+        }
+    }
+
+    // Deactivate on the next frame so active text input gets submitted
+    if should_deactivate {
+        preview.state_flags &= ~.Active;
+    }
+
+    return modified, preview;
+}
+
 PickColorButton :: (parent: *Node, color: *Vec4f, previous_color: Vec4f, data: *ColorPickerData, location := #caller_location) -> bool, *Node {
     modified := data.picking_color;
 
@@ -1060,38 +1138,15 @@ ColorInput :: (
         }
 
         if !(flags & .NoPreview) {
-            preview := ColorPreview(parent, MakeRGBA8(value.*));
-
             if !(flags & .NoColorPickerPopup) {
-                preview_button := ButtonBehavior(preview);
-                if preview_button.released || preview.state_flags & .ActiveLastFrame {
-                    preview.state_flags |= .Active;
+                picker_flags: ColorPickerFlags;
+                if flags & .NoAlpha {
+                    picker_flags |= .NoAlpha;
                 }
 
-                popup_root := GetPopupRoot(preview.window);
-                popup_id := GetID(GetID("color_picker"), preview.id);
-                prev_popup := FindPrevFrameNode(popup_root, popup_id);
-
-                should_deactivate := IsKeyPressed(.Escape);
-                if prev_popup && preview.state_flags & .ActiveLastFrame && !(preview.state_flags & .Focused) && IsAnyMouseButtonPressed() {
-                    should_deactivate ||= !IsInTree(context.omg.mouse_hovered_node, prev_popup);
-                }
-
-                if preview.state_flags & .Active {
-                    picker_flags: ColorPickerFlags;
-                    if flags & .NoAlpha {
-                        picker_flags |= .NoAlpha;
-                    }
-
-                    if ColorPickerPopup(preview, value, picker_flags) {
-                        modified = true;
-                    }
-                }
-
-                // Deactivate on the next frame so active text input gets submitted
-                if should_deactivate {
-                    preview.state_flags &= ~.Active;
-                }
+                modified |= ColorPreviewInput(parent, value, picker_flags=picker_flags);
+            } else {
+                ColorPreview(parent, MakeRGBA8(value.*));
             }
         }
     }

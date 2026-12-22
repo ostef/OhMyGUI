@@ -226,8 +226,8 @@ Lorem_Ipsum3 :: "Proin sagittis quis risus et venenatis. Nulla blandit nulla ac 
 g_drawing_demo: struct {
     box: struct {
         corner_radiuses := OMG.Vec4f.{10,10,10,10};
-        fill_color: OMG.RGBA8 = 0xa100ddff;
-        border_color: OMG.RGBA8 = 0xdf61a4ff;
+        fill_colors: OMG.BoxColors = .{0xff0013ff, 0xff1f00ff, 0xff9a00ff, 0xff5000ff};
+        border_colors: OMG.BoxColors = .{0xffc000ff, 0xff9200ff, 0xffba00ff, 0xff7400ff};
         border_size := 6.0;
         border_inset: float;
         outer_shadow_offset := OMG.Vec2f.{0,0};
@@ -724,13 +724,29 @@ DrawingDemo :: (window: *OMG.Window) {
         return;
     }
 
+    left, right: *OMG.Node;
+    if subwindow.size.x > 1000 {
+        OMG.SetLayout(subwindow, .LeftToRight);
+
+        left = OMG.GetNode(subwindow);
+        OMG.SetSize(left, OMG.SizeFill(), OMG.SizeFill());
+        OMG.SetChildGap(left, subwindow.child_gap);
+        OMG.SetLayout(left, .TopToBottom);
+
+        right = OMG.GetNode(subwindow);
+        OMG.SetSize(right, OMG.SizeFill(), OMG.SizeFill());
+        OMG.SetChildGap(right, subwindow.child_gap);
+        OMG.SetLayout(right, .TopToBottom);
+    } else {
+        left = subwindow;
+        right = subwindow;
+
+        OMG.SetLayout(subwindow, .TopToBottom);
+    }
+
     base_color := OMG.GetStyle("base", OMG.BoxStyle).fill_colors.top_left;
 
-    box_drawing := OMG.Container(subwindow, OMG.SizeFill(), OMG.SizeFill());
-    OMG.SetLayout(box_drawing, .LeftToRight);
-    OMG.SetChildGap(box_drawing, 20);
-
-    params := OMG.GetNode(box_drawing);
+    params := OMG.GetNode(left);
     OMG.SetLayout(params, .TopToBottom);
     OMG.SetChildGap(params, subwindow.child_gap);
     OMG.SetSize(params, OMG.SizeFill(), OMG.SizeFit());
@@ -740,7 +756,7 @@ DrawingDemo :: (window: *OMG.Window) {
         it.* = OMG.MakeTone(base_color, 0.3);
     }
 
-    preview_container := OMG.Container(box_drawing, OMG.SizeFill(), OMG.SizeFill(), style=*preview_container_style);
+    preview_container := OMG.Container(right, OMG.SizeFill(), OMG.SizeFill(), style=*preview_container_style);
     OMG.SetLayout(preview_container, .TopToBottom);
     OMG.SetChildGap(preview_container, subwindow.child_gap);
     OMG.SetChildAlign(preview_container, 0.5, 0.5);
@@ -758,11 +774,11 @@ DrawingDemo :: (window: *OMG.Window) {
     OMG.FloatInput(radiuses, *box.corner_radiuses.w, 0, half_size, 1, prefix="BR", suffix="px");
     OMG.SetCornerRadiuses(preview, box.corner_radiuses);
 
-    OMG.ColorInput(OMG.LabelAndContent(params, "Fill Color"), *box.fill_color);
-    OMG.SetFillColor(preview, box.fill_color);
+    BoxColorsInput(OMG.LabelAndContent(params, "Fill Color"), *box.fill_colors);
+    OMG.SetFillColors(preview, box.fill_colors);
 
-    OMG.ColorInput(OMG.LabelAndContent(params, "Border Color"), *box.border_color);
-    OMG.SetBorderColor(preview, box.border_color);
+    BoxColorsInput(OMG.LabelAndContent(params, "Border Color"), *box.border_colors);
+    OMG.SetBorderColors(preview, box.border_colors);
 
     OMG.FloatInput(OMG.LabelAndContent(params, "Border Size"), *box.border_size, 0, half_size, 1, suffix="px");
     OMG.SetBorderSize(preview, box.border_size);

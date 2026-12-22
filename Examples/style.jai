@@ -21,10 +21,13 @@ BoxColorsInput :: (parent: *OMG.Node, colors: *OMG.BoxColors, location := #calle
     OMG.SetChildGap(container, OMG.GetStyle("label_and_content", OMG.LabelAndContentStyle).child_gap);
     OMG.SetChildAlign(container, 0, 0.5);
 
-    OMG.IntInput(container, cast(*u32, *colors.top_left), 0, 0xffffffff, base=16, prefix="TL #", flags=.NoDragging);
-    OMG.IntInput(container, cast(*u32, *colors.top_right), 0, 0xffffffff, base=16, prefix="TR #", flags=.NoDragging);
-    OMG.IntInput(container, cast(*u32, *colors.bottom_left), 0, 0xffffffff, base=16, prefix="BL #", flags=.NoDragging);
-    OMG.IntInput(container, cast(*u32, *colors.bottom_right), 0, 0xffffffff, base=16, prefix="BR #", flags=.NoDragging);
+    OMG.ColorPreviewInput(container, *colors.top_left);
+    OMG.ColorPreviewInput(container, *colors.top_right);
+    OMG.ColorPreviewInput(container, *colors.bottom_left);
+    OMG.ColorPreviewInput(container, *colors.bottom_right);
+
+    OMG.Spacing(container, 20);
+
     preview := OMG.ColorPreview(container, colors.*);
 
     return false;
