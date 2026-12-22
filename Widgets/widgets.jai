@@ -28,7 +28,7 @@ LabelAndContent :: (
     parent: *Node,
     label: string,
     width: Size1D = .{kind=.FillParent, value=1},
-    label_width: Size1D = .{kind=.FillParent, value=0.6},
+    label_width: Size1D = .{kind=.FillParent, value=0.5},
     style: *LabelAndContentStyle = null,
     location := #caller_location
 ) -> *Node, container: *Node {
@@ -114,12 +114,25 @@ ClickableTextStyle :: StateStyle(ClickableTextStateStyle);
 /**
  * @brief Clickable text widget with string formatting.
  */
-ClickableText :: (parent: *Node, fmt_str: string, args: ..Any, style: *ClickableTextStyle = null, location := #caller_location) -> clicked: bool, double_clicked: bool, *Node {
+ClickableText :: (parent: *Node, fmt_str: string, args: ..Any, flags: TextFlags = 0, style: *ClickableTextStyle = null, location := #caller_location) -> clicked: bool, double_clicked: bool, *Node {
     EnsureStyle(*style, "clickable_text");
 
     node := GetNode(parent, location);
     SetText(node, tprint(fmt_str, ..args));
-    SetSize(node, SizeFit(), SizeFit()); // Fit text
+
+    if flags & .Wrap {
+        node.flags |= .WrapText;
+    }
+    if flags & .Justify {
+        node.flags |= .JustifyText;
+    }
+
+    if flags & .Wrap {
+        SetWidth(node, SizeFill());
+    } else {
+        SetWidth(node, SizeFit());
+    }
+    SetHeight(node, SizeFit());
 
     button := ButtonBehavior(node);
 
