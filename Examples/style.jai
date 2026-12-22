@@ -188,7 +188,7 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
         OMG.PushID(OMG.GetID(it.name));
         defer OMG.PopID();
 
-        Inspect(subwindow, Capitalize(it.name ,, temp), it.value);
+        Inspect(subwindow, OMG.Capitalize(it.name ,, temp), it.value);
     }
 }
 
@@ -286,42 +286,7 @@ Inspect :: (parent: *OMG.Node, name: string, any: Any) {
             member: Any;
             member.value_pointer = ptr + it.offset_in_bytes;
             member.type = it.type;
-            Inspect(container, Capitalize(it.name ,, temp), member);
+            Inspect(container, OMG.Capitalize(it.name ,, temp), member);
         }
     }
-}
-
-Capitalize :: (str: string) -> string {
-    is_upper :: (byte: u8) -> bool {
-        if byte >= #char "A" && byte <= #char "Z" {
-            return true;
-        }
-
-        return false;
-    }
-
-    buffer: [..]u8;
-    array_reserve(*buffer, str.count);
-
-    first_letter := true;
-    for i: 0..str.count - 1 {
-        c := str[i];
-        if is_alpha(c) {
-            if first_letter {
-                c = to_upper(c);
-                first_letter = false;
-            } else if is_upper(c) && !is_upper(str[i - 1]) {
-                array_add(*buffer, #char " ");
-            }
-        }
-
-        if c == #char "_" {
-            c = #char " ";
-            first_letter = true;
-        }
-
-        array_add(*buffer, c);
-    }
-
-    return xx buffer;
 }

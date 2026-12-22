@@ -9,6 +9,43 @@ ComboStyle :: struct {
     };
 }
 
+Capitalize :: (str: string) -> string {
+    buffer: [..]u8;
+    Capitalize(*buffer, str);
+
+    return xx buffer;
+}
+
+Capitalize :: (buffer: *[..]u8, str: string) {
+    is_upper :: (byte: u8) -> bool {
+        if byte >= #char "A" && byte <= #char "Z" {
+            return true;
+        }
+
+        return false;
+    }
+
+    first_letter := true;
+    for i: 0..str.count - 1 {
+        c := str[i];
+        if is_alpha(c) {
+            if first_letter {
+                c = to_upper(c);
+                first_letter = false;
+            } else if is_upper(c) && !is_upper(str[i - 1]) {
+                array_add(buffer, #char " ");
+            }
+        }
+
+        if c == #char "_" {
+            c = #char " ";
+            first_letter = true;
+        }
+
+        array_add(buffer, c);
+    }
+}
+
 EnumAsString :: (value: Any) -> string {
     if !value.type || value.type.type != .ENUM {
         return tprint("%", value);
@@ -28,7 +65,7 @@ EnumAsString :: (value: Any) -> string {
         if int_value == 0 {
             for type.values {
                 if it == 0 {
-                    return type.names[it_index];
+                    return Capitalize(type.names[it_index] ,, temp);
                 }
             }
 
@@ -61,7 +98,7 @@ EnumAsString :: (value: Any) -> string {
             if buffer.count > 0 {
                 append(*buffer, ", ");
             }
-            append(*buffer, type.names[it_index]);
+            Capitalize(*buffer, type.names[it_index]);
         }
 
         unmatched := int_value & ~printed_flags;
@@ -78,7 +115,7 @@ EnumAsString :: (value: Any) -> string {
     } else {
         for type.values {
             if it == int_value {
-                return type.names[it_index];
+                return Capitalize(type.names[it_index] ,, temp);
             }
         }
 
@@ -127,10 +164,10 @@ EnumCombo :: inline (
             item := info.values[index];
             selected := (value64 & item) == item;
 
-            return info.names[index], selected;
+            return Capitalize(info.names[index] ,, temp), selected;
         } else {
             _, value_index := array_find(info.values, value64);
-            return info.names[index], index == value_index;
+            return Capitalize(info.names[index] ,, temp), index == value_index;
         }
     }
 
