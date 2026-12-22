@@ -1,3 +1,19 @@
+g_icons: struct {
+    gear: OMG.TextureHandle;
+    magnifying_glass: OMG.TextureHandle;
+    bin: OMG.TextureHandle;
+    floppy: OMG.TextureHandle;
+}
+
+LoadIcons :: () {
+    using g_icons;
+
+    gear = OMG.LoadImageFromFile("Assets/Gear_32x32.png");
+    magnifying_glass = OMG.LoadImageFromFile("Assets/MagnifyingGlass_32x32.png");
+    bin = OMG.LoadImageFromFile("Assets/Bin_32x32.png");
+    floppy = OMG.LoadImageFromFile("Assets/Floppy_32x32.png");
+}
+
 g_layout_demo: struct {
     layout_mode := OMG.LayoutMode.LeftToRight;
     padding := OMG.Vec2b.{20,20};
@@ -290,7 +306,13 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.Button(container, "Accept", style=OMG.GetStyle("button_positive", OMG.ButtonStyle));
         OMG.Button(container, "Cancel", style=OMG.GetStyle("button_negative", OMG.ButtonStyle));
 
-        container = HorizontalContainer(OMG.LabelAndContent(buttons, "Built-in icon buttons", OMG.SizeFill(0.1)));
+        container = HorizontalContainer(OMG.LabelAndContent(buttons, "With icons", OMG.SizeFill(0.1)));
+        OMG.Button(container, g_icons.floppy, 16, "Save", style=OMG.GetStyle("button_accent", OMG.ButtonStyle));
+        OMG.Button(container, g_icons.bin, 16, "Delete", style=OMG.GetStyle("button_negative", OMG.ButtonStyle));
+        OMG.Button(container, g_icons.gear, 16, "Settings");
+        OMG.Button(container, g_icons.magnifying_glass, 16, "Search");
+
+        container = HorizontalContainer(OMG.LabelAndContent(buttons, "Built-in small icon buttons", OMG.SizeFill(0.1)));
 
         btn: *OMG.Node;
         _, btn = OMG.CollapseButton(container, 25);

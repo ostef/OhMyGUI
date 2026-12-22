@@ -59,6 +59,7 @@ main :: () {
     defer OMG_GL.Terminate();
 
     InitGallery();
+    LoadIcons();
 
     program_start := current_time_monotonic();
     g_delta_time = 1 / 60.0;
