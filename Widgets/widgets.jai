@@ -77,6 +77,15 @@ TextFlags :: enum_flags u32 {
 }
 
 /**
+ * @brief Header text widget with string formatting.
+ */
+Header :: (parent: *Node, fmt_str: string, args: ..Any, flags: TextFlags = 0, style: *TextStyle = null, location := #caller_location) -> *Node {
+    EnsureStyle(*style, "header");
+
+    return Text(parent, fmt_str, ..args, flags=flags, style=style, location=location);
+}
+
+/**
  * @brief Text widget with string formatting.
  */
 Text :: (parent: *Node, fmt_str: string, args: ..Any, flags: TextFlags = 0, style: *TextStyle = null, location := #caller_location) -> *Node {
@@ -407,6 +416,8 @@ SetContentScrollY :: inline (node: *Node, value: float) {
 
 ContainerStyle :: struct {
     background: BoxStyle;
+    header: TextStyle;
+    header_padding: Vec4b;
     horizontal_scrollbar: ScrollbarStyle;
     vertical_scrollbar: ScrollbarStyle;
 }
@@ -425,76 +436,82 @@ ContainerFlags :: enum_flags {
 /**
  * @brief Container widget that can be scrolled via the mouse wheel or scrollbars.
  */
-Container :: (parent: *Node, width: Size1D, height: Size1D, flags: ContainerFlags = 0, style: *ContainerStyle = null, location := #caller_location) -> contents: *Node, container: *Node {
+Container :: (parent: *Node, width: Size1D, height: Size1D, flags: ContainerFlags = 0, style: *ContainerStyle = null, location := #caller_location) -> content: *Node, container: *Node {
+    content, container := Container(parent, "", width, height, flags, style, location);
+    return content, container;
+}
+
+/**
+ * @brief Container widget that can be scrolled via the mouse wheel or scrollbars.
+ */
+Container :: (parent: *Node, header: string, width: Size1D, height: Size1D, flags: ContainerFlags = 0, style: *ContainerStyle = null, location := #caller_location) -> content: *Node, container: *Node {
     EnsureStyle(*style, "container");
 
     PushDisabled(false);
     defer PopDisabled();
 
-    if !(flags & .Scroll) && !(flags & .Scrollbar) {
-        node := GetNode(parent, location);
-        SetSize(node, width, height);
-        SetLayout(node, parent.child_layout_mode);
-
-        if !(flags & .NoBackground) {
-            Apply(node, style.background);
-        }
-
-        return node, node;
-    }
-
     node := GetNode(parent, location);
-    {
-        SetSize(node, width, height);
-        SetLayout(node, .None);
+    SetSize(node, width, height);
+    SetLayout(node, .TopToBottom);
 
-        if !(flags & .NoBackground) {
-            Apply(node, style.background);
-            SetChildGap(node, 0);
-        }
-
-        content_and_hscrollbar, content_and_vscrollbar: *Node;
-        content_parent := node;
-
-        if flags & .ScrollbarX {
-            content_and_hscrollbar = GetNode(content_parent, "content_and_hscrollbar");
-            SetLayout(content_and_hscrollbar, .TopToBottom);
-            SetSize(content_and_hscrollbar, SizeFill(), SizeFill());
-            content_parent = content_and_hscrollbar;
-        }
-
-        if flags & .ScrollbarY {
-            content_and_vscrollbar = GetNode(content_parent, "content_and_vscrollbar");
-            SetLayout(content_and_vscrollbar, .LeftToRight);
-            SetSize(content_and_vscrollbar, SizeFill(), SizeFill());
-            content_parent = content_and_vscrollbar;
-        }
-
-        content := GetNode(content_parent);
-        SetSize(content, width, height);
-        SetLayout(content, parent.child_layout_mode);
-        SetChildGap(content, style.background.child_gap);
-        SetPadding(content, style.background.padding);
-
-        scroll_view_axes: AxisFlags;
-        if flags & .ScrollX {
-            scroll_view_axes |= .X;
-        }
-        if flags & .ScrollY {
-            scroll_view_axes |= .Y;
-        }
-
-        ScrollViewBehavior(content, scroll_view_axes);
-
-        if (flags & .ScrollbarX) && content.children_size.x > 0 && content.children_size.x > content.size.x - content.padding.x - content.padding.z {
-            Scrollbar(content_and_hscrollbar, content, .X, style=*style.horizontal_scrollbar);
-        }
-        if (flags & .ScrollbarY) && content.children_size.y > 0 && content.children_size.y > content.size.y - content.padding.y - content.padding.w {
-            Scrollbar(content_and_vscrollbar, content, .Y, style=*style.vertical_scrollbar);
-        }
-
-        return content, node;
+    if !(flags & .NoBackground) {
+        Apply(node, style.background);
     }
+
+    SetChildGap(node, 0);
+    SetPadding(node, 0, 0);
+
+    if header {
+        header_container := GetNode(node);
+        SetSize(header_container, SizeFit(), SizeFit());
+        SetPadding(header_container, style.header_padding);
+
+        Header(header_container, "%", header);
+    }
+
+    content_and_hscrollbar, content_and_vscrollbar: *Node;
+    content_parent := node;
+
+    if flags & .ScrollbarX {
+        content_and_hscrollbar = GetNode(content_parent, "content_and_hscrollbar");
+        SetLayout(content_and_hscrollbar, .TopToBottom);
+        SetSize(content_and_hscrollbar, SizeFill(), SizeFill());
+        content_parent = content_and_hscrollbar;
+    }
+
+    if flags & .ScrollbarY {
+        content_and_vscrollbar = GetNode(content_parent, "content_and_vscrollbar");
+        SetLayout(content_and_vscrollbar, .LeftToRight);
+        SetSize(content_and_vscrollbar, SizeFill(), SizeFill());
+        content_parent = content_and_vscrollbar;
+    }
+
+    content := GetNode(content_parent);
+    SetSize(content, width, height);
+    SetChildGap(content, style.background.child_gap);
+    SetPadding(content, style.background.padding);
+    SetLayout(content, parent.child_layout_mode);
+
+    scroll_view_axes: AxisFlags;
+    if flags & .ScrollX {
+        scroll_view_axes |= .X;
+    }
+    if flags & .ScrollY {
+        scroll_view_axes |= .Y;
+    }
+
+    if flags & .Scroll {
+        ScrollViewBehavior(content, scroll_view_axes);
+    }
+
+    if (flags & .ScrollbarX) && content.children_size.x > 0 && content.children_size.x > content.size.x - content.padding.x - content.padding.z {
+        Scrollbar(content_and_hscrollbar, content, .X, style=*style.horizontal_scrollbar);
+    }
+    if (flags & .ScrollbarY) && content.children_size.y > 0 && content.children_size.y > content.size.y - content.padding.y - content.padding.w {
+        Scrollbar(content_and_vscrollbar, content, .Y, style=*style.vertical_scrollbar);
+    }
+
+    return content, node;
 }
 
 /**

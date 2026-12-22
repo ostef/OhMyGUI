@@ -401,7 +401,7 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.SetLayout(subwindow, .TopToBottom);
     }
 
-    buttons := OMG.Container(left, OMG.SizeFill(), OMG.SizeFit());
+    buttons := OMG.Container(left, "Buttons", OMG.SizeFill(), OMG.SizeFit());
     OMG.SetLayout(buttons, .TopToBottom);
     {
         container := HorizontalContainer(OMG.LabelAndContent(buttons, "Default buttons", OMG.SizeFill(0.1)));
@@ -442,7 +442,7 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.FocusTooltip(btn, "Chevron Right");
     }
 
-    sliders_container := OMG.Container(right, OMG.SizeFill(), OMG.SizeFit());
+    sliders_container := OMG.Container(right, "Sliders", OMG.SizeFill(), OMG.SizeFit());
     OMG.SetLayout(sliders_container, .TopToBottom);
 
     OMG.EnumCombo(OMG.LabelAndContent(sliders_container, "Type"), *sliders.data_type);
@@ -525,7 +525,7 @@ WidgetsDemo :: (window: *OMG.Window) {
         Sliders(sliders_container, *sliders.u64_value);
     }
 
-    inputs := OMG.Container(left, OMG.SizeFill(), OMG.SizeFit());
+    inputs := OMG.Container(left, "Text and number inputs", OMG.SizeFill(), OMG.SizeFit());
     OMG.SetLayout(inputs, .TopToBottom);
 
     OMG.TextInput(OMG.LabelAndContent(inputs, "Name"));
@@ -542,7 +542,7 @@ WidgetsDemo :: (window: *OMG.Window) {
     OMG.EnumCombo(OMG.LabelAndContent(inputs, "ColorInput Flags"), *text_inputs.color_input_flags);
     OMG.ColorInput(inputs, *text_inputs.color, flags=text_inputs.color_input_flags);
 
-    trees_container := OMG.Container(left, OMG.SizeFill(), OMG.SizeFit());
+    trees_container := OMG.Container(left, "Trees", OMG.SizeFill(), OMG.SizeFit());
     OMG.SetLayout(trees_container, .TopToBottom);
 
     // @Todo: demo of custom tree item (add a checkbox or something)
@@ -605,7 +605,8 @@ WidgetsDemo :: (window: *OMG.Window) {
         InfiniteTreeNode(trees_container);
     }
 
-    text_container := OMG.Container(right, OMG.SizeFill(), OMG.SizeFit());
+    text_container := OMG.Container(right, "Text", OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetLayout(text_container, .TopToBottom);
     {
         OMG.EnumCombo(OMG.LabelAndContent(text_container, "Language"), *text.language);
 
@@ -667,7 +668,8 @@ WidgetsDemo :: (window: *OMG.Window) {
         text_node.styling_flags |= OMG.GetNodeStylingFlags(text.text_effects);
     }
 
-    tables_container := OMG.Container(left, OMG.SizeFill(), OMG.SizePx(450), flags=.ScrollbarY);
+    tables_container := OMG.Container(left, "Tables", OMG.SizeFill(), OMG.SizePx(450), flags=.ScrollbarY);
+    OMG.SetLayout(tables_container, .TopToBottom);
     {
         if tables.entries.count == 0 {
             FillEntities();

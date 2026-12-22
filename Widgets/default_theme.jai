@@ -8,6 +8,7 @@ DefaultTheme :: struct {
     base: BoxStyle;
     accent: BoxStyle;
     text: TextStyle;
+    header: TextStyle;
     label_and_content: LabelAndContentStyle;
     clickable_text: ClickableTextStyle;
     button: ButtonStyle;
@@ -92,6 +93,15 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         text_color = ChooseTextColor(base_background_color);
     }
     SetStyle(theme, "text", theme.text);
+
+    {
+        using theme.header;
+
+        font = GetDefaultFontMedium();
+        text_size = xx ceil(base_text_size * 1.1);
+        text_color = ChooseTextColor(base_background_color);
+    }
+    SetStyle(theme, "header", theme.header);
 
     {
         using theme.clickable_text;
@@ -824,12 +834,14 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         using theme.container;
 
         background.corner_radiuses = Vec4f.{6,6,6,6} * rounding_factor;
-        background.padding = .{10,10,10,10};
+        background.padding = .{12,10,12,12};
         background.child_gap = .{6,6};
 
         SetColors(*background.border_colors, MakeTone(button_base_background_color, 0.3));
         SetAlpha(*background.border_colors, 0.25);
         background.border_size = 1;
+
+        header_padding = .{8, 8, 8, 0};
 
         horizontal_scrollbar = theme.scrollbar;
         vertical_scrollbar = theme.scrollbar;
