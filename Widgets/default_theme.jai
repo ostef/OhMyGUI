@@ -61,7 +61,7 @@ GetDefaultThemes :: inline () -> light: *Theme, dark: *Theme {
  *
  * Setup a DefaultTheme using a text size, a base color for the background and a base color for accentuation.
  */
-SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_color: RGBA8, base_accent_color: RGBA8, rounding_factor := 1.0) {
+SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_color: RGBA8, base_accent_color: RGBA8, rounding_factor := 1.0, border_factor := 1.0) {
     // Reset styles but keep the Theme struct intact
     old_theme := theme.theme;
     theme.* = .{};
@@ -214,7 +214,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         using theme.toggle;
 
         active.background.fill_colors = MixColors(normal.background.fill_colors, base_accent_color, 0.25);
-        active.background.border_size = 2;
+        active.background.border_size = border_factor * 2;
         SetColors(*active.background.border_colors, base_accent_color);
     }
     SetStyle(theme, "toggle", theme.toggle);
@@ -227,7 +227,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         normal.background.corner_radiuses = rounding_factor * Vec4f.{5,5,5,5};
         normal.background.padding = .{3,3,3,3};
-        normal.background.border_size = 1;
+        normal.background.border_size = border_factor * 1;
         SetColors(*normal.background.border_colors, MakeTone(button_base_background_color, 0.3));
         normal.background.inner_shadow_size = 5;
         normal.background.inner_shadow_color = SetAlpha(Darken(button_base_background_color, 0.2), 0.4);
@@ -251,7 +251,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         normal.background.corner_radiuses = rounding_factor * Vec4f.{5,5,5,5};
         normal.background.padding = .{3,3,3,3};
-        normal.background.border_size = 1;
+        normal.background.border_size = border_factor * 1;
         SetColors(*normal.background.border_colors, MakeTone(button_base_background_color, 0.3));
         normal.background.inner_shadow_size = 5;
         normal.background.inner_shadow_color = SetAlpha(Darken(button_base_background_color, 0.2), 0.4);
@@ -314,7 +314,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         normal.background.corner_radiuses = rounding_factor * Vec4f.{6,6,6,6};
         normal.background.padding = .{10,6,10,6};
         normal.background.child_gap = .{4,4};
-        normal.background.border_size = 1;
+        normal.background.border_size = border_factor * 1;
         SetColors(*normal.background.border_colors, MakeTone(button_base_background_color, 0.3));
         normal.background.inner_shadow_size = 5;
         normal.background.inner_shadow_color = SetAlpha(Darken(button_base_background_color, 0.2), 0.4);
@@ -330,7 +330,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         active = hot;
         disabled = active;
 
-        active.background.border_size = 2;
+        active.background.border_size = border_factor * 2;
 
         SetColors(*theme.text_input, button_base_background_color, base_accent_color);
 
@@ -345,7 +345,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         normal.background.corner_radiuses = rounding_factor * Vec4f.{4,4,4,4};
         normal.background.padding = .{2,2,2,2};
         SetColors(*normal.background.border_colors, MakeTone(button_base_background_color, 0.3));
-        normal.background.border_size = 1;
+        normal.background.border_size = border_factor * 1;
 
         focused = normal;
         hot = normal;
@@ -366,7 +366,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         normal.active_mark.corner_radiuses = rounding_factor * Vec4f.{1,1,1,1};
         normal.background.padding = .{2,2,2,2};
         SetColors(*normal.background.border_colors, MakeTone(button_base_background_color, 0.3));
-        normal.background.border_size = 1;
+        normal.background.border_size = border_factor * 1;
 
         focused = normal;
         hot = normal;
@@ -389,7 +389,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         SetColors(*fill_colors, base_background_color);
 
         SetColors(*border_colors, MakeTone(base_background_color, 0.3));
-        border_size = 1;
+        border_size = border_factor * 1;
     }
     SetStyle(theme, "menu_bar", theme.menu_bar);
 
@@ -426,7 +426,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         SetColors(*fill_colors, base_background_color);
         SetColors(*border_colors, MakeTone(base_background_color, 0.3));
-        border_size = 1;
+        border_size = border_factor * 1;
 
         outer_shadow_color = MakeRGBA8(0,0,0,0.25);
         outer_shadow_offset = .{0,3};
@@ -453,7 +453,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         SetColors(*background.fill_colors, base_background_color);
         SetColors(*background.border_colors, MakeTone(base_background_color, 0.3));
-        background.border_size = 1;
+        background.border_size = border_factor * 1;
 
         background.outer_shadow_color = MakeRGBA8(0,0,0,0.25);
         background.outer_shadow_offset = .{6,6};
@@ -548,17 +548,17 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         slider_base.handle_outside_background = true;
 
         slider_base.normal.background.corner_radiuses = rounding_factor * Vec4f.{4,4,4,4};
-        slider_base.normal.background.border_size = 1;
+        slider_base.normal.background.border_size = border_factor * 1;
         slider_base.normal.background.border_inset = -1;
         SetColors(*slider_base.normal.background.border_colors, MakeTone(base_background_color, 0.3));
 
         // slider_base.normal.handle.background_color = 0;
         // slider_base.normal.handle.corner_radiuses = rounding_factor * Vec4f.{3,3,3,3};
         // slider_base.normal.handle.border_color = wheel.border_color;
-        // slider_base.normal.handle.border_size = 2;
+        // slider_base.normal.handle.border_size = border_factor * 2;
         SetColors(*slider_base.normal.handle.fill_colors, wheel.border_color);
         // slider_base.normal.handle.border_color = MakeTone(button_base_background_color, 0.3);
-        // slider_base.normal.handle.border_size = 1;
+        // slider_base.normal.handle.border_size = border_factor * 1;
         slider_base.normal.handle.outer_shadow_color = MakeRGBA8(0,0,0,0.25);
         slider_base.normal.handle.outer_shadow_size = 2;
 
@@ -640,7 +640,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
     {
         using theme.color_preview;
 
-        border_size = 1;
+        border_size = border_factor * 1;
         SetColors(*border_colors, MakeTone(button_base_background_color, 0.3));
         opacity_checkerboard_white = MakeTone(0xffffffff, 0.5);
         opacity_checkerboard_black = MakeTone(0x000000ff, 0.5);
@@ -656,7 +656,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         item = theme.menu_item;
 
         for * button.states {
-            it.background.border_size = 1;
+            it.background.border_size = border_factor * 1;
             SetColors(*it.background.border_colors, MakeTone(button_base_background_color, 0.3));
         }
 
@@ -676,7 +676,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         SetColors(*background.fill_colors, base_background_color);
         SetColors(*background.border_colors, MakeTone(base_background_color, 0.3));
-        background.border_size = 1;
+        background.border_size = border_factor * 1;
 
         background.outer_shadow_color = MakeRGBA8(0,0,0,0.25);
         background.outer_shadow_offset = .{3,3};
@@ -693,9 +693,9 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         padding = .{1,1,1,1};
         corner_radiuses = rounding_factor * Vec4f.{4,4,4,4};
         SetColors(*border_colors, MakeTone(base_background_color, 0.5));
-        border_size = 1;
+        border_size = border_factor * 1;
         SetColors(*vertical_inner_border_colors, MakeTone(base_background_color, 0.5));
-        vertical_inner_border_size = 3;
+        vertical_inner_border_size = border_factor * 3;
 
         header_sort_icon_size = 10;
 
@@ -709,7 +709,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         SetColors(*header_row.alternate_background_colors, MakeTone(base_background_color, 0.05));
         header_row.height = header_line_height + header_row.cell_padding.y + header_row.cell_padding.w;
         header_row.border_color = MakeTone(base_background_color, 0.5);
-        header_row.border_size = 1;
+        header_row.border_size = border_factor * 1;
 
         rows.cell_padding = .{8,8,8,8};
         rows.cell_child_align = .{0, 0.5};
@@ -727,7 +727,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         SetColors(*background.fill_colors, MakeTone(base_background_color, 0.1));
         SetColors(*background.border_colors, MakeTone(base_background_color, 0.4));
-        background.border_size = 1;
+        background.border_size = border_factor * 1;
         background.corner_radiuses = Vec4f.{1,1,1,1} * height * 0.5;
 
         SetColors(*fill.fill_colors, base_accent_color);
@@ -779,7 +779,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         SetColors(*fill_colors, base_background_color);
 
         styling_flags |= .NoTopBorder | .NoLeftBorder | .NoRightBorder;
-        border_size = 1;
+        border_size = border_factor * 1;
         SetColors(*border_colors, base_accent_color);
     }
     SetStyle(theme, "tab_bar", theme.tab_bar);
@@ -821,7 +821,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         SetColors(*target_split.fill_colors, SetAlpha(base_accent_color, 0.5));
 
         SetColors(*split_hint.border_colors, MakeRGBA8(0.7,0.7,0.7,1));
-        split_hint.border_size = 1;
+        split_hint.border_size = border_factor * 1;
         split_hint.border_inset = 2;
         SetColors(*split_hint.fill_colors, SetAlpha(base_accent_color, 0.5));
         split_hint.corner_radiuses = rounding_factor * Vec4f.{6,6,6,6};
@@ -839,7 +839,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         SetColors(*background.border_colors, MakeTone(button_base_background_color, 0.3));
         SetAlpha(*background.border_colors, 0.25);
-        background.border_size = 1;
+        background.border_size = border_factor * 1;
 
         header_padding = .{8, 8, 8, 0};
 
@@ -859,11 +859,11 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         SetColors(*selected_overlay.fill_colors, SetAlpha(0x00ff00ff, 0.1));
         SetColors(*selected_overlay.border_colors, 0x00ff00ff);
-        selected_overlay.border_size = 1;
+        selected_overlay.border_size = border_factor * 1;
 
         SetColors(*hovered_overlay.fill_colors, SetAlpha(0x0000ffff, 0.1));
         SetColors(*hovered_overlay.border_colors, 0x0000ffff);
-        hovered_overlay.border_size = 1;
+        hovered_overlay.border_size = border_factor * 1;
     }
     SetStyle(theme, "debug_view", theme.debug_view);
 

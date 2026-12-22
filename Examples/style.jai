@@ -5,6 +5,7 @@ g_style_editor_base_text_size: u8 = 14;
 g_style_editor_base_background_color := #run OMG.MakeRGBA8(0.05, 0.05, 0.05, 1);
 g_style_editor_base_accent_color := #run OMG.MakeRGBA8(0.3, 0.5, 0.8, 1);
 g_style_editor_rounding_factor := 1.0;
+g_style_editor_border_factor := 1.0;
 g_style_editor_overall_blur_size := 10.0;
 g_style_editor_overall_opacity := 0.3;
 g_style_editor_apply_blur_and_transparency_on: enum_flags {
@@ -85,6 +86,9 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
         rounding_factor := OMG.LabelAndContent(subwindow, "Rounding Factor");
         OMG.FloatInput(rounding_factor, *g_style_editor_rounding_factor, 0, 5, 0.1);
 
+        border_factor := OMG.LabelAndContent(subwindow, "Border Factor");
+        OMG.FloatInput(border_factor, *g_style_editor_border_factor, 0, 5, 0.1);
+
         overall_blur_size := OMG.LabelAndContent(subwindow, "Overall Blur Size");
         OMG.FloatInput(overall_blur_size, *g_style_editor_overall_blur_size, 0, 32, 0.1);
 
@@ -98,7 +102,14 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
         OMG.SetWidth(setup_btn, OMG.SizeFill());
 
         if setup {
-            OMG.SetupDefaultTheme(*g_style_editor_custom_theme, g_style_editor_base_text_size, g_style_editor_base_background_color, g_style_editor_base_accent_color, g_style_editor_rounding_factor);
+            OMG.SetupDefaultTheme(
+                *g_style_editor_custom_theme,
+                g_style_editor_base_text_size,
+                g_style_editor_base_background_color,
+                g_style_editor_base_accent_color,
+                g_style_editor_rounding_factor,
+                g_style_editor_border_factor
+            );
 
             {
                 using g_style_editor_custom_theme;
