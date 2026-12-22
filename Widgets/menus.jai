@@ -61,7 +61,7 @@ MenuItem :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string,
 
             if icon {
                 SetImage(icon_node, icon);
-                SetFillColor(icon_node, 0xffffffff);
+                SetFillColor(icon_node, style.button.states[state].text.text_color);
             }
         }
 
@@ -201,14 +201,10 @@ Menu :: (
             SetSize(menu_item, SizeFit(), SizeFit());
         }
 
+        icon_node: *Node;
         if icon_size > 0 {
-            icon_node := GetNode(menu_item, "icon");
+            icon_node = GetNode(menu_item, "icon");
             SetSize(icon_node, SizePx(icon_size), SizePx(icon_size));
-
-            if icon {
-                SetImage(icon_node, icon);
-                SetFillColor(icon_node, 0xffffffff);
-            }
         }
 
         text_node := GetNode(menu_item, "text");
@@ -259,6 +255,11 @@ Menu :: (
 
         Apply(menu_item, menu_item_style.button.states[state].background);
         Apply(text_node, menu_item_style.button.states[state].text);
+
+        if icon && icon_node {
+            SetImage(icon_node, icon);
+            SetFillColor(icon_node, menu_item_style.button.states[state].text.text_color);
+        }
 
         font := GetFont(text_node.font_id);
         if parent_menu_data && font {

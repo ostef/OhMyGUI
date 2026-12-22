@@ -148,17 +148,17 @@ Button :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, s
     icon_node := GetNode(node, "icon");
     SetSize(icon_node, SizePx(icon_size), SizePx(icon_size));
 
-    if icon {
-        SetImage(icon_node, icon);
-        SetFillColor(icon_node, 0xffffffff);
-    }
-
     text_node := GetNode(node, "text");
     SetText(text_node, text);
 
     state := GetState(node);
 
     Apply(text_node, style.states[state].text);
+
+    if icon {
+        SetImage(icon_node, icon);
+        SetFillColor(icon_node, style.states[state].text.text_color);
+    }
 
     return clicked, node;
 }
@@ -228,17 +228,17 @@ Toggle :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, v
     icon_node := GetNode(node, "icon");
     SetSize(icon_node, SizePx(icon_size), SizePx(icon_size));
 
-    if icon {
-        SetImage(icon_node, icon);
-        SetFillColor(icon_node, 0xffffffff);
-    }
-
     text_node := GetNode(node, "text");
     SetText(text_node, text);
 
     state := GetState(node);
 
     Apply(text_node, style.states[state].text);
+
+    if icon {
+        SetImage(icon_node, icon);
+        SetFillColor(icon_node, style.states[state].text.text_color);
+    }
 
     return clicked, node;
 }
