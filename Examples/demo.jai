@@ -55,7 +55,64 @@ g_widgets_demo: struct {
         color: OMG.Vec4f = .{1,1,1,1};
         color_input_flags: OMG.ColorInputFlags;
     }
+
+    trees: struct {
+        flags: enum_flags {
+            NoIndent :: OMG.TreeNodeFlags.NoIndent;
+            OpenOnArrowClick :: OMG.TreeNodeFlags.OpenOnArrowClick;
+            OpenOnDoubleClick :: OMG.TreeNodeFlags.OpenOnDoubleClick;
+        };
+    }
+
+    text: struct {
+        roboto_extended_font: *OMG.Font;
+        lora_font: *OMG.Font;
+        selected_font: *OMG.Font;
+        text_size: u8 = 14;
+        text_effects: OMG.TextEffects;
+        text_flags := OMG.TextFlags.Wrap | .Justify;
+        language: enum {
+            English;
+            French;
+            Spanish;
+            Italian;
+            German;
+            Russian;
+            Arabic;
+            Greek;
+        }
+        width := 1.0;
+    }
 }
+
+/*
+Pangrams :: string.[
+    // English
+    "Pack my box with five dozen liquor jugs.",
+    // French
+    "Les naïfs ægithales hâtifs d'Aÿ pondant à Noël où il gèle sont sûrs d'être déçus en voyant leurs drôles d'œufs abîmés.",
+    // Spanish
+    "El veloz murciélago hindú comía feliz cardillo y kiwi. La cigüeña tocaba el saxofón detrás del palenque de paja.",
+    // Italian
+    "Quel vituperabile xenofobo zelante assaggia il whisky ed esclama: alleluja!",
+    // German
+    "Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich.",
+    // Russian
+    "Съешь ещё этих мягких французских булок, да выпей же чаю", // 0x400 - 0x4ff
+    // Arabic
+    "نص حكيم له سر قاطع وذو شأن عظيم مكتوب على ثوب أخضر ومغلف بجلد أزرق", // 0x600 - 0x6ff
+    // Greek
+    "Ξεσκεπάζω την ψυχοφθόρα σας βδελυγμία",
+];
+
+Lorem_Ipsum :: "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.";
+
+Lorem_Ipsum1 :: "Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam quaerat voluptatem. Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur? Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur, vel illum qui dolorem eum fugiat quo voluptas nulla pariatur?";
+
+Lorem_Ipsum2 :: "At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident, similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et dolorum fuga. Et harum quidem rerum facilis est et expedita distinctio. Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est, omnis dolor repellendus. Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae. Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores alias consequatur aut perferendis doloribus asperiores repellat.";
+
+Lorem_Ipsum3 :: "Proin sagittis quis risus et venenatis. Nulla blandit nulla ac pretium dignissim. Integer viverra ligula in augue maximus malesuada. Cras non elit sed lacus pulvinar imperdiet vitae quis ipsum. Maecenas bibendum vel lectus sit amet auctor. Pellentesque lobortis fringilla pulvinar. Maecenas vel sapien ac eros tempor fermentum. Suspendisse maximus risus sed magna ullamcorper, vitae convallis eros iaculis. Nullam placerat sapien eu lorem rhoncus, a elementum ligula ultricies. Aliquam fringilla metus justo, et commodo felis condimentum vitae. Sed maximus pretium sollicitudin. Praesent a odio eget ex pulvinar euismod. Nunc gravida lectus vitae porta varius. Cras gravida libero vitae dolor malesuada convallis. Etiam eget iaculis tortor. Donec tristique ligula ac maximus congue. ";
+*/
 
 g_drawing_demo: struct {
     box: struct {
@@ -80,6 +137,16 @@ HorizontalContainer :: (parent: *OMG.Node, location := #caller_location) -> *OMG
 
     return container;
 }
+
+// EnumSelect :: (parent: *OMG.Node, axis: Axis, value: *$T, location := #caller_location) -> bool {
+//     use_radio := type_info(T).enum_type_flags & .FLAGS != 0;
+
+//     if axis == .X {
+//         container := HorizontalContainer(parent, location);
+//     } else {
+
+//     }
+// }
 
 SizeInput :: (parent: *OMG.Node, size: *OMG.Size1D, min: *float, max: *float, min_fit: *bool, max_fit: *bool, location := #caller_location) {
     OMG.PushID(OMG.GetID(location));
@@ -340,6 +407,130 @@ WidgetsDemo :: (window: *OMG.Window) {
 
     OMG.EnumCombo(OMG.LabelAndContent(inputs, "ColorInput Flags"), *text_inputs.color_input_flags);
     OMG.ColorInput(inputs, *text_inputs.color, flags=text_inputs.color_input_flags);
+
+    trees_container := OMG.Container(left, OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetLayout(trees_container, .TopToBottom);
+
+    {
+        flags_container := HorizontalContainer(trees_container);
+
+        no_indent := trees.flags & .NoIndent != 0;
+        open_on_arrow_click := trees.flags & .OpenOnArrowClick != 0;
+        open_on_double_click := trees.flags & .OpenOnDoubleClick != 0;
+        OMG.Checkbox(OMG.LabelAndContent(flags_container, "No Indent:", label_width=OMG.SizeFit()), *no_indent);
+        OMG.Checkbox(OMG.LabelAndContent(flags_container, "Open On Arrow Click:", label_width=OMG.SizeFit()), *open_on_arrow_click);
+        OMG.Checkbox(OMG.LabelAndContent(flags_container, "Open On Double Click:", label_width=OMG.SizeFit()), *open_on_double_click);
+
+        trees.flags = 0;
+        if no_indent {
+            trees.flags |= .NoIndent;
+        }
+        if open_on_arrow_click {
+            trees.flags |= .OpenOnArrowClick;
+        }
+        if open_on_double_click {
+            trees.flags |= .OpenOnDoubleClick;
+        }
+
+        OMG.Spacing(trees_container, 20);
+
+        header := OMG.CollapsingHeader(trees_container, "Collapsing Header", flags=.OpenByDefault | xx trees.flags);
+        if header {
+            OMG.Text(header, "A collapsing header is no more than a variation of a tree node with specific bulkier styling (similar to the slider variations). The default styling of a collapsing header has no indentation.", flags=.Wrap | .Justify);
+            OMG.Spacing(header, 20);
+        }
+
+        tree1 := OMG.TreeNode(trees_container, "1", flags=.OpenByDefault | xx trees.flags);
+        if tree1 {
+            tree1_1 := OMG.TreeNode(tree1, "1.1", flags=xx trees.flags);
+            if tree1_1 {
+                OMG.TreeNode(tree1_1, "1.1.1", .Leaf | xx trees.flags);
+            }
+
+            OMG.TreeNode(tree1, "1.2", .Leaf | xx trees.flags);
+        }
+
+        tree2 := OMG.TreeNode(trees_container, "2", flags=xx trees.flags);
+        if tree2 {
+            tree2_1 := OMG.TreeNode(tree2, "2.1", flags=xx trees.flags);
+            if tree2_1 {
+                OMG.TreeNode(tree2_1, "2.1.1", .Leaf | xx trees.flags);
+            }
+
+            OMG.TreeNode(tree2, "2.2", .Leaf | xx trees.flags);
+        }
+
+        InfiniteTreeNode :: (parent: *OMG.Node) {
+            tree := OMG.TreeNode(parent, "Infinity Tree", flags=xx g_widgets_demo.trees.flags);
+            if tree {
+                InfiniteTreeNode(tree);
+            }
+        }
+
+        InfiniteTreeNode(trees_container);
+    }
+
+    text_container := OMG.Container(right, OMG.SizeFill(), OMG.SizeFit());
+    {
+        OMG.EnumCombo(OMG.LabelAndContent(text_container, "Language"), *text.language);
+
+        if !text.selected_font {
+            text.selected_font = OMG.GetStyle("text", OMG.TextStyle).font;
+        }
+
+        fonts_menu := OMG.ComboMenu(OMG.LabelAndContent(text_container, "Font"), ifx text.selected_font then text.selected_font.name else "None");
+        if fonts_menu {
+            menu_style := OMG.GetStyle("combo", OMG.ComboStyle);
+            selected: *OMG.Font;
+            for :OMG.Fonts context.omg {
+                OMG.PushID(OMG.GetID(it_index));
+                defer OMG.PopID();
+
+                if OMG.MenuItem(fonts_menu, it.name, selected=it == text.selected_font, style=*menu_style.item) {
+                    selected = it;
+                }
+            }
+
+            if selected {
+                text.selected_font = selected;
+            }
+        }
+
+        flags := OMG.LabelAndContent(text_container, "Flags & Effects");
+        OMG.EnumCombo(flags, *text.text_flags);
+        OMG.EnumCombo(flags, *text.text_effects);
+
+        OMG.IntInput(OMG.LabelAndContent(text_container, "Size"), *text.text_size, 3, 100, 1);
+        OMG.Slider(OMG.LabelAndContent(text_container, "Width"), *text.width, 0, 1, 0.01);
+
+        text_container = OMG.GetNode(text_container);
+        OMG.SetSize(text_container, OMG.SizeFill(), OMG.SizeFit());
+        OMG.SetLayout(text_container, .TopToBottom);
+        OMG.SetChildAlign(text_container, 0.5, 0);
+        OMG.SetPadding(text_container, 0, 10);
+        OMG.SetChildGap(text_container, 10);
+
+        _, _, text_node := OMG.ClickableText(text_container, "%", Pangrams[text.language], flags=text.text_flags);
+        OMG.SetSize(text_node, OMG.SizePercent(text.width), OMG.SizeFit());
+
+        text_node.text_size = text.text_size;
+        text_node.font_id = ifx text.selected_font then text.selected_font.id;
+        text_node.styling_flags |= OMG.GetNodeStylingFlags(text.text_effects);
+
+        text_node = OMG.Text(text_container, "%", Lorem_Ipsum, flags=text.text_flags);
+        OMG.SetSize(text_node, OMG.SizePercent(text.width), OMG.SizeFit());
+
+        text_node.text_size = text.text_size;
+        text_node.font_id = ifx text.selected_font then text.selected_font.id;
+        text_node.styling_flags |= OMG.GetNodeStylingFlags(text.text_effects);
+
+        text_node = OMG.Text(text_container, "%", Lorem_Ipsum1, flags=text.text_flags);
+        OMG.SetSize(text_node, OMG.SizePercent(text.width), OMG.SizeFit());
+
+        text_node.text_size = text.text_size;
+        text_node.font_id = ifx text.selected_font then text.selected_font.id;
+        text_node.styling_flags |= OMG.GetNodeStylingFlags(text.text_effects);
+    }
 }
 
 DrawingDemo :: (window: *OMG.Window) {
