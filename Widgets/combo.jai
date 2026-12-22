@@ -9,6 +9,83 @@ ComboStyle :: struct {
     };
 }
 
+EnumAsString :: (value: Any) -> string {
+    if !value.type || value.type.type != .ENUM {
+        return tprint("%", value);
+    }
+
+    type := cast(*Type_Info_Enum, value.type);
+
+    int_value: s64;
+    if type.runtime_size == {
+    case 1; int_value = cast(*s8, value.value_pointer).*;
+    case 2; int_value = cast(*s16, value.value_pointer).*;
+    case 4; int_value = cast(*s32, value.value_pointer).*;
+    case 8; int_value = cast(*s64, value.value_pointer).*;
+    }
+
+    if type.enum_type_flags & .FLAGS {
+        if int_value == 0 {
+            for type.values {
+                if it == 0 {
+                    return type.names[it_index];
+                }
+            }
+
+            return "None";
+        }
+
+        buffer: [..]u8;
+        buffer.allocator = temp;
+
+        append :: (buffer: *[..]u8, str: string) {
+            for str {
+                array_add(buffer, it);
+            }
+        }
+
+        printed_flags: s64 = 0;
+        for type.values {
+            matching := int_value & it;
+            if matching != it {
+                continue;
+            }
+
+            // Don't print the same flags twice (aliases...)
+            if !(matching & ~printed_flags) {
+                continue;
+            }
+
+            printed_flags |= matching;
+
+            if buffer.count > 0 {
+                append(*buffer, ", ");
+            }
+            append(*buffer, type.names[it_index]);
+        }
+
+        unmatched := int_value & ~printed_flags;
+        if unmatched {
+            if buffer.count > 0 {
+                append(*buffer, ", ");
+            }
+            append(*buffer, "???");
+
+            return xx buffer;
+        }
+
+        return xx buffer;
+    } else {
+        for type.values {
+            if it == int_value {
+                return type.names[it_index];
+            }
+        }
+
+        return "???";
+    }
+}
+
 /**
  * @brief Combo box widget for enum values.
  */
@@ -61,7 +138,7 @@ EnumCombo :: inline (
     any.value_pointer = ptr;
     any.type = type;
 
-    clicked_item, button, menu := Combo(parent, tprint("%", any), type.values.count, GetItem, *any, style, location);
+    clicked_item, button, menu := Combo(parent, EnumAsString(any), type.values.count, GetItem, *any, style, location);
     if clicked_item >= 0 {
         if type.enum_type_flags & .FLAGS {
             if type.runtime_size == {
