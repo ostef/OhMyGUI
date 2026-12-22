@@ -881,8 +881,32 @@ SerializeContext :: () -> string {
 
     BeginMap(*serializer);
 
-    for :UserData context.omg {
-        SerializeUserData(*serializer, null, it);
+    for :AttachedUserData context.omg {
+        SerializeUserData(*serializer, it);
+    }
+
+    for :Windows window: context.omg {
+        if !window.user_data {
+            continue;
+        }
+
+        first := true;
+        for :AttachedUserData window {
+            if !it.callbacks || !it.callbacks.serialize {
+                continue;
+            }
+
+            if first {
+                BeginMap(*serializer, tprint("Window_%", FormatInt.{value=window.id, base=16}));
+                first = false;
+            }
+
+            SerializeUserData(*serializer, window, it);
+        }
+
+        if !first {
+            EndMap(*serializer);
+        }
     }
 
     for * node: context.omg.node_pool {
@@ -891,7 +915,7 @@ SerializeContext :: () -> string {
         }
 
         first := true;
-        for :UserData node {
+        for :AttachedUserData node {
             if !it.callbacks || !it.callbacks.serialize {
                 continue;
             }
@@ -941,6 +965,62 @@ DeserializeContext :: (text: string) -> bool {
     return true;
 }
 
+SerializeUserData :: (serializer: *Serializer, data: *GlobalUserData) {
+    if !data.callbacks || !data.callbacks.serialize {
+        return;
+    }
+
+    BeginMap(serializer, tprint("UserData_%", FormatInt.{value=data.id, base=16}));
+    defer EndMap(serializer);
+
+    data.callbacks.serialize(serializer, cast(*void, data + 1));
+}
+
+DeserializeUserData :: (data: *GlobalUserData) {
+    if !data.callbacks || !data.callbacks.deserialize {
+        return;
+    }
+
+    if !BeginMap(*context.omg.deserializer, tprint("UserData_%", FormatInt.{value=data.id, base=16})) {
+        return;
+    }
+
+    defer EndMap(*context.omg.deserializer);
+
+    data.callbacks.deserialize(*context.omg.deserializer, cast(*void, data + 1));
+}
+
+SerializeUserData :: (serializer: *Serializer, window: *Window, data: *WindowUserData) {
+    if !data.callbacks || !data.callbacks.serialize {
+        return;
+    }
+
+    BeginMap(serializer, tprint("UserData_%", FormatInt.{value=data.id, base=16}));
+    defer EndMap(serializer);
+
+    data.callbacks.serialize(serializer, window, cast(*void, data + 1));
+}
+
+DeserializeUserData :: (window: *Window, data: *WindowUserData) {
+    if !data.callbacks || !data.callbacks.deserialize {
+        return;
+    }
+
+    if !BeginMap(*context.omg.deserializer, tprint("Window_%", FormatInt.{value=window.id, base=16})) {
+        return;
+    }
+
+    defer EndMap(*context.omg.deserializer);
+
+    if !BeginMap(*context.omg.deserializer, tprint("UserData_%", FormatInt.{value=data.id, base=16})) {
+        return;
+    }
+
+    defer EndMap(*context.omg.deserializer);
+
+    data.callbacks.deserialize(*context.omg.deserializer, window, cast(*void, data + 1));
+}
+
 SerializeUserData :: (serializer: *Serializer, node: *Node, data: *NodeUserData) {
     if !data.callbacks || !data.callbacks.serialize {
         return;
@@ -957,13 +1037,11 @@ DeserializeUserData :: (node: *Node, data: *NodeUserData) {
         return;
     }
 
-    if node && !BeginMap(*context.omg.deserializer, tprint("Node_%", FormatInt.{value=node.id, base=16})) {
+    if !BeginMap(*context.omg.deserializer, tprint("Node_%", FormatInt.{value=node.id, base=16})) {
         return;
     }
 
-    defer if node {
-        EndMap(*context.omg.deserializer);
-    }
+    defer EndMap(*context.omg.deserializer);
 
     if !BeginMap(*context.omg.deserializer, tprint("UserData_%", FormatInt.{value=data.id, base=16})) {
         return;

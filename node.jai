@@ -166,47 +166,6 @@ GetStateLastFrame :: inline (state_flags: NodeStateFlags) -> NodeState {
 }
 
 /**
- * @brief Base struct for a `Node` user data
- *
- * Base struct used for a `Node`'s user data. User data can be added to a `Node` in a linked list. It is destroyed when the `Node` is freed.
- * User data can also be added to the `Context` (i.e. global user data), in which case the `Node` is null.
- *
- * @see AddUserData
- * @see GetUserData
- * @see SetUserData
- * @see AddGlobalUserData
- * @see GetGlobalUserData
- */
-NodeUserData :: struct {
-    next: *NodeUserData;               ///> Linked list next element.
-    callbacks: *NodeUserDataCallbacks; ///> Callbacks for destruction and serialization.
-    id: ID;                            ///> Unique id within the node.
-    recycle: bool;                     ///> Keep this user data alive when the node is freed so it's reused next time.
-}
-
-/**
- * @brief Struct containing callbacks for attached user data.
- */
-NodeUserDataCallbacks :: struct {
-    destroy: (*Node, *void);
-    serialize: (*Serializer, *Node, *void);
-    deserialize: (*Deserializer, *Node, *void);
-}
-
-GetNodeUserDataCallbacks :: inline ($T: Type) -> *NodeUserDataCallbacks {
-    #if type_info(T).type == .STRUCT {
-        Callbacks :: #run NodeUserDataCallbacks.{
-            destroy=#ifx #exists(T.Destroy) then T.Destroy else null,
-            serialize=#ifx #exists(T.Serialize) then T.Serialize else null,
-            deserialize=#ifx #exists(T.Deserialize) then T.Deserialize else null,
-        };
-        return *Callbacks;
-    } else {
-        return null;
-    }
-}
-
-/**
  * @brief UI element tree node
  *
  * Nodes are the core building block of a UI. They contain all the information required to perform
@@ -482,7 +441,7 @@ IsInTree :: (node: *Node, of: ID) -> bool {
 /**
  * @brief Iterate over a node's attached user data.
  */
-UserData :: (node: *Node, body: Code, flags: For_Flags) #expand {
+AttachedUserData :: (node: *Node, body: Code, flags: For_Flags) #expand {
     `it := node.user_data;
     `it_index := 0;
 
@@ -538,7 +497,7 @@ RecycleUserData :: (node_id: ID, user_data: *NodeUserData) {
 
 AddUserData :: inline (node: *Node, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, T, true, recycle);
-    data.callbacks = GetNodeUserDataCallbacks(T);
+    data.callbacks = GetUserDataCallbacks(Node, T);
     if is_new {
         DeserializeUserData(node, data);
     }
@@ -548,7 +507,7 @@ AddUserData :: inline (node: *Node, $T: Type, recycle := false) -> *T, is_new: b
 
 AddUserData :: inline (node: *Node, str_id: string, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, str_id, T, true, recycle);
-    data.callbacks = GetNodeUserDataCallbacks(T);
+    data.callbacks = GetUserDataCallbacks(Node, T);
     if is_new {
         DeserializeUserData(node, data);
     }
@@ -558,7 +517,7 @@ AddUserData :: inline (node: *Node, str_id: string, $T: Type, recycle := false) 
 
 AddUserData :: inline (node: *Node, id: ID, $T: Type, recycle := false) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, id, T, true, recycle);
-    data.callbacks = GetNodeUserDataCallbacks(T);
+    data.callbacks = GetUserDataCallbacks(Node, T);
     if is_new {
         DeserializeUserData(node, data);
     }
@@ -574,7 +533,7 @@ AddUserData :: (node: *Node, id: ID, size: int, recycle := false) -> *void, is_n
 SetUserData :: inline (node: *Node, value: $T) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, T, true);
     ptr.* = value;
-    data.callbacks = GetNodeUserDataCallbacks(T);
+    data.callbacks = GetUserDataCallbacks(Node, T);
     if is_new {
         DeserializeUserData(node, data);
     }
@@ -585,7 +544,7 @@ SetUserData :: inline (node: *Node, value: $T) -> *T, is_new: bool, *NodeUserDat
 SetUserData :: inline (node: *Node, str_id: string, value: $T) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, str_id, T, true);
     ptr.* = value;
-    data.callbacks = GetNodeUserDataCallbacks(T);
+    data.callbacks = GetUserDataCallbacks(Node, T);
     if is_new {
         DeserializeUserData(node, data);
     }
@@ -596,7 +555,7 @@ SetUserData :: inline (node: *Node, str_id: string, value: $T) -> *T, is_new: bo
 SetUserData :: inline (node: *Node, id: ID, value: $T) -> *T, is_new: bool, *NodeUserData {
     ptr, is_new, data := GetUserData(node, id, T, true);
     ptr.* = value;
-    data.callbacks = GetNodeUserDataCallbacks(T);
+    data.callbacks = GetUserDataCallbacks(Node, T);
     if is_new {
         DeserializeUserData(node, data);
     }
@@ -624,7 +583,7 @@ GetUserData :: inline (node: *Node, id: ID, $T: Type, create := false, recycle :
 }
 
 GetUserData :: (node: *Node, id: ID, size: int, create := false, recycle := false) -> *void, is_new: bool, *NodeUserData {
-    for :UserData node {
+    for :AttachedUserData node {
         if it.id == id {
             return cast(*void, it + 1), false, it;
         }
@@ -674,7 +633,7 @@ FreeNode :: (node: *Node, free_children := true, recycle_user_data := true) {
         }
     }
 
-    for :UserData node {
+    for :AttachedUserData node {
         if it.recycle && recycle_user_data {
             it.next = null;
             RecycleUserData(node.id, it);
@@ -934,7 +893,7 @@ GetPopupRoot :: (window: *Window) -> *Node, is_new: bool {
 /**
  * @brief Get or declare a new Node with a Source_Code_Location id.
  *
- * Get a children Node of `parent` that was declared prior in the frame, or create it if it does not exist.
+ * Get a children Node of `parent` that was declared last frame, or create it if it does not exist.
  *
  * @param is_global_id If false, the id is hashed against the parent's, otherwise id and local_id are the same.
  */
@@ -946,7 +905,7 @@ GetNode :: inline (parent: *Node, location := #caller_location, is_global_id := 
 /**
  * @brief Get or declare a new Node with a string id.
  *
- * Get a children Node of `parent` that was declared prior in the frame, or create it if it does not exist.
+ * Get a children Node of `parent` that was declared last frame, or create it if it does not exist.
  *
  * @param is_global_id If false, the id is hashed against the parent's, otherwise id and local_id are the same.
  */
@@ -958,7 +917,7 @@ GetNode :: inline (parent: *Node, str_id: string, is_global_id := false) -> *Nod
 /**
  * @brief Get or declare a new Node.
  *
- * Get a children Node of `parent` that was declared prior in the frame, or create it if it does not exist.
+ * Get a children Node of `parent` that was declared last frame, or create it if it does not exist.
  *
  * @param is_global_id If false, the id is hashed against the parent's, otherwise id and local_id are the same.
  */

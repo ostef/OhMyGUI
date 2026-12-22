@@ -287,7 +287,7 @@ DeserializeDockNode :: (deserializer: *Deserializer, parent: *DockNode) -> *Dock
 GlobalDockSpaceData :: struct {
     root_dock_nodes: HashMap(ID, *DockNode);
 
-    Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
+    Serialize :: (serializer: *Serializer, data: *void) {
         using _ := cast(*GlobalDockSpaceData, data);
 
         BeginArray(serializer, "root_dock_nodes");
@@ -306,10 +306,10 @@ GlobalDockSpaceData :: struct {
         }
     }
 
-    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, data: *void) {
         using _ := cast(*GlobalDockSpaceData, data);
 
-        Destroy(node, data);
+        Destroy(data);
 
         if BeginArray(deserializer, "root_dock_nodes") {
             defer EndArray(deserializer);
@@ -337,7 +337,7 @@ GlobalDockSpaceData :: struct {
         }
     }
 
-    Destroy :: (_: *Node, data: *void) {
+    Destroy :: (data: *void) {
         using _ := cast(*GlobalDockSpaceData, data);
 
         FreeNodeTree :: (dock_node: *DockNode) {

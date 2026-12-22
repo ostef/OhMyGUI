@@ -57,7 +57,7 @@ Context :: struct {
     node_pool: Bucket_Array(Node, 300);
     nodes_by_id: HashMap(ID, *Node);
 
-    user_data: *NodeUserData; ///> Global attached user data list.
+    user_data: *GlobalUserData; ///> Globally attached user data list.
     node_user_data_recycle_bin: HashMap(ID, *NodeUserData); ///> Node user data to be recycled.
 
     theme: *Theme; ///> Active theme.
@@ -252,6 +252,154 @@ Fonts :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
     }
 }
 
+/**
+ * @brief Base struct for user data attached globally, to a `Window` or to a `Node`
+ *
+ * Base struct for user data attached globally, to a `Window` or to a `Node`.
+ * It is destroyed when the `Node`, `Window` or `Context` is freed.
+ *
+ * @see AddUserData
+ * @see GetUserData
+ * @see SetUserData
+ * @see AddGlobalUserData
+ * @see GetGlobalUserData
+ * @see AddWindowUserData
+ * @see GetWindowUserData
+ */
+UserData :: struct($T: Type) {
+    next: *UserData(T);               ///> Linked list next element.
+    callbacks: *UserDataCallbacks(T); ///> Callbacks for destruction and serialization.
+    id: ID;                           ///> Unique id within the node, context or window.
+    recycle: bool;                    ///> Keep this user data alive when the node is freed so it's reused next time.
+}
+
+GlobalUserData :: UserData(Context);
+NodeUserData   :: UserData(Node);
+WindowUserData :: UserData(Window);
+
+/**
+ * @brief Struct containing callbacks for attached user data.
+ */
+UserDataCallbacks :: struct($T: Type) {
+    #if T == Context {
+        destroy: (*void);
+        serialize: (*Serializer, *void);
+        deserialize: (*Deserializer, *void);
+    } else {
+        destroy: (*T, *void);
+        serialize: (*Serializer, *T, *void);
+        deserialize: (*Deserializer, *T, *void);
+    }
+}
+
+GetUserDataCallbacks :: inline ($AttachedTo: Type, $T: Type) -> *UserDataCallbacks(AttachedTo) {
+    #if type_info(T).type == .STRUCT {
+        Callbacks :: #run UserDataCallbacks(AttachedTo).{
+            destroy=#ifx #exists(T.Destroy) then T.Destroy else null,
+            serialize=#ifx #exists(T.Serialize) then T.Serialize else null,
+            deserialize=#ifx #exists(T.Deserialize) then T.Deserialize else null,
+        };
+        return *Callbacks;
+    } else {
+        return null;
+    }
+}
+
+/**
+ * @brief Iterate over the user data attached to the context.
+ */
+AttachedUserData :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
+    `it := ctx.user_data;
+    `it_index := 0;
+
+    while it {
+        next := it.next;
+        defer {
+            it = next;
+            it_index += 1;
+        }
+
+        #insert body;
+    }
+}
+
+AddGlobalUserData :: inline ($T: Type) -> *T, is_new: bool, *GlobalUserData {
+    ptr, is_new, data := GetGlobalUserData(T, true);
+    data.callbacks = GetUserDataCallbacks(Context, T);
+    if is_new {
+        DeserializeUserData(data);
+    }
+
+    return ptr, is_new, data;
+}
+
+AddGlobalUserData :: inline (str_id: string, $T: Type) -> *T, is_new: bool, *GlobalUserData {
+    ptr, is_new, data := GetGlobalUserData(str_id, T, true);
+    data.callbacks = GetUserDataCallbacks(Context, T);
+    if is_new {
+        DeserializeUserData(data);
+    }
+
+    return ptr, is_new, data;
+}
+
+AddGlobalUserData :: inline (id: ID, $T: Type) -> *T, is_new: bool, *GlobalUserData {
+    ptr, is_new, data := GetGlobalUserData(id, T, true);
+    data.callbacks = GetUserDataCallbacks(Context, T);
+    if is_new {
+        DeserializeUserData(data);
+    }
+
+    return ptr, is_new, data;
+}
+
+AddGlobalUserData :: (id: ID, size: int) -> *void, is_new: bool, *GlobalUserData {
+    ptr, is_new, data := GetGlobalUserData(id, size, true);
+    return ptr, is_new, data;
+}
+
+GetGlobalUserData :: inline ($T: Type, create := false) -> *T, is_new: bool, *GlobalUserData {
+    ptr, is_new, data := GetGlobalUserData(GetTypeID(T), T, create);
+    return ptr, is_new, data;
+}
+
+GetGlobalUserData :: inline (str_id: string, $T: Type, create := false) -> *T, is_new: bool, *GlobalUserData {
+    ptr, is_new, data := GetGlobalUserData(GetID(str_id, false), T, create);
+    return ptr, is_new, data;
+}
+
+GetGlobalUserData :: inline (id: ID, $T: Type, create := false) -> *T, is_new: bool, *GlobalUserData {
+    ptr, is_new, data := GetGlobalUserData(id, size_of(T), create);
+    if is_new {
+        Initialize(cast(*T, ptr));
+    }
+
+    return xx ptr, is_new, data;
+}
+
+GetGlobalUserData :: (id: ID, size: int, create := false) -> *void, is_new: bool, *GlobalUserData {
+    for :AttachedUserData context.omg {
+        if it.id == id {
+            return cast(*void, it + 1), false, it;
+        }
+    }
+
+    if !create {
+        return null, false, null;
+    }
+
+    ptr := alloc(size + size_of(GlobalUserData) ,, context.omg.general_purpose_allocator);
+
+    list_node := cast(*GlobalUserData, ptr);
+    list_node.* = .{};
+    list_node.id = id;
+
+    list_node.next = context.omg.user_data;
+    context.omg.user_data = list_node;
+
+    return cast(*void, list_node + 1), true, list_node;
+}
+
 WindowArea :: enum {
     None;
     Draggable;
@@ -269,6 +417,8 @@ Window :: struct {
     platform_handle: PlatformWindowHandle;
     prev: *Window;
     next: *Window;
+
+    user_data: *WindowUserData; ///> Attached user data.
 
     has_custom_decorations: bool;
     hovered_area: WindowArea; ///> What part of the OS window is hovered. Only used when custom window decorations are enabled.
@@ -296,6 +446,101 @@ Windows :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
 
         #insert body;
     }
+}
+
+/**
+ * @brief Iterate over the user data attached to a `Window`.
+ */
+AttachedUserData :: (window: *Window, body: Code, flags: For_Flags) #expand {
+    `it := window.user_data;
+    `it_index := 0;
+
+    while it {
+        next := it.next;
+        defer {
+            it = next;
+            it_index += 1;
+        }
+
+        #insert body;
+    }
+}
+
+AddWindowUserData :: inline (window: *Window, $T: Type) -> *T, is_new: bool, *WindowUserData {
+    ptr, is_new, data := GetWindowUserData(window, T, true);
+    data.callbacks = GetUserDataCallbacks(Window, T);
+    if is_new {
+        DeserializeUserData(window, data);
+    }
+
+    return ptr, is_new, data;
+}
+
+AddWindowUserData :: inline (window: *Window, str_id: string, $T: Type) -> *T, is_new: bool, *WindowUserData {
+    ptr, is_new, data := GetWindowUserData(window, str_id, T, true);
+    data.callbacks = GetUserDataCallbacks(Window, T);
+    if is_new {
+        DeserializeUserData(window, data);
+    }
+
+    return ptr, is_new, data;
+}
+
+AddWindowUserData :: inline (window: *Window, id: ID, $T: Type) -> *T, is_new: bool, *WindowUserData {
+    ptr, is_new, data := GetWindowUserData(window, id, T, true);
+    data.callbacks = GetUserDataCallbacks(Window, T);
+    if is_new {
+        DeserializeUserData(window, data);
+    }
+
+    return ptr, is_new, data;
+}
+
+AddWindowUserData :: (window: *Window, id: ID, size: int) -> *void, is_new: bool, *WindowUserData {
+    ptr, is_new, data := GetWindowUserData(window, id, size, true);
+    return ptr, is_new, data;
+}
+
+GetWindowUserData :: inline (window: *Window, $T: Type, create := false) -> *T, is_new: bool, *WindowUserData {
+    ptr, is_new, data := GetWindowUserData(window, GetTypeID(T), T, create);
+    return ptr, is_new, data;
+}
+
+GetWindowUserData :: inline (window: *Window, str_id: string, $T: Type, create := false) -> *T, is_new: bool, *WindowUserData {
+    ptr, is_new, data := GetWindowUserData(window, GetID(str_id, false), T, create);
+    return ptr, is_new, data;
+}
+
+GetWindowUserData :: inline (window: *Window, id: ID, $T: Type, create := false) -> *T, is_new: bool, *WindowUserData {
+    ptr, is_new, data := GetWindowUserData(window, id, size_of(T), create);
+    if is_new {
+        Initialize(cast(*T, ptr));
+    }
+
+    return xx ptr, is_new, data;
+}
+
+GetWindowUserData :: (window: *Window, id: ID, size: int, create := false) -> *void, is_new: bool, *WindowUserData {
+    for :AttachedUserData window {
+        if it.id == id {
+            return cast(*void, it + 1), false, it;
+        }
+    }
+
+    if !create {
+        return null, false, null;
+    }
+
+    ptr := alloc(size + size_of(WindowUserData) ,, context.omg.general_purpose_allocator);
+
+    list_node := cast(*WindowUserData, ptr);
+    list_node.* = .{};
+    list_node.id = id;
+
+    list_node.next = window.user_data;
+    window.user_data = list_node;
+
+    return cast(*void, list_node + 1), true, list_node;
 }
 
 /**
@@ -405,6 +650,15 @@ CreateWindow :: (id: ID, handle: PlatformWindowHandle) -> *Window {
  * Destroy the OMG window and its Nodes. Does not destroy the underlying platform window; this is the responsibility of the caller.
  */
 DestroyWindow :: (window: *Window) {
+    // Destroy user data
+    for :AttachedUserData window {
+        if it.callbacks && it.callbacks.destroy {
+            it.callbacks.destroy(window, cast(*void, it + 1));
+        }
+
+        free(it ,, context.omg.general_purpose_allocator);
+    }
+
     if window.prev {
         window.prev.next = window.next;
     }
@@ -483,101 +737,6 @@ WindowToScreen :: (window: *Window, rect: Vec4f) -> Vec4f {
     };
 }
 
-/**
- * @brief Iterate over the user data attached to the context.
- */
-UserData :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
-    `it := ctx.user_data;
-    `it_index := 0;
-
-    while it {
-        next := it.next;
-        defer {
-            it = next;
-            it_index += 1;
-        }
-
-        #insert body;
-    }
-}
-
-AddGlobalUserData :: inline ($T: Type) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetGlobalUserData(T, true);
-    data.callbacks = GetNodeUserDataCallbacks(T);
-    if is_new {
-        DeserializeUserData(null, data);
-    }
-
-    return ptr, is_new, data;
-}
-
-AddGlobalUserData :: inline (str_id: string, $T: Type) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetGlobalUserData(str_id, T, true);
-    data.callbacks = GetNodeUserDataCallbacks(T);
-    if is_new {
-        DeserializeUserData(null, data);
-    }
-
-    return ptr, is_new, data;
-}
-
-AddGlobalUserData :: inline (id: ID, $T: Type) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetGlobalUserData(id, T, true);
-    data.callbacks = GetNodeUserDataCallbacks(T);
-    if is_new {
-        DeserializeUserData(null, data);
-    }
-
-    return ptr, is_new, data;
-}
-
-AddGlobalUserData :: (id: ID, size: int) -> *void, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetGlobalUserData(id, size, true);
-    return ptr, is_new, data;
-}
-
-GetGlobalUserData :: inline ($T: Type, create := false) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetGlobalUserData(GetTypeID(T), T, create);
-    return ptr, is_new, data;
-}
-
-GetGlobalUserData :: inline (str_id: string, $T: Type, create := false) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetGlobalUserData(GetID(str_id, false), T, create);
-    return ptr, is_new, data;
-}
-
-GetGlobalUserData :: inline (id: ID, $T: Type, create := false) -> *T, is_new: bool, *NodeUserData {
-    ptr, is_new, data := GetGlobalUserData(id, size_of(T), create);
-    if is_new {
-        Initialize(cast(*T, ptr));
-    }
-
-    return xx ptr, is_new, data;
-}
-
-GetGlobalUserData :: (id: ID, size: int, create := false) -> *void, is_new: bool, *NodeUserData {
-    for :UserData context.omg {
-        if it.id == id {
-            return cast(*void, it + 1), false, it;
-        }
-    }
-
-    if !create {
-        return null, false, null;
-    }
-
-    ptr := alloc(size + size_of(NodeUserData) ,, context.omg.general_purpose_allocator);
-
-    list_node := cast(*NodeUserData, ptr);
-    list_node.* = .{};
-    list_node.id = id;
-
-    list_node.next = context.omg.user_data;
-    context.omg.user_data = list_node;
-
-    return cast(*void, list_node + 1), true, list_node;
-}
-
 Init :: (platform_funcs: PlatformFunctions, renderer_funcs: RendererFunctions) {
     context.omg = New(Context);
     context.omg.platform_funcs = platform_funcs;
@@ -625,9 +784,9 @@ Terminate :: () {
     }
 
     // Destroy global user data
-    for :UserData context.omg {
+    for :AttachedUserData context.omg {
         if it.callbacks && it.callbacks.destroy {
-            it.callbacks.destroy(null, cast(*void, it + 1));
+            it.callbacks.destroy(cast(*void, it + 1));
         }
 
         free(it ,, context.omg.general_purpose_allocator);
@@ -635,7 +794,7 @@ Terminate :: () {
 
     // Destroy node user data
     for * node: context.omg.node_pool {
-        for :UserData node {
+        for :AttachedUserData node {
             if it.callbacks && it.callbacks.destroy {
                 it.callbacks.destroy(node, cast(*void, it + 1));
             }

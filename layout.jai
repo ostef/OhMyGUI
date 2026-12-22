@@ -24,7 +24,7 @@ Size1D :: struct {
     Kind :: enum u8 {
         Pixels;        ///> Size is a fixed pixel value.
         ParentPercent; ///> Size is a multiple of the parent's size.
-        FillParent;    ///> Size fills the remainder after all siblings have been sized. `value` is normalized between siblings (two siblings at fill{2} is the same then fill{1}).
+        FillParent;    ///> Size fills the remainder after all siblings have been sized. `value` is normalized between siblings (two siblings at fill{2} is the same as fill{1}).
         FitChildren;   ///> Size is the sum of the children's size, plus padding and child gap.
     }
 
