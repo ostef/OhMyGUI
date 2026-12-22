@@ -3,6 +3,8 @@ g_icons: struct {
     magnifying_glass: OMG.TextureHandle;
     bin: OMG.TextureHandle;
     floppy: OMG.TextureHandle;
+    eye: OMG.TextureHandle;
+    eye_closed: OMG.TextureHandle;
 }
 
 LoadIcons :: () {
@@ -12,6 +14,8 @@ LoadIcons :: () {
     magnifying_glass = OMG.LoadImageFromFile("Assets/MagnifyingGlass_32x32.png");
     bin = OMG.LoadImageFromFile("Assets/Bin_32x32.png");
     floppy = OMG.LoadImageFromFile("Assets/Floppy_32x32.png");
+    eye = OMG.LoadImageFromFile("Assets/Eye_32x32.png");
+    eye_closed = OMG.LoadImageFromFile("Assets/EyeClosed_32x32.png");
 }
 
 g_layout_demo: struct {
@@ -101,7 +105,99 @@ g_widgets_demo: struct {
         }
         width := 1.0;
     }
+
+    tables: struct {
+        entries: [..]Entity;
+        flags: OMG.TableFlags;
+    }
 }
+
+#scope_file
+
+SortEntities :: (params: *OMG.TableSortParams) {
+    #import "Sort";
+    #import "String";
+
+    using g_widgets_demo;
+
+    for params.column_params {
+        if it.str_id == {
+        case "id";
+            if it.direction == .Ascending {
+                quick_sort(tables.entries, (a, b) => a.id - b.id);
+            } else {
+                quick_sort(tables.entries, (a, b) => b.id - a.id);
+            }
+        case "name";
+            if it.direction == .Ascending {
+                quick_sort(tables.entries, (a, b) => compare(a.name, b.name));
+            } else {
+                quick_sort(tables.entries, (a, b) => -compare(a.name, b.name));
+            }
+        case "type";
+            if it.direction == .Ascending {
+                quick_sort(tables.entries, (a, b) => compare(a.type, b.type));
+            } else {
+                quick_sort(tables.entries, (a, b) => -compare(a.type, b.type));
+            }
+        }
+    }
+
+    if params.column_params.count == 0 {
+        quick_sort(tables.entries, (a, b) => a.id - b.id);
+    }
+
+    params.modified = false;
+}
+
+FillEntities :: () {
+    Random :: #import "Random";
+
+    RandomName :: () -> string {
+        Names :: string.[
+            "",
+            "Enemy",
+            "Wall",
+            "Floor",
+            "Tree",
+            "Rock",
+            "Foliage",
+            "Light",
+        ];
+
+        index := Random.random_get() % Names.count;
+        suffix := Random.random_get() % 100;
+
+        return ifx suffix > 0 && index > 0 then sprint("%.%", Names[index], suffix) else Names[index];
+    }
+
+    RandomType :: () -> string {
+        Types :: string.[
+            "Static Mesh",
+            "Skinned Mesh",
+            "Point Light",
+            "Directional Light",
+            "Spot Light",
+            "Particle Emitter",
+        ];
+
+        index := Random.random_get() % Types.count;
+
+        return Types[index];
+    }
+
+    using g_widgets_demo;
+
+    for i: 0..100 {
+        e := array_add(*tables.entries);
+        e.id = i + 1;
+        e.name = RandomName();
+        e.type = RandomType();
+        e.visible = Random.random_get_zero_to_one() > 0.5;
+    }
+}
+
+#scope_export
 
 /*
 Pangrams :: string.[
@@ -151,6 +247,7 @@ HorizontalContainer :: (parent: *OMG.Node, location := #caller_location) -> *OMG
     container := OMG.GetNode(parent, location);
     OMG.SetLayout(container, .LeftToRight);
     OMG.SetSize(container, OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetChildAlign(container, 0, 0.5);
     OMG.SetChildGap(container, 10);
 
     return container;
@@ -317,6 +414,8 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.Button(container, "Accent", style=OMG.GetStyle("button_accent", OMG.ButtonStyle));
         OMG.Button(container, "Accept", style=OMG.GetStyle("button_positive", OMG.ButtonStyle));
         OMG.Button(container, "Cancel", style=OMG.GetStyle("button_negative", OMG.ButtonStyle));
+        OMG.Spacing(container, 20);
+        OMG.ClickableText(container, "Link/Clickable text");
 
         container = HorizontalContainer(OMG.LabelAndContent(buttons, "With icons", OMG.SizeFill(0.1)));
         OMG.Button(container, g_icons.floppy, 16, "Save", style=OMG.GetStyle("button_accent", OMG.ButtonStyle));
@@ -437,7 +536,9 @@ WidgetsDemo :: (window: *OMG.Window) {
     OMG.TextInput(OMG.LabelAndContent(inputs, "Name"));
     password_field := OMG.LabelAndContent(inputs, "Password");
     OMG.TextInput(password_field, flags=ifx !text_inputs.show_password then .Password);
-    OMG.Toggle(password_field, "Show", *text_inputs.show_password);
+
+    _, show_toggle := OMG.Toggle(password_field, ifx text_inputs.show_password then g_icons.eye else g_icons.eye_closed, 16, *text_inputs.show_password);
+    OMG.FocusTooltip(show_toggle, ifx text_inputs.show_password then "Hide password" else "Show password");
 
     OMG.EnumCombo(OMG.LabelAndContent(inputs, "ColorInput Flags"), *text_inputs.color_input_flags);
     OMG.ColorInput(inputs, *text_inputs.color, flags=text_inputs.color_input_flags);
@@ -445,6 +546,7 @@ WidgetsDemo :: (window: *OMG.Window) {
     trees_container := OMG.Container(left, OMG.SizeFill(), OMG.SizeFit());
     OMG.SetLayout(trees_container, .TopToBottom);
 
+    // @Todo: demo of custom tree item (add a checkbox or something)
     {
         flags_container := HorizontalContainer(trees_container);
 
@@ -564,6 +666,50 @@ WidgetsDemo :: (window: *OMG.Window) {
         text_node.text_size = text.text_size;
         text_node.font_id = ifx text.selected_font then text.selected_font.id;
         text_node.styling_flags |= OMG.GetNodeStylingFlags(text.text_effects);
+    }
+
+    tables_container := OMG.Container(left, OMG.SizeFill(), OMG.SizePx(450), flags=.ScrollbarY);
+    {
+        if tables.entries.count == 0 {
+            FillEntities();
+        }
+
+        OMG.EnumCombo(OMG.LabelAndContent(tables_container, "Flags"), *tables.flags);
+
+        table := OMG.Table(tables_container, tables.flags);
+
+        OMG.TableAddColumn(table, "ID", "id", OMG.SizeFill(0.2), flags=.Sortable);
+        OMG.TableAddColumn(table, "Name", "name", OMG.SizeFill(0.4), flags=.Sortable);
+        OMG.TableAddColumn(table, "Type", "type", OMG.SizeFill(0.4), flags=.Sortable);
+        OMG.TableAddColumn(table, "Visible", "visible", OMG.SizePx(40));
+        OMG.TableHeadersRow(table);
+
+        sort_params := OMG.GetTableSortParams(table);
+        if sort_params && sort_params.modified {
+            SortEntities(sort_params);
+        }
+
+        for * tables.entries {
+            cell := OMG.TableNextRow(table);
+
+            OMG.Text(cell, "%", it.id);
+
+            cell = OMG.TableNextColumn(table);
+
+            if it.name {
+                OMG.Text(cell, "%", it.name);
+            } else {
+                text := OMG.Text(cell, "Unnamed");
+                OMG.SetAlpha(*text.text_color, 0.5);
+            }
+
+            cell = OMG.TableNextColumn(table);
+
+            OMG.Text(cell, "%", it.type);
+
+            cell = OMG.TableNextColumn(table);
+            OMG.Checkbox(cell, *it.visible, 15);
+        }
     }
 }
 
