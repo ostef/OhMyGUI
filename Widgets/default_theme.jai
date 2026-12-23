@@ -108,6 +108,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         normal.text.font = theme.text.font;
         normal.text.text_size = theme.text.text_size;
+        disabled = normal;
 
         focused = normal;
         focused.text.text_effects |= .Underline;
