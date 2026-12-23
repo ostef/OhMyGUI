@@ -58,7 +58,6 @@ DefaultThemeParameters :: struct {
     text_light_color: RGBA8 = 0xf2f2f2ff;
     base_text_size: u8 = 16;
     rounding_factor: float = 1;
-    spacing_factor: float = 1;
     border_factor: float = 1;
 }
 
@@ -461,6 +460,7 @@ SetupDefaultTheme :: (
     {
         using theme.separator;
 
+        padding = .{4,0,6,0};
         color_start = MakeRGBA8(0.5, 0.5, 0.5, 1);
         color_end = MakeRGBA8(0.5, 0.5, 0.5, 1);
         text = theme.text;

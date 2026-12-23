@@ -171,13 +171,34 @@ main :: () {
 
         theme_menu := OMG.Menu(menu_bar, "Theme");
         if theme_menu {
+            if OMG.MenuItem(theme_menu, "Edit Theme") {
+                g_style_editor.opened = true;
+            }
+
+            separator_style := OMG.GetStyle("separator", OMG.SeparatorStyle).*;
+            separator_style.spacing = 10;
+            OMG.Separator(theme_menu, style=*separator_style);
+
             for type_info(type_of(g_themes)).members {
-                OMG.PushID(OMG.GetID(it_index));
+                OMG.PushID(OMG.GetID(it.name));
                 defer OMG.PopID();
 
-                if OMG.MenuItem(theme_menu, OMG.Capitalize(it.name ,, temp)) {
+                menu := OMG.Menu(theme_menu, OMG.Capitalize(it.name ,, temp));
+                if menu {
                     theme: *ThemeColors = cast(*void, *g_themes) + it.offset_in_bytes;
-                    SetThemeColors(theme);
+                    for i: -1..theme.colors.count - 1 {
+                        color := ifx i < 0 then theme.accent_color else theme.colors[i];
+                        if color == 0 {
+                            continue;
+                        }
+
+                        OMG.PushID(OMG.GetID(i));
+                        defer OMG.PopID();
+
+                        if OMG.MenuItem(menu, tprint("#%", FormatInt.{value=color, base=16, minimum_digits=8})) {
+                            SetThemeColors(theme, i);
+                        }
+                    }
                 }
             }
         }
@@ -190,6 +211,7 @@ main :: () {
         LayoutDemo(window);
         DrawingDemo(window);
         NodeGraphDemo(window);
+        ThemeEditorSubwindow(window);
 
         user_end := current_time_monotonic();
         g_user_time = xx to_float64_seconds(user_end - user_start);

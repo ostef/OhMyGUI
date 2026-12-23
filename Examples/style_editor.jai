@@ -25,6 +25,9 @@ ThemeColors :: struct {
     blue_color: OMG.RGBA8;
     text_dark_color: OMG.RGBA8 = 0x0d0d0dff;
     text_light_color: OMG.RGBA8 = 0xf2f2f2ff;
+
+    #overlay(pink_color)
+    colors: [7]OMG.RGBA8;
 }
 
 g_themes: struct {
@@ -41,13 +44,18 @@ g_themes: struct {
     solarized_dark: ThemeColors;
 }
 
-SetThemeColors :: (params: *OMG.DefaultThemeParameters, colors: ThemeColors) {
+SetThemeColors :: (params: *OMG.DefaultThemeParameters, colors: ThemeColors, accent_color_index := -1) {
     params.surface_color = colors.surface_color;
-    params.accent_color = colors.accent_color;
+    params.accent_color = ifx accent_color_index < 0 then colors.accent_color else colors.colors[accent_color_index];
     params.positive_color = colors.green_color;
     params.negative_color = colors.red_color;
     params.text_dark_color = colors.text_dark_color;
     params.text_light_color = colors.text_light_color;
+}
+
+SetThemeColors :: (colors: ThemeColors, accent_color_index := -1) {
+    SetThemeColors(*g_style_editor.theme_parameters, colors, accent_color_index);
+    OMG.SetupDefaultTheme(*g_theme, g_style_editor.theme_parameters);
 }
 
 InitThemes :: () {
@@ -176,11 +184,6 @@ InitThemes :: () {
     OMG.SetTheme(*g_theme);
 }
 
-SetThemeColors :: (colors: ThemeColors) {
-    SetThemeColors(*g_style_editor.theme_parameters, colors);
-    OMG.SetupDefaultTheme(*g_theme, g_style_editor.theme_parameters);
-}
-
 BoxColorsInput :: (parent: *OMG.Node, colors: *OMG.BoxColors, location := #caller_location) -> bool {
     container := OMG.GetNode(parent, location);
     OMG.SetLayout(container, .LeftToRight);
@@ -188,16 +191,30 @@ BoxColorsInput :: (parent: *OMG.Node, colors: *OMG.BoxColors, location := #calle
     OMG.SetChildGap(container, OMG.GetStyle("label_and_content", OMG.LabelAndContentStyle).child_gap);
     OMG.SetChildAlign(container, 0, 0.5);
 
-    OMG.ColorPreviewInput(container, *colors.top_left);
-    OMG.ColorPreviewInput(container, *colors.top_right);
-    OMG.ColorPreviewInput(container, *colors.bottom_left);
-    OMG.ColorPreviewInput(container, *colors.bottom_right);
+    modified: bool;
+    modified |= OMG.ColorPreviewInput(container, *colors.top_left);
+    modified |= OMG.ColorPreviewInput(container, *colors.top_right);
+    modified |= OMG.ColorPreviewInput(container, *colors.bottom_left);
+    modified |= OMG.ColorPreviewInput(container, *colors.bottom_right);
 
     OMG.Spacing(container, 20);
 
-    preview := OMG.ColorPreview(container, colors.*);
+    OMG.ColorPreview(container, colors.*);
 
-    return false;
+    return modified;
+}
+
+ThemeEditorSubwindow :: (window: *OMG.Window) {
+    using g_style_editor;
+
+    subwindow := OMG.Subwindow(window, "Edit Theme", "theme_editor", opened=*opened, initial_size=.{500,600});
+    if !subwindow {
+        return;
+    }
+
+    if Inspect(subwindow, "", theme_parameters) {
+        OMG.SetupDefaultTheme(*g_theme, theme_parameters);
+    }
 }
 
 StyleEditorSubwindow :: (window: *OMG.Window) {
@@ -360,52 +377,53 @@ StyleEditorSubwindow :: (window: *OMG.Window) {
     */
 }
 
-Inspect :: (parent: *OMG.Node, name: string, any: Any) {
+Inspect :: (parent: *OMG.Node, name: string, any: Any) -> bool {
     OMG.PushID(OMG.GetID(any.value_pointer));
     defer OMG.PopID();
 
     type := any.type;
     ptr := any.value_pointer;
 
+    modified: bool;
     if type == type_info(OMG.Vec2f) {
         v := cast(*OMG.Vec2f, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.FloatInput(container, *v.x, -1000, 1000, 1, prefix="X");
-        OMG.FloatInput(container, *v.y, -1000, 1000, 1, prefix="Y");
+        modified |= OMG.FloatInput(container, *v.x, -1000, 1000, 1, prefix="X");
+        modified |= OMG.FloatInput(container, *v.y, -1000, 1000, 1, prefix="Y");
     } else if type == type_info(OMG.Vec4f) {
         v := cast(*OMG.Vec4f, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.FloatInput(container, *v.x, -1000, 1000, 1, prefix="X");
-        OMG.FloatInput(container, *v.y, -1000, 1000, 1, prefix="Y");
-        OMG.FloatInput(container, *v.z, -1000, 1000, 1, prefix="Z");
-        OMG.FloatInput(container, *v.w, -1000, 1000, 1, prefix="W");
+        modified |= OMG.FloatInput(container, *v.x, -1000, 1000, 1, prefix="X");
+        modified |= OMG.FloatInput(container, *v.y, -1000, 1000, 1, prefix="Y");
+        modified |= OMG.FloatInput(container, *v.z, -1000, 1000, 1, prefix="Z");
+        modified |= OMG.FloatInput(container, *v.w, -1000, 1000, 1, prefix="W");
     } else if type == type_info(OMG.Vec2b) {
         v := cast(*OMG.Vec2b, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.IntInput(container, *v.x, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="X");
-        OMG.IntInput(container, *v.y, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Y");
+        modified |= OMG.IntInput(container, *v.x, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="X");
+        modified |= OMG.IntInput(container, *v.y, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Y");
     } else if type == type_info(OMG.Vec4b) {
         v := cast(*OMG.Vec4b, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.IntInput(container, *v.x, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="X");
-        OMG.IntInput(container, *v.y, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Y");
-        OMG.IntInput(container, *v.z, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Z");
-        OMG.IntInput(container, *v.w, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="W");
+        modified |= OMG.IntInput(container, *v.x, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="X");
+        modified |= OMG.IntInput(container, *v.y, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Y");
+        modified |= OMG.IntInput(container, *v.z, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="Z");
+        modified |= OMG.IntInput(container, *v.w, OMG.MinValue(s8), OMG.MaxValue(s8), 1, prefix="W");
     } else if type == type_info(OMG.RGBA8) {
         color := cast(*OMG.RGBA8, ptr);
         container := OMG.LabelAndContent(parent, name);
-        OMG.ColorInput(container, color);
+        modified |= OMG.ColorInput(container, color);
     } else if type == type_info(OMG.BoxColors) {
         color := cast(*OMG.BoxColors, ptr);
         container := OMG.LabelAndContent(parent, name);
-        BoxColorsInput(container, color);
+        modified |= BoxColorsInput(container, color);
     } else if type.type == {
     case .FLOAT;
         container := OMG.LabelAndContent(parent, name);
         if type.runtime_size == 4 {
-            OMG.FloatInput(container, cast(*float32, ptr), -1000, 1000, 1);
+            modified |= OMG.FloatInput(container, cast(*float32, ptr), -1000, 1000, 1);
         } else {
-            OMG.FloatInput(container, cast(*float64, ptr), -1000, 1000, 1);
+            modified |= OMG.FloatInput(container, cast(*float64, ptr), -1000, 1000, 1);
         }
 
     case .INTEGER;
@@ -414,32 +432,32 @@ Inspect :: (parent: *OMG.Node, name: string, any: Any) {
         int_type := cast(*Type_Info_Integer, type);
         if int_type.signed {
             if int_type.runtime_size == {
-            case 1; OMG.IntInput(container, cast(*s8, ptr), OMG.MinValue(s8), OMG.MaxValue(s8), 1);
-            case 2; OMG.IntInput(container, cast(*s16, ptr), OMG.MinValue(s16), OMG.MaxValue(s16), 1);
-            case 4; OMG.IntInput(container, cast(*s32, ptr), OMG.MinValue(s32), OMG.MaxValue(s32), 1);
-            case 8; OMG.IntInput(container, cast(*s64, ptr), OMG.MinValue(s64), OMG.MaxValue(s64), 1);
+            case 1; modified |= OMG.IntInput(container, cast(*s8, ptr), OMG.MinValue(s8), OMG.MaxValue(s8), 1);
+            case 2; modified |= OMG.IntInput(container, cast(*s16, ptr), OMG.MinValue(s16), OMG.MaxValue(s16), 1);
+            case 4; modified |= OMG.IntInput(container, cast(*s32, ptr), OMG.MinValue(s32), OMG.MaxValue(s32), 1);
+            case 8; modified |= OMG.IntInput(container, cast(*s64, ptr), OMG.MinValue(s64), OMG.MaxValue(s64), 1);
             }
         } else {
             if int_type.runtime_size == {
-            case 1; OMG.IntInput(container, cast(*u8, ptr), OMG.MinValue(u8), OMG.MaxValue(u8), 1);
-            case 2; OMG.IntInput(container, cast(*u16, ptr), OMG.MinValue(u16), OMG.MaxValue(u16), 1);
-            case 4; OMG.IntInput(container, cast(*u32, ptr), OMG.MinValue(u32), OMG.MaxValue(u32), 1);
-            case 8; OMG.IntInput(container, cast(*u64, ptr), OMG.MinValue(u64), OMG.MaxValue(u64), 1);
+            case 1; modified |= OMG.IntInput(container, cast(*u8, ptr), OMG.MinValue(u8), OMG.MaxValue(u8), 1);
+            case 2; modified |= OMG.IntInput(container, cast(*u16, ptr), OMG.MinValue(u16), OMG.MaxValue(u16), 1);
+            case 4; modified |= OMG.IntInput(container, cast(*u32, ptr), OMG.MinValue(u32), OMG.MaxValue(u32), 1);
+            case 8; modified |= OMG.IntInput(container, cast(*u64, ptr), OMG.MinValue(u64), OMG.MaxValue(u64), 1);
             }
         }
 
     case .BOOL;
         container := OMG.LabelAndContent(parent, name);
-        OMG.Checkbox(container, cast(*bool, ptr));
+        modified |= OMG.Checkbox(container, cast(*bool, ptr));
 
     case .ENUM;
         container := OMG.LabelAndContent(parent, name);
-        OMG.EnumCombo(container, xx type, ptr);
+        modified |= OMG.EnumCombo(container, xx type, ptr);
 
     case .STRUCT;
-        container := OMG.TreeNode(parent, name);
+        container := ifx name then OMG.TreeNode(parent, name) else parent;
         if !container {
-            return;
+            return false;
         }
 
         struct_type := cast(*Type_Info_Struct, type);
@@ -454,7 +472,9 @@ Inspect :: (parent: *OMG.Node, name: string, any: Any) {
             member: Any;
             member.value_pointer = ptr + it.offset_in_bytes;
             member.type = it.type;
-            Inspect(container, OMG.Capitalize(it.name ,, temp), member);
+            modified |= Inspect(container, OMG.Capitalize(it.name ,, temp), member);
         }
     }
+
+    return modified;
 }
