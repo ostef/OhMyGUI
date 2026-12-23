@@ -1,23 +1,3 @@
-g_icons: struct {
-    gear: OMG.TextureHandle;
-    magnifying_glass: OMG.TextureHandle;
-    bin: OMG.TextureHandle;
-    floppy: OMG.TextureHandle;
-    eye: OMG.TextureHandle;
-    eye_closed: OMG.TextureHandle;
-}
-
-LoadIcons :: () {
-    using g_icons;
-
-    gear = OMG.LoadImageFromFile("Assets/Gear_32x32.png");
-    magnifying_glass = OMG.LoadImageFromFile("Assets/MagnifyingGlass_32x32.png");
-    bin = OMG.LoadImageFromFile("Assets/Bin_32x32.png");
-    floppy = OMG.LoadImageFromFile("Assets/Floppy_32x32.png");
-    eye = OMG.LoadImageFromFile("Assets/Eye_32x32.png");
-    eye_closed = OMG.LoadImageFromFile("Assets/EyeClosed_32x32.png");
-}
-
 g_layout_demo: struct {
     layout_mode := OMG.LayoutMode.LeftToRight;
     padding := OMG.Vec2b.{20,20};
@@ -104,6 +84,10 @@ g_widgets_demo: struct {
     tables: struct {
         entries: [..]Entity;
         flags: OMG.TableFlags;
+    }
+
+    tabs: struct {
+        opened: [4]bool = .[true,true,true,true];
     }
 }
 
@@ -711,6 +695,48 @@ WidgetsDemo :: (window: *OMG.Window) {
             cell = OMG.TableNextColumn(table);
             OMG.Checkbox(cell, *it.visible, 15);
         }
+    }
+
+    tabs_container := OMG.Container(right, "Tabs", OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetLayout(tabs_container, .TopToBottom);
+    {
+        tab_bar := OMG.TabBar(tabs_container, "tabs");
+
+        Names :: string.[
+            "One", "Two", "Three", "Four",
+        ];
+        Contents :: string.[
+            Lorem_Ipsum, Lorem_Ipsum1, Lorem_Ipsum2, Lorem_Ipsum3,
+        ];
+
+        for Names {
+            if OMG.Tab(tab_bar, it, it, *tabs.opened[it_index]) {
+                OMG.PushID(OMG.GetID(it));
+                defer OMG.PopID();
+
+                OMG.Text(tabs_container, Contents[it_index], flags=.Wrap | .Justify);
+            }
+        }
+
+        all_tabs_opened := true;
+        for tabs.opened {
+            if !it {
+                all_tabs_opened = false;
+                break;
+            }
+        }
+
+        OMG.Spacing(tabs_container, 20);
+
+        OMG.PushDisabled(all_tabs_opened);
+
+        if OMG.ClickableText(tabs_container, "Open Closed Tabs") {
+            for * tabs.opened {
+                it.* = true;
+            }
+        }
+
+        OMG.PopDisabled();
     }
 }
 

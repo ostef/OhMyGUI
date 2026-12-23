@@ -1,6 +1,3 @@
-g_pose_empty_icon: OMG.TextureHandle;
-g_pose_filled_icon: OMG.TextureHandle;
-
 g_graph: Graph;
 
 Graph :: struct {
@@ -620,10 +617,10 @@ SetPortStyle :: (port: *GraphNodePort, node: *OMG.Node) {
     case .STRUCT;
         if port.type == type_info(AnimPose) {
             OMG.SetFillColor(node, OMG.MakeRGBA8(1,1,1,1));
-            OMG.SetImage(node, ifx port.connections.count > 0 then g_pose_filled_icon else g_pose_empty_icon);
+            OMG.SetImage(node, ifx port.connections.count > 0 then g_icons.pose_filled else g_icons.pose_empty);
         } else if port.type == type_info(AnimAdditivePose) {
             OMG.SetFillColor(node, OMG.MakeRGBA8(0.838, 0.107, 0.890, 1));
-            OMG.SetImage(node, ifx port.connections.count > 0 then g_pose_filled_icon else g_pose_empty_icon);
+            OMG.SetImage(node, ifx port.connections.count > 0 then g_icons.pose_filled else g_icons.pose_empty);
         } else if port.type == type_info(Vector2) || port.type == type_info(Vector3) || port.type == type_info(Vector4) {
             OMG.SetFillColor(node, OMG.MakeRGBA8(0.910, 0.813, 0.0819, 1));
         } else if port.type == type_info(Quaternion) {
@@ -792,26 +789,22 @@ Canvas :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
     return node;
 }
 
-ShowNodeGraphWindow :: (window: *OMG.Window) {
-    if !g_pose_empty_icon {
-        g_pose_empty_icon = OMG.LoadImageFromFile("Assets/PoseEmpty.png");
-    }
-    if !g_pose_filled_icon {
-        g_pose_filled_icon = OMG.LoadImageFromFile("Assets/PoseFilled.png");
-    }
-
+NodeGraphDemo :: (window: *OMG.Window) {
     for g_graph.nodes_to_destroy {
         DestroyNode(*g_graph, it);
     }
     array_reset_keeping_memory(*g_graph.nodes_to_destroy);
 
-    root := OMG.GetRoot(window);
-    OMG.SetSize(root, OMG.SizeFill(), OMG.SizeFill());
-    OMG.SetLayout(root, .None);
+    subwindow := OMG.Subwindow(window, "Node Graph Demo", "node_graph_demo", initial_size=.{1000, 560});
+    if !subwindow {
+        return;
+    }
 
-    background := Canvas(root);
+    OMG.SetLayout(subwindow, .None);
 
-    stats := OMG.GetNode(root);
+    background := Canvas(subwindow);
+
+    stats := OMG.GetNode(subwindow);
     OMG.SetLayout(stats, .TopToBottom);
     OMG.SetPadding(stats, 20, 20);
 

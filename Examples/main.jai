@@ -32,6 +32,30 @@ g_gpu_time: float;
 g_user_time: float;
 g_slow_down: bool;
 
+g_icons: struct {
+    gear: OMG.TextureHandle;
+    magnifying_glass: OMG.TextureHandle;
+    bin: OMG.TextureHandle;
+    floppy: OMG.TextureHandle;
+    eye: OMG.TextureHandle;
+    eye_closed: OMG.TextureHandle;
+    pose_empty: OMG.TextureHandle;
+    pose_filled: OMG.TextureHandle;
+};
+
+LoadIcons :: () {
+    using g_icons;
+
+    gear = OMG.LoadImageFromFile("Assets/Gear_32x32.png");
+    magnifying_glass = OMG.LoadImageFromFile("Assets/MagnifyingGlass_32x32.png");
+    bin = OMG.LoadImageFromFile("Assets/Bin_32x32.png");
+    floppy = OMG.LoadImageFromFile("Assets/Floppy_32x32.png");
+    eye = OMG.LoadImageFromFile("Assets/Eye_32x32.png");
+    eye_closed = OMG.LoadImageFromFile("Assets/EyeClosed_32x32.png");
+    pose_empty = OMG.LoadImageFromFile("Assets/PoseEmpty.png");
+    pose_filled = OMG.LoadImageFromFile("Assets/PoseFilled.png");
+}
+
 main :: () {
     #if Enable_Memory_Debugger {
         defer report_memory_leaks();
@@ -124,10 +148,7 @@ main :: () {
         WidgetsDemo(window);
         LayoutDemo(window);
         DrawingDemo(window);
-
-        if g_node_graph_window {
-            ShowNodeGraphWindow(OMG.GetWindow(g_node_graph_window.sdl_window));
-        }
+        NodeGraphDemo(window);
 
         user_end := current_time_monotonic();
         g_user_time = xx to_float64_seconds(user_end - user_start);
