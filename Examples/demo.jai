@@ -1,4 +1,6 @@
 g_layout_demo: struct {
+    opened := true;
+
     layout_mode := OMG.LayoutMode.LeftToRight;
     padding := OMG.Vec2b.{20,20};
     child_gap: s8 = 10;
@@ -17,6 +19,7 @@ g_layout_demo: struct {
 }
 
 g_widgets_demo: struct {
+    opened := true;
     disable_all_widgets: bool;
 
     sliders: struct {
@@ -50,7 +53,7 @@ g_widgets_demo: struct {
         float_value := PI;
         float_input_flags: OMG.NumberInputFlags;
         color: OMG.Vec4f = .{1,1,1,1};
-        color_input_flags: OMG.ColorInputFlags;
+        color_input_flags := OMG.ColorInputFlags.IntegerMode;
     }
 
     trees: struct {
@@ -88,6 +91,23 @@ g_widgets_demo: struct {
 
     tabs: struct {
         opened: [4]bool = .[true,true,true,true];
+    }
+}
+
+g_drawing_demo: struct {
+    opened := true;
+
+    box: struct {
+        corner_radiuses := OMG.Vec4f.{10,10,10,10};
+        fill_colors: OMG.BoxColors = .{0xff0013ff, 0xff1f00ff, 0xff9a00ff, 0xff5000ff};
+        border_colors: OMG.BoxColors = .{0xffc000ff, 0xff9200ff, 0xffba00ff, 0xff7400ff};
+        border_size := 6.0;
+        border_inset: float;
+        outer_shadow_offset := OMG.Vec2f.{0,0};
+        outer_shadow_size := 30.0;
+        outer_shadow_color: OMG.RGBA8 = #run OMG.MakeRGBA8(0, 0, 0, 0.5);
+        inner_shadow_size := 30.0;
+        inner_shadow_color: OMG.RGBA8 = #run OMG.MakeRGBA8(0, 0, 0, 0.25);
     }
 }
 
@@ -207,21 +227,6 @@ Lorem_Ipsum2 :: "At vero eos et accusamus et iusto odio dignissimos ducimus qui 
 Lorem_Ipsum3 :: "Proin sagittis quis risus et venenatis. Nulla blandit nulla ac pretium dignissim. Integer viverra ligula in augue maximus malesuada. Cras non elit sed lacus pulvinar imperdiet vitae quis ipsum. Maecenas bibendum vel lectus sit amet auctor. Pellentesque lobortis fringilla pulvinar. Maecenas vel sapien ac eros tempor fermentum. Suspendisse maximus risus sed magna ullamcorper, vitae convallis eros iaculis. Nullam placerat sapien eu lorem rhoncus, a elementum ligula ultricies. Aliquam fringilla metus justo, et commodo felis condimentum vitae. Sed maximus pretium sollicitudin. Praesent a odio eget ex pulvinar euismod. Nunc gravida lectus vitae porta varius. Cras gravida libero vitae dolor malesuada convallis. Etiam eget iaculis tortor. Donec tristique ligula ac maximus congue. ";
 */
 
-g_drawing_demo: struct {
-    box: struct {
-        corner_radiuses := OMG.Vec4f.{10,10,10,10};
-        fill_colors: OMG.BoxColors = .{0xff0013ff, 0xff1f00ff, 0xff9a00ff, 0xff5000ff};
-        border_colors: OMG.BoxColors = .{0xffc000ff, 0xff9200ff, 0xffba00ff, 0xff7400ff};
-        border_size := 6.0;
-        border_inset: float;
-        outer_shadow_offset := OMG.Vec2f.{0,0};
-        outer_shadow_size := 30.0;
-        outer_shadow_color: OMG.RGBA8 = #run OMG.MakeRGBA8(0, 0, 0, 0.5);
-        inner_shadow_size := 30.0;
-        inner_shadow_color: OMG.RGBA8 = #run OMG.MakeRGBA8(0, 0, 0, 0.25);
-    }
-}
-
 HorizontalContainer :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
     container := OMG.GetNode(parent, location);
     OMG.SetLayout(container, .LeftToRight);
@@ -269,7 +274,7 @@ LayoutDemo :: (window: *OMG.Window) {
 
     w, h := OMG.GetWindowSize(window);
 
-    subwindow := OMG.Subwindow(window, "Layout", "layout", initial_size=.{w * 0.9, h * 0.9});
+    subwindow := OMG.Subwindow(window, "Layout", "layout", opened=*opened, initial_size=.{w * 0.9, h * 0.9});
     if !subwindow {
         return;
     }
@@ -352,7 +357,7 @@ WidgetsDemo :: (window: *OMG.Window) {
 
     w, h := OMG.GetWindowSize(window);
 
-    subwindow, subwindow_menu_container := OMG.Subwindow(window, "Widgets", "widgets", initial_size=.{w * 0.9, h * 0.9});
+    subwindow, subwindow_menu_container := OMG.Subwindow(window, "Widgets", "widgets", opened=*opened, initial_size=.{w * 0.9, h * 0.9});
     if !subwindow {
         return;
     }
@@ -520,7 +525,7 @@ WidgetsDemo :: (window: *OMG.Window) {
     OMG.FocusTooltip(show_toggle, ifx text_inputs.show_password then "Hide password" else "Show password");
 
     float_input_container := OMG.LabelAndContent(inputs, "Value");
-    OMG.FloatInput(float_input_container, *text_inputs.float_value, 0, 100, 0.01, flags=text_inputs.float_input_flags);
+    OMG.FloatInput(float_input_container, *text_inputs.float_value, 0, 100, 0.001, trailing_digits=3, flags=text_inputs.float_input_flags);
     OMG.EnumCombo(float_input_container, *text_inputs.float_input_flags);
 
     OMG.EnumCombo(OMG.LabelAndContent(inputs, "ColorInput Flags"), *text_inputs.color_input_flags);
@@ -745,7 +750,7 @@ DrawingDemo :: (window: *OMG.Window) {
 
     w, h := OMG.GetWindowSize(window);
 
-    subwindow := OMG.Subwindow(window, "Drawing", "drawing", initial_size=.{w * 0.9, h * 0.9});
+    subwindow := OMG.Subwindow(window, "Drawing", "drawing", opened=*opened, initial_size=.{w * 0.9, h * 0.9});
     if !subwindow {
         return;
     }

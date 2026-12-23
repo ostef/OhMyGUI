@@ -43,6 +43,24 @@ g_icons: struct {
     pose_filled: OMG.TextureHandle;
 };
 
+LoadFonts :: () {
+    config: OMG.FontConfig;
+    config.glyph_ranges = .[
+        .{0x20, 0x7f}, // ASCII
+        .{0xa0, 0x24f}, // Latin
+        .{0x20A0, 0x20CF}, // Currency symbols
+        .{0x400, 0x4ff}, // Russian
+        .{0x600, 0x6ff}, // Arabic
+        .{0x370, 0x3ff}, // Greek
+        .{0x1f00, 0x1fff}, // Greek extended
+    ];
+    config.atlas_width = 2048;
+    config.atlas_height = 2048;
+
+    OMG.LoadFontFromMemory("Roboto-Regular", OMG.Roboto_Regular, config);
+    OMG.LoadFontFromFile("Assets/Lora-Regular.ttf", config);
+}
+
 LoadIcons :: () {
     using g_icons;
 
@@ -82,7 +100,7 @@ main :: () {
     OMG_GL.Init();
     defer OMG_GL.Terminate();
 
-    InitGallery();
+    LoadFonts();
     LoadIcons();
 
     program_start := current_time_monotonic();
@@ -134,15 +152,35 @@ main :: () {
         OMG.NewFrame(g_delta_time);
 
         window := OMG.GetWindow(g_window.sdl_window);
+        root := OMG.GetRoot(window);
+        OMG.SetLayout(root, .TopToBottom);
+
+        menu_bar: *OMG.Node;
         if window.has_custom_decorations {
-            TitleBar(OMG.GetRoot(window));
+            menu_container := TitleBar(root);
+            menu_bar = OMG.MenuBar(menu_container, "main_menu_bar", act_as_title_bar=true);
+        } else {
+            menu_bar = OMG.MenuBar(root, "main_menu_bar");
         }
 
-        root := OMG.GetRoot(window);
+        demo_menu := OMG.Menu(menu_bar, "Demo");
+        if demo_menu {
+            if OMG.MenuItem(demo_menu, "Widgets Demo") {
+                g_widgets_demo.opened = true;
+            }
+            if OMG.MenuItem(demo_menu, "Layout Demo") {
+                g_layout_demo.opened = true;
+            }
+            if OMG.MenuItem(demo_menu, "Drawing Demo") {
+                g_drawing_demo.opened = true;
+            }
+            if OMG.MenuItem(demo_menu, "Node Graph Demo") {
+                g_node_graph_demo.opened = true;
+            }
+        }
+
         OMG.DockSpace(root, "dock_space");
 
-        WidgetsGallerySubwindow(window);
-        // DrawingExamplesSubwindow(window);
         StyleEditorSubwindow(window);
 
         WidgetsDemo(window);
@@ -166,15 +204,16 @@ main :: () {
     }
 }
 
-TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
+TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node, *OMG.Node {
     window := parent.window;
 
     base_background_color := OMG.GetStyle("base", OMG.BoxStyle).fill_colors.top_left;
 
+    contents: *OMG.Node;
     title_bar := OMG.GetNode(parent, location);
     {
         OMG.SetChildGap(title_bar, 4);
-        OMG.SetChildAlign(title_bar, 0.5, 0.5);
+        OMG.SetChildAlign(title_bar, 0, 0.5);
         OMG.SetWidth(title_bar, OMG.SizeFill());
         OMG.SetHeight(title_bar, OMG.SizeFit());
 
@@ -188,10 +227,14 @@ TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
 
         title_container := OMG.GetNode(title_bar);
         OMG.SetPadding(title_container, 6, 6, 6, 6);
-        OMG.SetSize(title_container, OMG.SizeFill(), OMG.SizeFill());
+        OMG.SetSize(title_container, OMG.SizeFit(), OMG.SizeFit());
 
         text := OMG.Text(title_container, OMG.GetWindowTitle(window));
         OMG.SetWidth(text, OMG.SizeFill());
+
+        contents := OMG.GetNode(title_bar);
+        OMG.SetSize(contents, OMG.SizeFill(), OMG.SizeFit());
+        OMG.SetLayout(contents, .LeftToRight);
 
         Btn_Size :: 30.0;
 
@@ -227,5 +270,5 @@ TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
         }
     }
 
-    return title_bar;
+    return contents, title_bar;
 }
