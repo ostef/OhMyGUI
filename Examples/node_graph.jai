@@ -3,7 +3,6 @@ g_node_graph_demo: struct {
     graph: Graph;
 }
 
-
 Graph :: struct {
     scroll: OMG.Vec2f;
     nodes: [..]*GraphNode;
@@ -843,6 +842,7 @@ NodeGraphDemo :: (window: *OMG.Window) {
     }
 
     OMG.SetLayout(subwindow, .None);
+    OMG.SetPadding(subwindow, 0, 0);
 
     background := Canvas(subwindow, *graph.scroll);
 
