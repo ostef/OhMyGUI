@@ -652,6 +652,7 @@ TextInputMouseSelectionBehavior :: (node: *Node, text_node: *Node, input: *TextI
 TextInputStateStyle :: struct {
     background: BoxStyle;
     text: TextStyle;
+    preview: TextStyle;
     prefix: TextStyle;
     suffix: TextStyle;
     cursor: PlatformCursorHandle;
@@ -672,6 +673,12 @@ SetColors :: (using style: *TextInputStyle, base_background_color: RGBA8, accent
     hot.text.text_color = text_color;
     active.text.text_color = text_color;
     disabled.text.text_color = SetAlpha(text_color, 0.5);
+
+    normal.preview.text_color = SetAlpha(text_color, 0.5);
+    focused.preview.text_color = SetAlpha(text_color, 0.5);
+    hot.preview.text_color = SetAlpha(text_color, 0.5);
+    active.preview.text_color = SetAlpha(text_color, 0.5);
+    disabled.preview.text_color = SetAlpha(text_color, 0.5);
 
     normal.prefix.text_color = SetAlpha(text_color, 0.5);
     focused.prefix.text_color = SetAlpha(text_color, 0.5);
@@ -1097,7 +1104,7 @@ NumberInput :: (
 /**
  * @brief Single line text input widget.
  */
-TextInput :: (parent: *Node, prefix := "", suffix := "", flags: TextInputFlags = 0, style: *TextInputStyle = null, location := #caller_location) -> submitted: bool, *Node, input_button: ButtonResult {
+TextInput :: (parent: *Node, preview := "", prefix := "", suffix := "", flags: TextInputFlags = 0, style: *TextInputStyle = null, location := #caller_location) -> submitted: bool, *Node, input_button: ButtonResult {
     EnsureStyle(*style, "text_input");
 
     node := GetNode(parent, location=location);
@@ -1134,7 +1141,10 @@ TextInput :: (parent: *Node, prefix := "", suffix := "", flags: TextInputFlags =
                 SetCursor(style.states[state].cursor);
             }
 
-            if flags & .Password {
+            if input.buffer.count == 0 && !(node.state_flags & .Active) && preview {
+                Apply(text_node, style.states[state].preview);
+                SetText(text_node, preview);
+            } else if flags & .Password {
                 password_codepoint: u32 = style.password_codepoint;
                 password_glyph := GetGlyph(GetFont(text_node.font_id), password_codepoint);
                 if !password_glyph {

@@ -321,6 +321,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         normal.text.font = theme.text.font;
         normal.text.text_size = theme.text.text_size;
+        normal.preview = normal.text;
         normal.prefix = normal.text;
         normal.suffix = normal.text;
 
@@ -335,6 +336,9 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         SetColors(*theme.text_input, button_base_background_color, base_accent_color);
 
         SetAlpha(*disabled.text.text_color, 0.5);
+        SetAlpha(*disabled.preview.text_color, 0.25);
+        SetAlpha(*disabled.prefix.text_color, 0.5);
+        SetAlpha(*disabled.suffix.text_color, 0.5);
         SetAlpha(*disabled.background.fill_colors, 0.5);
     }
     SetStyle(theme, "text_input", theme.text_input);
@@ -634,6 +638,10 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         for * blue_input.states {
             it.prefix.text_color = MakeRGBA8(0, 0, 1, 1);
         }
+
+        SetAlpha(*red_input.disabled.prefix.text_color, 0.5);
+        SetAlpha(*green_input.disabled.prefix.text_color, 0.5);
+        SetAlpha(*blue_input.disabled.prefix.text_color, 0.5);
     }
     SetStyle(theme, "color_input", theme.color_input);
 

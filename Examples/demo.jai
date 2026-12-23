@@ -528,9 +528,9 @@ WidgetsDemo :: (window: *OMG.Window) {
     inputs := OMG.Container(left, "Text and number inputs", OMG.SizeFill(), OMG.SizeFit());
     OMG.SetLayout(inputs, .TopToBottom);
 
-    OMG.TextInput(OMG.LabelAndContent(inputs, "Name"));
+    OMG.TextInput(OMG.LabelAndContent(inputs, "Name"), preview="Name");
     password_field := OMG.LabelAndContent(inputs, "Password");
-    OMG.TextInput(password_field, flags=ifx !text_inputs.show_password then .Password);
+    OMG.TextInput(password_field, preview="Password", flags=ifx !text_inputs.show_password then .Password);
 
     _, show_toggle := OMG.Toggle(password_field, ifx text_inputs.show_password then g_icons.eye else g_icons.eye_closed, 16, *text_inputs.show_password);
     OMG.FocusTooltip(show_toggle, ifx text_inputs.show_password then "Hide password" else "Show password");
