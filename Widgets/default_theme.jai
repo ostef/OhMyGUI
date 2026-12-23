@@ -828,6 +828,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         SetColors(*background.fill_colors, base_background_color);
 
         SetColors(*target_split.fill_colors, SetAlpha(base_accent_color, 0.5));
+        target_split.background_blur_size = 10;
 
         SetColors(*split_hint.border_colors, MakeRGBA8(0.7,0.7,0.7,1));
         split_hint.border_size = border_factor * 1;
@@ -836,6 +837,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         split_hint.corner_radiuses = rounding_factor * Vec4f.{6,6,6,6};
         split_hint.outer_shadow_size = 4;
         split_hint.outer_shadow_color = MakeRGBA8(0,0,0,0.15);
+        split_hint.background_blur_size = 10;
     }
     SetStyle(theme, "dock_space", theme.dock_space);
 
