@@ -1060,7 +1060,7 @@ SaveStateToFile :: (filename := "ohmygui.txt") -> bool {
 }
 
 LoadStateFromFile :: (filename := "ohmygui.txt") -> bool {
-    text, ok := read_entire_file(filename);
+    text, ok := read_entire_file(filename, log_errors=false);
     if !ok {
         return false;
     }

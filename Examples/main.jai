@@ -218,10 +218,9 @@ TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node, *OMG
         OMG.SetPadding(title_container, 6, 6, 6, 6);
         OMG.SetSize(title_container, OMG.SizeFit(), OMG.SizeFit());
 
-        text := OMG.Text(title_container, OMG.GetWindowTitle(window));
-        OMG.SetWidth(text, OMG.SizeFill());
+        OMG.Text(title_container, OMG.GetWindowTitle(window));
 
-        contents := OMG.GetNode(title_bar);
+        contents = OMG.GetNode(title_bar);
         OMG.SetSize(contents, OMG.SizeFill(), OMG.SizeFit());
         OMG.SetLayout(contents, .LeftToRight);
 

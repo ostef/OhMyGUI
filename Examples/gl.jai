@@ -19,6 +19,7 @@ InitGL :: () {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
 
     g_dummy_window.gl_context = SDL_GL_CreateContext(g_dummy_window.sdl_window);
+    assert(g_dummy_window.gl_context != null, "Could not create OpenGL 4.3 context: %", to_string(SDL_GetError()));
 
     gl_load(*gl);
 }
