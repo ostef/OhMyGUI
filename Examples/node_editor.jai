@@ -1,6 +1,11 @@
-g_graph: Graph;
+g_node_graph_demo: struct {
+    opened := true;
+    graph: Graph;
+}
+
 
 Graph :: struct {
+    scroll: OMG.Vec2f;
     nodes: [..]*GraphNode;
     nodes_to_destroy: [..]*GraphNode;
 }
@@ -9,6 +14,7 @@ GraphNode :: struct {
     id: u64;
     title: string;
     description: string;
+    position := OMG.Vec2f.{FLOAT32_INFINITY, FLOAT32_INFINITY};
     color: OMG.RGBA8;
     inputs: [..]*GraphNodePort;
     outputs: [..]*GraphNodePort;
@@ -200,11 +206,16 @@ Connect :: (a: *GraphNodePort, b: *GraphNodePort) -> bool {
     return true;
 }
 
-NodeGraphNode :: (parent: *OMG.Node, id: OMG.ID) -> *OMG.Node {
+NodeGraphNode :: (parent: *OMG.Node, graph_node: *GraphNode) -> *OMG.Node {
+    id := cast(OMG.ID, graph_node);
     node, is_new := OMG.GetNode(parent, id);
     if is_new {
-        mouse := OMG.GetMousePosition(parent.window);
-        node.offset = mouse - parent.rect.xy - parent.scroll;
+        if graph_node.position != .{FLOAT32_INFINITY, FLOAT32_INFINITY} {
+            node.offset = graph_node.position;
+        } else {
+            mouse := OMG.GetMousePosition(parent.window);
+            node.offset = mouse - parent.rect.xy - parent.scroll;
+        }
     }
 
     color := OMG.GetStyle("base", OMG.BoxStyle).fill_colors.top_left;
@@ -252,6 +263,8 @@ NodeGraphNode :: (parent: *OMG.Node, id: OMG.ID) -> *OMG.Node {
     } else {
         OMG.SetBorderColor(node, 0);
     }
+
+    graph_node.position = node.offset;
 
     return node;
 }
@@ -566,7 +579,7 @@ NodeGraphConnection :: (parent: *OMG.Node, a: *GraphNodePort, b: *GraphNodePort)
 }
 
 ShowGraphNode :: (parent: *OMG.Node, graph: *Graph, graph_node: *GraphNode) {
-    node := NodeGraphNode(parent, cast(OMG.ID, graph_node));
+    node := NodeGraphNode(parent, graph_node);
     if graph_node.description {
         OMG.FocusTooltip(node, "%", graph_node.description);
     }
@@ -691,12 +704,19 @@ CreateApplyAdditivePoseNode :: (graph: *Graph) -> *GraphNode {
     return node;
 }
 
-Canvas :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
+Canvas :: (parent: *OMG.Node, scroll: *OMG.Vec2f = null, location := #caller_location) -> *OMG.Node {
     node := OMG.GetNode(parent, location);
     OMG.SetLayout(node, .None);
     OMG.SetSize(node, OMG.SizeFill(), OMG.SizeFill());
     OMG.SetInnerShadowColor(node, OMG.MakeRGBA8(0, 0, 0, 0.2));
     OMG.SetInnerShadowSize(node, 40);
+
+    if scroll {
+        node.scroll = scroll.*;
+    }
+    defer if scroll {
+        scroll.* = node.scroll;
+    }
 
     color := OMG.GetStyle("base", OMG.BoxStyle).fill_colors.top_left;
     color = OMG.MakeTone(color, 0.2);
@@ -721,7 +741,21 @@ Canvas :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
             return false;
         }
 
-        OMG.DrawNodeDefault(draw_list, node);
+        OMG.DrawBox(draw_list, .{
+            bounds=node.rect,
+            uv_bounds=node.image_uv_bounds,
+            corner_radiuses=node.corner_radiuses,
+            fill_colors=node.fill_colors,
+            border_colors=node.border_colors,
+            border_size=node.border_size,
+            border_inset=node.border_inset,
+            border_edges=OMG.GetBorderEdges(node.styling_flags),
+            outer_shadow_color=node.outer_shadow_color,
+            outer_shadow_offset=node.outer_shadow_offset,
+            outer_shadow_size=node.outer_shadow_size,
+            background_blur_size=OMG.GetBackgroundBlurSize(node),
+
+        });
 
         line_color := node.text_color;
         x_offset := fmod_cycling(node.scroll.x, 10);
@@ -783,6 +817,13 @@ Canvas :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
             OMG.DrawLine(draw_list, .{node.rect.x, y + 0.5}, .{node.rect.z, y + 0.5}, 1, line_color);
         }
 
+        OMG.DrawBox(draw_list, .{
+            bounds=node.rect,
+            corner_radiuses=node.corner_radiuses,
+            inner_shadow_color=node.inner_shadow_color,
+            inner_shadow_size=node.inner_shadow_size,
+        });
+
         return true;
     });
 
@@ -790,19 +831,20 @@ Canvas :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
 }
 
 NodeGraphDemo :: (window: *OMG.Window) {
-    for g_graph.nodes_to_destroy {
-        DestroyNode(*g_graph, it);
+    using g_node_graph_demo;
+    for graph.nodes_to_destroy {
+        DestroyNode(*graph, it);
     }
-    array_reset_keeping_memory(*g_graph.nodes_to_destroy);
+    array_reset_keeping_memory(*graph.nodes_to_destroy);
 
-    subwindow := OMG.Subwindow(window, "Node Graph Demo", "node_graph_demo", initial_size=.{1000, 560});
+    subwindow := OMG.Subwindow(window, "Node Graph Demo", "node_graph_demo", opened=*opened, initial_size=.{1000, 560});
     if !subwindow {
         return;
     }
 
     OMG.SetLayout(subwindow, .None);
 
-    background := Canvas(subwindow);
+    background := Canvas(subwindow, *graph.scroll);
 
     stats := OMG.GetNode(subwindow);
     OMG.SetLayout(stats, .TopToBottom);
@@ -820,7 +862,7 @@ NodeGraphDemo :: (window: *OMG.Window) {
     OMG.Text(stats, "Num vertices: %", context.omg.num_vertices_last_frame);
     OMG.Text(stats, "Num indices: %", context.omg.num_indices_last_frame);
 
-    for g_graph.nodes {
+    for graph.nodes {
         for port: it.inputs {
             for other_port: port.connections {
                 NodeGraphConnection(background, port, other_port);
@@ -828,26 +870,26 @@ NodeGraphDemo :: (window: *OMG.Window) {
         }
     }
 
-    for g_graph.nodes {
-        ShowGraphNode(background, *g_graph, it);
+    for graph.nodes {
+        ShowGraphNode(background, *graph, it);
     }
 
     menu := OMG.ContextMenu(background);
     if menu {
         if OMG.MenuItem(menu, "Blend Space Player") {
-            CreateBlendSpacePlayerNode(*g_graph);
+            CreateBlendSpacePlayerNode(*graph);
         }
         if OMG.MenuItem(menu, "Animation Player") {
-            CreateAnimationPlayerNode(*g_graph);
+            CreateAnimationPlayerNode(*graph);
         }
         if OMG.MenuItem(menu, "Blend Poses") {
-            CreateBlendPosesNode(*g_graph);
+            CreateBlendPosesNode(*graph);
         }
         if OMG.MenuItem(menu, "Make Additive Pose") {
-            CreateMakeAdditivePoseNode(*g_graph);
+            CreateMakeAdditivePoseNode(*graph);
         }
         if OMG.MenuItem(menu, "Apply Additive Pose") {
-            CreateApplyAdditivePoseNode(*g_graph);
+            CreateApplyAdditivePoseNode(*graph);
         }
     }
 }
