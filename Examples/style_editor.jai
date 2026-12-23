@@ -1,5 +1,5 @@
 g_style_editor: struct {
-    opened := true;
+    opened := false;
     theme_parameters: OMG.DefaultThemeParameters;
     overall_blur_size := 10.0;
     overall_opacity := 0.3;
