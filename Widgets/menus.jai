@@ -295,6 +295,8 @@ Menu :: (
             }
 
             Apply(menu, menu_style);
+
+            ScrollViewBehavior(menu, .Y);
         }
     }
 
@@ -367,6 +369,8 @@ ContextMenu :: (parent: *Node, style: *MenuStyle = null, location := #caller_loc
             }
 
             Apply(menu, style);
+
+            ScrollViewBehavior(menu, .Y);
         }
     }
 
