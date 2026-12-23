@@ -17,15 +17,12 @@ OMG_GL :: #import "OhMyGUI/GL";
 }
 
 #load "gl.jai";
-#load "gallery.jai";
-#load "draw.jai";
 #load "style.jai";
-#load "node_editor.jai";
+#load "node_graph.jai";
 #load "demo.jai";
 
 g_quit := false;
 g_window: *Window;
-g_node_graph_window: *Window;
 g_time: float;
 g_delta_time: float;
 g_gpu_time: float;
@@ -94,9 +91,6 @@ main :: () {
     g_window = CreateWindow("OhMyGUI", "main_window", 1600, 900, enable_custom_window_decorations=true);
     defer DestroyWindow(g_window);
 
-    // g_node_graph_window = CreateWindow("Node Graph", "node_graph", 1200, 800, enable_custom_window_decorations=false);
-    // defer DestroyWindow(g_node_graph_window);
-
     OMG_GL.Init();
     defer OMG_GL.Terminate();
 
@@ -137,11 +131,6 @@ main :: () {
                 sdl_window := SDL_GetWindowFromID(event.window.windowID);
                 if sdl_window == g_window.sdl_window {
                     g_quit = true;
-                }
-
-                if g_node_graph_window != null && sdl_window == g_node_graph_window.sdl_window {
-                    DestroyWindow(g_node_graph_window);
-                    g_node_graph_window = null;
                 }
             }
         }

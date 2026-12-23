@@ -111,7 +111,19 @@ g_drawing_demo: struct {
     }
 }
 
-#scope_file
+SliderValues :: struct(T: Type) {
+    min := #run OMG.MinValue(T);
+    max := #run OMG.MaxValue(T);
+    step := #run OMG.DefaultStep(T);
+    value: T;
+}
+
+Entity :: struct {
+    id: int;
+    name: string;
+    type: string;
+    visible: bool;
+}
 
 SortEntities :: (params: *OMG.TableSortParams) {
     #import "Sort";
@@ -196,9 +208,6 @@ FillEntities :: () {
     }
 }
 
-#scope_export
-
-/*
 Pangrams :: string.[
     // English
     "Pack my box with five dozen liquor jugs.",
@@ -225,7 +234,6 @@ Lorem_Ipsum1 :: "Sed ut perspiciatis unde omnis iste natus error sit voluptatem 
 Lorem_Ipsum2 :: "At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident, similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et dolorum fuga. Et harum quidem rerum facilis est et expedita distinctio. Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est, omnis dolor repellendus. Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae. Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores alias consequatur aut perferendis doloribus asperiores repellat.";
 
 Lorem_Ipsum3 :: "Proin sagittis quis risus et venenatis. Nulla blandit nulla ac pretium dignissim. Integer viverra ligula in augue maximus malesuada. Cras non elit sed lacus pulvinar imperdiet vitae quis ipsum. Maecenas bibendum vel lectus sit amet auctor. Pellentesque lobortis fringilla pulvinar. Maecenas vel sapien ac eros tempor fermentum. Suspendisse maximus risus sed magna ullamcorper, vitae convallis eros iaculis. Nullam placerat sapien eu lorem rhoncus, a elementum ligula ultricies. Aliquam fringilla metus justo, et commodo felis condimentum vitae. Sed maximus pretium sollicitudin. Praesent a odio eget ex pulvinar euismod. Nunc gravida lectus vitae porta varius. Cras gravida libero vitae dolor malesuada convallis. Etiam eget iaculis tortor. Donec tristique ligula ac maximus congue. ";
-*/
 
 HorizontalContainer :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
     container := OMG.GetNode(parent, location);
