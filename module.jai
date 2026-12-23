@@ -755,15 +755,19 @@ Init :: (platform_funcs: PlatformFunctions, renderer_funcs: RendererFunctions) {
 
     SetupDefaultTheme(
         *g_default_theme_light,
-        base_text_size=16,
-        base_background_color=MakeRGBA8(0.8, 0.8, 0.8, 1),
-        base_accent_color=MakeRGBA8(0.3, 0.5, 0.8, 1),
+        .{
+            surface_color=MakeRGBA8(0.8, 0.8, 0.8, 1),
+            accent_color=MakeRGBA8(0.3, 0.5, 0.8, 1),
+            base_text_size=16,
+        }
     );
     SetupDefaultTheme(
         *g_default_theme_dark,
-        base_text_size=16,
-        base_background_color=MakeRGBA8(0.08, 0.08, 0.08, 1),
-        base_accent_color=MakeRGBA8(0.3, 0.5, 0.8, 1),
+        .{
+            surface_color=MakeRGBA8(0.08, 0.08, 0.08, 1),
+            accent_color=MakeRGBA8(0.3, 0.5, 0.8, 1),
+            base_text_size=16,
+        }
     );
 
     SetTheme(*g_default_theme_dark);

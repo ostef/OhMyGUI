@@ -666,8 +666,10 @@ TextInputStyle :: struct {
 }
 
 SetColors :: (using style: *TextInputStyle, base_background_color: RGBA8, accent_color: RGBA8) {
-    text_color := ChooseTextColor(base_background_color);
+    SetColors(style, base_background_color, accent_color, ChooseTextColor(base_background_color));
+}
 
+SetColors :: (using style: *TextInputStyle, base_background_color: RGBA8, accent_color: RGBA8, text_color: RGBA8) {
     normal.text.text_color = text_color;
     focused.text.text_color = text_color;
     hot.text.text_color = text_color;

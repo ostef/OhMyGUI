@@ -46,6 +46,22 @@ DefaultTheme :: struct {
     grid_view: GridViewStyle;
 }
 
+/**
+ * @brief General values used for setting up a default theme.
+ */
+DefaultThemeParameters :: struct {
+    surface_color: RGBA8;
+    accent_color: RGBA8;
+    positive_color: RGBA8 = 0x10c94eff;
+    negative_color: RGBA8 = 0xc92610ff;
+    text_dark_color: RGBA8 = 0x0d0d0dff;
+    text_light_color: RGBA8 = 0xf2f2f2ff;
+    base_text_size: u8 = 16;
+    rounding_factor: float = 1;
+    spacing_factor: float = 1;
+    border_factor: float = 1;
+}
+
 g_default_theme_light: DefaultTheme;
 g_default_theme_dark: DefaultTheme;
 
@@ -61,18 +77,21 @@ GetDefaultThemes :: inline () -> light: *Theme, dark: *Theme {
  *
  * Setup a DefaultTheme using a text size, a base color for the background and a base color for accentuation.
  */
-SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_color: RGBA8, base_accent_color: RGBA8, rounding_factor := 1.0, border_factor := 1.0) {
+SetupDefaultTheme :: (
+    theme: *DefaultTheme,
+    using params: DefaultThemeParameters,
+) {
     // Reset styles but keep the Theme struct intact
     old_theme := theme.theme;
     theme.* = .{};
     theme.theme = old_theme;
 
-    button_base_background_color := MakeTone(base_background_color, 0.25);
+    button_base_background_color := MakeTone(surface_color, 0.25);
 
     {
         using theme.base;
 
-        SetColors(*fill_colors, base_background_color);
+        SetColors(*fill_colors, surface_color);
         corner_radiuses = .{rounding_factor,rounding_factor,rounding_factor,rounding_factor};
     }
     SetStyle(theme, "base", theme.base);
@@ -80,7 +99,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
     {
         using theme.accent;
 
-        SetColors(*fill_colors, base_accent_color);
+        SetColors(*fill_colors, accent_color);
         corner_radiuses = .{rounding_factor,rounding_factor,rounding_factor,rounding_factor};
     }
     SetStyle(theme, "accent", theme.accent);
@@ -90,7 +109,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         font = GetDefaultFont();
         text_size = base_text_size;
-        text_color = ChooseTextColor(base_background_color);
+        text_color = ChooseTextColor(surface_color, text_dark_color, text_light_color);
     }
     SetStyle(theme, "text", theme.text);
 
@@ -99,7 +118,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         font = GetDefaultFontMedium();
         text_size = xx ceil(base_text_size * 1.1);
-        text_color = ChooseTextColor(base_background_color);
+        text_color = ChooseTextColor(surface_color, text_dark_color, text_light_color);
     }
     SetStyle(theme, "header", theme.header);
 
@@ -117,10 +136,10 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         hot = focused;
         active = focused;
 
-        normal.text.text_color = base_accent_color;
-        focused.text.text_color = Whiten(base_accent_color, 0.05);
-        hot.text.text_color = Whiten(base_accent_color, 0.1);
-        active.text.text_color = Whiten(base_accent_color, 0.1);
+        normal.text.text_color = accent_color;
+        focused.text.text_color = Whiten(accent_color, 0.05);
+        hot.text.text_color = Whiten(accent_color, 0.1);
+        active.text.text_color = Whiten(accent_color, 0.1);
         disabled.text.text_color = SetAlpha(theme.text.text_color, 0.5);
     }
     SetStyle(theme, "clickable_text", theme.clickable_text);
@@ -148,7 +167,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         active = normal;
         disabled = normal;
 
-        SetColors(*theme.button, button_base_background_color);
+        SetColors(*theme.button, button_base_background_color, ChooseTextColor(button_base_background_color, text_dark_color, text_light_color));
 
         SetAlpha(*disabled.text.text_color, 0.5);
     }
@@ -181,7 +200,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         theme.button_accent = theme.button;
 
-        SetColors(*theme.button_accent, base_accent_color);
+        SetColors(*theme.button_accent, accent_color, ChooseTextColor(accent_color, text_dark_color, text_light_color));
 
         SetAlpha(*disabled.text.text_color, 0.5);
     }
@@ -192,7 +211,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         theme.button_positive = theme.button;
 
-        SetColors(*theme.button_positive, 0x10c94eff);
+        SetColors(*theme.button_positive, positive_color, ChooseTextColor(positive_color, text_dark_color, text_light_color));
 
         SetAlpha(*disabled.text.text_color, 0.5);
     }
@@ -203,7 +222,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         theme.button_negative = theme.button;
 
-        SetColors(*theme.button_negative, 0xc92610ff);
+        SetColors(*theme.button_negative, negative_color, ChooseTextColor(negative_color, text_dark_color, text_light_color));
 
         SetAlpha(*disabled.text.text_color, 0.5);
     }
@@ -214,9 +233,9 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         using theme.toggle;
 
-        active.background.fill_colors = MixColors(normal.background.fill_colors, base_accent_color, 0.25);
+        active.background.fill_colors = MixColors(normal.background.fill_colors, accent_color, 0.25);
         active.background.border_size = border_factor * 2;
-        SetColors(*active.background.border_colors, base_accent_color);
+        SetColors(*active.background.border_colors, accent_color);
     }
     SetStyle(theme, "toggle", theme.toggle);
 
@@ -241,7 +260,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         active = normal;
         disabled = normal;
 
-        SetColors(*theme.slider, MakeTone(base_background_color, 0.3), 0, base_accent_color);
+        SetColors(*theme.slider, MakeTone(surface_color, 0.3), 0, accent_color);
     }
     SetStyle(theme, "slider", theme.slider);
 
@@ -265,7 +284,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         active = normal;
         disabled = normal;
 
-        SetColors(*theme.fill_slider, MakeTone(base_background_color, 0.3), Whiten(base_accent_color, 0.1), 0);
+        SetColors(*theme.fill_slider, MakeTone(surface_color, 0.3), Whiten(accent_color, 0.1), 0);
     }
     SetStyle(theme, "fill_slider", theme.fill_slider);
 
@@ -285,7 +304,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         active = normal;
         disabled = normal;
 
-        SetColors(*theme.knob_slider, MakeTone(base_background_color, 0.3), Whiten(base_accent_color, 0.1), base_accent_color);
+        SetColors(*theme.knob_slider, MakeTone(surface_color, 0.3), Whiten(accent_color, 0.1), accent_color);
     }
     SetStyle(theme, "knob_slider", theme.knob_slider);
 
@@ -301,16 +320,16 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         active = normal;
         disabled = normal;
 
-        SetColors(*theme.scrollbar, MakeTone(base_background_color, 0.05), MakeTone(base_background_color, 0.5));
+        SetColors(*theme.scrollbar, MakeTone(surface_color, 0.05), MakeTone(surface_color, 0.5));
 
-        SetColors(*active.handle.fill_colors, Whiten(base_accent_color, 0.1));
+        SetColors(*active.handle.fill_colors, Whiten(accent_color, 0.1));
     }
     SetStyle(theme, "scrollbar", theme.scrollbar);
 
     {
         using theme.text_input;
 
-        SetColors(*cursor.fill_colors, ChooseTextColor(base_background_color));
+        SetColors(*cursor.fill_colors, ChooseTextColor(surface_color, text_dark_color, text_light_color));
 
         normal.background.corner_radiuses = rounding_factor * Vec4f.{6,6,6,6};
         normal.background.padding = .{10,6,10,6};
@@ -334,7 +353,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         active.background.border_size = border_factor * 2;
 
-        SetColors(*theme.text_input, button_base_background_color, base_accent_color);
+        SetColors(*theme.text_input, button_base_background_color, accent_color, ChooseTextColor(button_base_background_color, text_dark_color, text_light_color));
 
         SetAlpha(*disabled.text.text_color, 0.5);
         SetAlpha(*disabled.preview.text_color, 0.25);
@@ -357,7 +376,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         active = normal;
         disabled = normal;
 
-        SetColors(*theme.checkbox, button_base_background_color, base_accent_color);
+        SetColors(*theme.checkbox, button_base_background_color, accent_color);
 
         SetAlpha(*disabled.background.fill_colors, 0.5);
         SetAlpha(*disabled.checkmark.background_color, 0.5);
@@ -378,7 +397,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         active = normal;
         disabled = normal;
 
-        SetColors(*theme.radio_button, button_base_background_color, base_accent_color);
+        SetColors(*theme.radio_button, button_base_background_color, accent_color);
 
         SetAlpha(*disabled.background.fill_colors, 0.5);
         SetAlpha(*disabled.active_mark.fill_colors, 0.5);
@@ -391,9 +410,9 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         child_gap = .{3,3};
         padding = .{2,2,2,2};
 
-        SetColors(*fill_colors, base_background_color);
+        SetColors(*fill_colors, surface_color);
 
-        SetColors(*border_colors, MakeTone(base_background_color, 0.3));
+        SetColors(*border_colors, MakeTone(surface_color, 0.3));
         border_size = border_factor * 1;
     }
     SetStyle(theme, "menu_bar", theme.menu_bar);
@@ -412,7 +431,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         button.active = button.normal;
         button.disabled = button.normal;
 
-        SetColors(*theme.menu_item.button, Darken(button_base_background_color, 0.1), ChooseTextColor(base_background_color));
+        SetColors(*theme.menu_item.button, Darken(button_base_background_color, 0.1), ChooseTextColor(surface_color, text_dark_color, text_light_color));
         SetColors(*button.normal.background.fill_colors, 0);
 
         SetAlpha(*button.disabled.text.text_color, 0.5);
@@ -429,8 +448,8 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         corner_radiuses = rounding_factor * Vec4f.{3,3,3,3};
         padding = .{2,2,2,2};
 
-        SetColors(*fill_colors, base_background_color);
-        SetColors(*border_colors, MakeTone(base_background_color, 0.3));
+        SetColors(*fill_colors, surface_color);
+        SetColors(*border_colors, MakeTone(surface_color, 0.3));
         border_size = border_factor * 1;
 
         outer_shadow_color = MakeRGBA8(0,0,0,0.25);
@@ -456,8 +475,8 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         background.corner_radiuses = rounding_factor * Vec4f.{6,6,6,6};
 
-        SetColors(*background.fill_colors, base_background_color);
-        SetColors(*background.border_colors, MakeTone(base_background_color, 0.3));
+        SetColors(*background.fill_colors, surface_color);
+        SetColors(*background.border_colors, MakeTone(surface_color, 0.3));
         background.border_size = border_factor * 1;
 
         background.outer_shadow_color = MakeRGBA8(0,0,0,0.25);
@@ -483,8 +502,8 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
             normal.text.font = theme.text.font;
             normal.text.text_size = theme.text.text_size;
 
-            SetColors(*normal.background.fill_colors, MakeTone(base_background_color, 0.1));
-            normal.text.text_color = ChooseTextColor(normal.background.fill_colors.top_left);
+            SetColors(*normal.background.fill_colors, MakeTone(surface_color, 0.1));
+            normal.text.text_color = ChooseTextColor(normal.background.fill_colors.top_left, text_dark_color, text_light_color);
 
             focused = normal;
             hot = normal;
@@ -558,7 +577,7 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         slider_base.normal.background.corner_radiuses = rounding_factor * Vec4f.{4,4,4,4};
         slider_base.normal.background.border_size = border_factor * 1;
         slider_base.normal.background.border_inset = -1;
-        SetColors(*slider_base.normal.background.border_colors, MakeTone(base_background_color, 0.3));
+        SetColors(*slider_base.normal.background.border_colors, MakeTone(surface_color, 0.3));
 
         // slider_base.normal.handle.background_color = 0;
         // slider_base.normal.handle.corner_radiuses = rounding_factor * Vec4f.{3,3,3,3};
@@ -686,8 +705,8 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         background.corner_radiuses = rounding_factor * Vec4f.{3,3,3,3};
         background.padding = .{6,6,6,6};
 
-        SetColors(*background.fill_colors, base_background_color);
-        SetColors(*background.border_colors, MakeTone(base_background_color, 0.3));
+        SetColors(*background.fill_colors, surface_color);
+        SetColors(*background.border_colors, MakeTone(surface_color, 0.3));
         background.border_size = border_factor * 1;
 
         background.outer_shadow_color = MakeRGBA8(0,0,0,0.25);
@@ -704,9 +723,9 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         padding = .{1,1,1,1};
         corner_radiuses = rounding_factor * Vec4f.{4,4,4,4};
-        SetColors(*border_colors, MakeTone(base_background_color, 0.5));
+        SetColors(*border_colors, MakeTone(surface_color, 0.5));
         border_size = border_factor * 1;
-        SetColors(*vertical_inner_border_colors, MakeTone(base_background_color, 0.5));
+        SetColors(*vertical_inner_border_colors, MakeTone(surface_color, 0.5));
         vertical_inner_border_size = border_factor * 3;
 
         header_sort_icon_size = 10;
@@ -717,16 +736,16 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         header_row.cell_padding = .{8,8,8,8};
         header_row.cell_child_align = .{0, 0.5};
-        SetColors(*header_row.background_colors, MakeTone(base_background_color, 0.05));
-        SetColors(*header_row.alternate_background_colors, MakeTone(base_background_color, 0.05));
+        SetColors(*header_row.background_colors, MakeTone(surface_color, 0.05));
+        SetColors(*header_row.alternate_background_colors, MakeTone(surface_color, 0.05));
         header_row.height = header_line_height + header_row.cell_padding.y + header_row.cell_padding.w;
-        header_row.border_color = MakeTone(base_background_color, 0.5);
+        header_row.border_color = MakeTone(surface_color, 0.5);
         header_row.border_size = border_factor * 1;
 
         rows.cell_padding = .{8,8,8,8};
         rows.cell_child_align = .{0, 0.5};
-        SetColors(*rows.background_colors, MakeTone(base_background_color, 0.1));
-        SetColors(*rows.alternate_background_colors, MakeTone(base_background_color, 0.2));
+        SetColors(*rows.background_colors, MakeTone(surface_color, 0.1));
+        SetColors(*rows.alternate_background_colors, MakeTone(surface_color, 0.2));
 
         rows.height = header_row.height;
     }
@@ -737,12 +756,12 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         height = 6;
 
-        SetColors(*background.fill_colors, MakeTone(base_background_color, 0.1));
-        SetColors(*background.border_colors, MakeTone(base_background_color, 0.4));
+        SetColors(*background.fill_colors, MakeTone(surface_color, 0.1));
+        SetColors(*background.border_colors, MakeTone(surface_color, 0.4));
         background.border_size = border_factor * 1;
         background.corner_radiuses = Vec4f.{1,1,1,1} * height * 0.5;
 
-        SetColors(*fill.fill_colors, base_accent_color);
+        SetColors(*fill.fill_colors, accent_color);
         fill.corner_radiuses = Vec4f.{1,1,1,1} * height * 0.5;
     }
     SetStyle(theme, "progress_bar", theme.progress_bar);
@@ -756,9 +775,9 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
             it.background.child_gap = .{8,0};
         }
 
-        SetColors(*tree_item.focused.background.fill_colors, base_accent_color);
-        SetColors(*tree_item.hot.background.fill_colors, Darken(base_accent_color, 0.1));
-        SetColors(*tree_item.active.background.fill_colors, base_accent_color);
+        SetColors(*tree_item.focused.background.fill_colors, accent_color);
+        SetColors(*tree_item.hot.background.fill_colors, Darken(accent_color, 0.1));
+        SetColors(*tree_item.active.background.fill_colors, accent_color);
 
         arrow_size = 8;
         arrow_style = .Chevron;
@@ -788,11 +807,11 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
 
         child_gap = .{2,0};
         padding = .{6,6,6,0};
-        SetColors(*fill_colors, base_background_color);
+        SetColors(*fill_colors, surface_color);
 
         styling_flags |= .NoTopBorder | .NoLeftBorder | .NoRightBorder;
         border_size = border_factor * 1;
-        SetColors(*border_colors, base_accent_color);
+        SetColors(*border_colors, accent_color);
     }
     SetStyle(theme, "tab_bar", theme.tab_bar);
 
@@ -820,23 +839,23 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         tab_bar = theme.tab_bar;
         tab = theme.tab;
 
-        SetColors(*resize_handle.focused.fill_colors, MakeTone(base_background_color, 0.1));
-        SetColors(*resize_handle.hot.fill_colors, MakeTone(base_background_color, 0.1));
-        SetColors(*resize_handle.active.fill_colors, Whiten(base_accent_color, 0.1));
+        SetColors(*resize_handle.focused.fill_colors, MakeTone(surface_color, 0.1));
+        SetColors(*resize_handle.hot.fill_colors, MakeTone(surface_color, 0.1));
+        SetColors(*resize_handle.active.fill_colors, Whiten(accent_color, 0.1));
 
         for * resize_handle.states {
             it.corner_radiuses = Vec4f.{1,1,1,1} * resize_handle_size * 0.5;
         }
 
-        SetColors(*background.fill_colors, base_background_color);
+        SetColors(*background.fill_colors, surface_color);
 
-        SetColors(*target_split.fill_colors, SetAlpha(base_accent_color, 0.5));
+        SetColors(*target_split.fill_colors, SetAlpha(accent_color, 0.5));
         target_split.background_blur_size = 10;
 
         SetColors(*split_hint.border_colors, MakeRGBA8(0.7,0.7,0.7,1));
         split_hint.border_size = border_factor * 1;
         split_hint.border_inset = 2;
-        SetColors(*split_hint.fill_colors, SetAlpha(base_accent_color, 0.5));
+        SetColors(*split_hint.fill_colors, SetAlpha(accent_color, 0.5));
         split_hint.corner_radiuses = rounding_factor * Vec4f.{6,6,6,6};
         split_hint.outer_shadow_size = 4;
         split_hint.outer_shadow_color = MakeRGBA8(0,0,0,0.15);
@@ -868,8 +887,8 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
         gap = 6;
 
         properties.padding = .{6,6,6,6};
-        SetColors(*properties.fill_colors, MakeTone(base_background_color, 0.1));
-        SetColors(*properties.alternate_fill_colors, MakeTone(base_background_color, 0.2));
+        SetColors(*properties.fill_colors, MakeTone(surface_color, 0.1));
+        SetColors(*properties.alternate_fill_colors, MakeTone(surface_color, 0.2));
 
         SetColors(*selected_overlay.fill_colors, SetAlpha(0x00ff00ff, 0.1));
         SetColors(*selected_overlay.border_colors, 0x00ff00ff);

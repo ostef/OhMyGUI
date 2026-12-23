@@ -17,7 +17,7 @@ OMG_GL :: #import "OhMyGUI/GL";
 }
 
 #load "gl.jai";
-#load "style.jai";
+#load "style_editor.jai";
 #load "node_graph.jai";
 #load "demo.jai";
 
@@ -94,6 +94,7 @@ main :: () {
     OMG_GL.Init();
     defer OMG_GL.Terminate();
 
+    InitThemes();
     LoadFonts();
     LoadIcons();
 
@@ -165,6 +166,19 @@ main :: () {
             }
             if OMG.MenuItem(demo_menu, "Node Graph Demo") {
                 g_node_graph_demo.opened = true;
+            }
+        }
+
+        theme_menu := OMG.Menu(menu_bar, "Theme");
+        if theme_menu {
+            for type_info(type_of(g_themes)).members {
+                OMG.PushID(OMG.GetID(it_index));
+                defer OMG.PopID();
+
+                if OMG.MenuItem(theme_menu, OMG.Capitalize(it.name ,, temp)) {
+                    theme: *ThemeColors = cast(*void, *g_themes) + it.offset_in_bytes;
+                    SetThemeColors(theme);
+                }
             }
         }
 
