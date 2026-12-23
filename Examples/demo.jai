@@ -22,6 +22,11 @@ g_widgets_demo: struct {
     opened := true;
     disable_all_widgets: bool;
 
+    selectables: struct {
+        selected_fruits: [#run type_info(Fruit).values.count]bool;
+        single_fruit: Fruit;
+    }
+
     sliders: struct {
         data_type: enum {
             Float32;
@@ -116,6 +121,14 @@ SliderValues :: struct(T: Type) {
     max := #run OMG.MaxValue(T);
     step := #run OMG.DefaultStep(T);
     value: T;
+}
+
+Fruit :: enum {
+    Apple;
+    Pear;
+    Strawberry;
+    Cherry;
+    Banana;
 }
 
 Entity :: struct {
@@ -437,6 +450,43 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.FocusTooltip(btn, "Chevron Left");
         _, btn = OMG.ChevronButton(container, 25, .Right);
         OMG.FocusTooltip(btn, "Chevron Right");
+    }
+
+    selectables_container := OMG.Container(right, "Selectables", OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetLayout(selectables_container, .LeftToRight);
+    {
+        checkboxes := OMG.GetNode(selectables_container);
+        OMG.SetSize(checkboxes, OMG.SizeFill(), OMG.SizeFit());
+        OMG.SetLayout(checkboxes, .TopToBottom);
+        OMG.SetChildGap(checkboxes, selectables_container.child_gap);
+
+        OMG.Text(checkboxes, "Checkboxes");
+
+        fruit_info := type_info(Fruit);
+        for fruit_info.names {
+            OMG.PushID(OMG.GetID(it_index));
+            defer OMG.PopID();
+
+            container := HorizontalContainer(checkboxes);
+            OMG.Checkbox(container, *selectables.selected_fruits[it_index]);
+            OMG.Text(container, "%", it);
+        }
+
+        radios := OMG.GetNode(selectables_container);
+        OMG.SetSize(radios, OMG.SizeFill(), OMG.SizeFit());
+        OMG.SetLayout(radios, .TopToBottom);
+        OMG.SetChildGap(radios, selectables_container.child_gap);
+
+        OMG.Text(radios, "Radio buttons");
+
+        for fruit_info.names {
+            OMG.PushID(OMG.GetID(it_index));
+            defer OMG.PopID();
+
+            container := HorizontalContainer(radios);
+            OMG.RadioButton(container, *selectables.single_fruit, xx fruit_info.values[it_index]);
+            OMG.Text(container, "%", it);
+        }
     }
 
     sliders_container := OMG.Container(right, "Sliders", OMG.SizeFill(), OMG.SizeFit());

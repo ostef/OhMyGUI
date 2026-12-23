@@ -387,7 +387,7 @@ SetupDefaultTheme :: (
 
         normal.background.corner_radiuses = rounding_factor * Vec4f.{1,1,1,1};
         normal.active_mark.corner_radiuses = rounding_factor * Vec4f.{1,1,1,1};
-        normal.background.padding = .{2,2,2,2};
+        normal.background.padding = .{4,4,4,4};
         SetColors(*normal.background.border_colors, MakeTone(button_base_background_color, 0.3));
         normal.background.border_size = border_factor * 1;
 
