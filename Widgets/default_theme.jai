@@ -476,6 +476,9 @@ SetupDefaultTheme :: (theme: *DefaultTheme, base_text_size: u8, base_background_
             normal.background.padding = .{6,6,6,6};
             normal.background.child_gap = .{2,2};
             normal.background.corner_radiuses = rounding_factor * Vec4f.{6,6,0,0};
+            normal.background.border_size = border_factor * 1;
+            normal.background.border_colors = theme.subwindow.background.border_colors;
+            normal.background.styling_flags |= .NoBottomBorder;
 
             normal.text.font = theme.text.font;
             normal.text.text_size = theme.text.text_size;
