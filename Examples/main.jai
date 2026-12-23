@@ -175,9 +175,7 @@ main :: () {
                 g_style_editor.opened = true;
             }
 
-            separator_style := OMG.GetStyle("separator", OMG.SeparatorStyle).*;
-            separator_style.spacing = 10;
-            OMG.Separator(theme_menu, style=*separator_style);
+            OMG.Separator(theme_menu, 10);
 
             for type_info(type_of(g_themes)).members {
                 OMG.PushID(OMG.GetID(it.name));

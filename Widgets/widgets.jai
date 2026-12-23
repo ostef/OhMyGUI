@@ -159,7 +159,6 @@ SeparatorStyle :: struct {
     color_start: RGBA8;
     color_end: RGBA8;
     thickness := 1.0;
-    spacing := 20.0;
     padding: Vec4b;
     text_gap: s8 = 8;
     text_padding := 12.0;
@@ -196,22 +195,22 @@ Spacing :: (parent: *Node, amount: float) {
 /**
  * @brief Separator line. Horizontal or vertical depending on the parent layout.
  */
-Separator :: (parent: *Node, style: *SeparatorStyle = null, location := #caller_location) -> *Node {
+Separator :: (parent: *Node, spacing := 20.0, style: *SeparatorStyle = null, location := #caller_location) -> *Node {
     if parent.child_layout_mode == .TopToBottom || parent.child_layout_mode == .BottomToTop {
-        return HorizontalSeparator(parent, style, location);
+        return HorizontalSeparator(parent, spacing, style, location);
     } else {
-        return VerticalSeparator(parent, style, location);
+        return VerticalSeparator(parent, spacing, style, location);
     }
 }
 
 /**
  * @brief Horizontal separator line.
  */
-HorizontalSeparator :: (parent: *Node, style: *SeparatorStyle = null, location := #caller_location) -> *Node {
+HorizontalSeparator :: (parent: *Node, spacing := 20.0, style: *SeparatorStyle = null, location := #caller_location) -> *Node {
     EnsureStyle(*style, "separator");
 
     node := GetNode(parent, location);
-    SetSize(node, SizeFill(), SizePx(style.spacing));
+    SetSize(node, SizeFill(), SizePx(spacing - 2.0 * parent.child_gap.y));
     SetChildAlign(node, 0.5, 0.5);
     SetPadding(node, style.padding);
 
@@ -225,11 +224,11 @@ HorizontalSeparator :: (parent: *Node, style: *SeparatorStyle = null, location :
 /**
  * @brief Horizontal separator line with formatted text.
  */
-HorizontalSeparatorText :: (parent: *Node, fmt_str: string, args: ..Any, style: *SeparatorStyle = null, location := #caller_location) -> *Node {
+HorizontalSeparatorText :: (parent: *Node, fmt_str: string, args: ..Any, spacing := 20.0, style: *SeparatorStyle = null, location := #caller_location) -> *Node {
     EnsureStyle(*style, "separator");
 
     node := GetNode(parent, location);
-    SetSize(node, SizeFill(), SizePx(style.spacing));
+    SetSize(node, SizeFill(), SizePx(spacing - 2.0 * parent.child_gap.y));
     SetChildAlign(node, 0.5, 0.5);
     SetChildGap(node, style.text_gap);
     SetPadding(node, style.padding);
@@ -256,11 +255,11 @@ HorizontalSeparatorText :: (parent: *Node, fmt_str: string, args: ..Any, style: 
 /**
  * @brief Vertical separator line.
  */
-VerticalSeparator :: (parent: *Node, style: *SeparatorStyle = null, location := #caller_location) -> *Node {
+VerticalSeparator :: (parent: *Node, spacing := 20.0, style: *SeparatorStyle = null, location := #caller_location) -> *Node {
     EnsureStyle(*style, "separator");
 
     node := GetNode(parent, location);
-    SetSize(node, SizePx(style.spacing), SizeFill());
+    SetSize(node, SizePx(spacing - 2.0 * parent.child_gap.x), SizeFill());
     SetChildAlign(node, 0.5, 0.5);
     SetPadding(node, style.padding);
 
