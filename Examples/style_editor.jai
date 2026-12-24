@@ -421,9 +421,9 @@ Inspect :: (parent: *OMG.Node, name: string, any: Any) -> bool {
     case .FLOAT;
         container := OMG.LabelAndContent(parent, name);
         if type.runtime_size == 4 {
-            modified |= OMG.FloatInput(container, cast(*float32, ptr), -1000, 1000, 1);
+            modified |= OMG.FloatInput(container, cast(*float32, ptr), -1000, 1000, 0.1);
         } else {
-            modified |= OMG.FloatInput(container, cast(*float64, ptr), -1000, 1000, 1);
+            modified |= OMG.FloatInput(container, cast(*float64, ptr), -1000, 1000, 0.1);
         }
 
     case .INTEGER;
