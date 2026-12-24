@@ -355,13 +355,14 @@ LayoutDemo :: (window: *OMG.Window) {
     OMG.SetChildAlign(content, child_align);
     OMG.SetChildGap(content, child_gap);
 
+    button_style := OMG.GetStyle("button_accent", OMG.ButtonStyle);
     for i: 0..4 {
         OMG.PushID(OMG.GetID(i));
         defer OMG.PopID();
 
         node := OMG.GetNode(content);
         OMG.SetSize(node, size);
-        OMG.SetFillColors(node, OMG.GetStyle("accent", OMG.BoxStyle).fill_colors);
+        OMG.SetFillColors(node, button_style.normal.background.fill_colors);
         OMG.SetCornerRadius(node, 5);
         OMG.SetOuterShadowSize(node, 10);
         OMG.SetOuterShadowOpacity(node, 0.3);
@@ -369,7 +370,7 @@ LayoutDemo :: (window: *OMG.Window) {
         OMG.SetPadding(node, child_padding.x, child_padding.y);
         OMG.SetLayout(node, .TopToBottom);
 
-        OMG.Text(node, "Node %", i);
+        OMG.Text(node, "Node %", i, style=*button_style.normal.text);
     }
 }
 
