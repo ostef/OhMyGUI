@@ -720,43 +720,43 @@ GetID :: inline (id: ID, base: ID) -> ID {
     return fnv1a_hash(id, base);
 }
 
-GetID :: inline (str: string, seed := true) -> ID {
+GetID :: inline (str: string, use_seed := true) -> ID {
     id := fnv1a_hash(str.data, str.count);
-    if seed && context.omg.id_stack.count > 0 {
+    if use_seed && context.omg.id_stack.count > 0 {
         id = GetID(id, base=context.omg.id_stack[context.omg.id_stack.count - 1]);
     }
 
     return id;
 }
 
-GetID :: inline (int_value: int, seed := true) -> ID {
-    if int_value == 0 {
-        int_value = S64_MAX;
-    }
-
-    id := fnv1a_hash(cast,no_check(u64, int_value));
-    if seed && context.omg.id_stack.count > 0 {
+GetID :: inline (int_value: int, use_seed := true) -> ID {
+    // We offset the int_value so S64_MAX becomes U64_MAX and S64_MIN becomes 0
+    // Passing 0 to fnv1a gives a hash of 0, and we want this to never happen (this
+    // function is usually called with a loop index, and S64_MIN is unlikely to be
+    // used in a loop as an index).
+    id := fnv1a_hash(cast,no_check(u64, int_value) + 0x8000_0000_0000_0000);
+    if use_seed && context.omg.id_stack.count > 0 {
         id = GetID(id, base=context.omg.id_stack[context.omg.id_stack.count - 1]);
     }
 
     return id;
 }
 
-GetID :: inline (ptr: *void, seed := true) -> ID {
+GetID :: inline (ptr: *void, use_seed := true) -> ID {
     id := fnv1a_hash(cast(u64, ptr));
-    if seed && context.omg.id_stack.count > 0 {
+    if use_seed && context.omg.id_stack.count > 0 {
         id = GetID(id, base=context.omg.id_stack[context.omg.id_stack.count - 1]);
     }
 
     return id;
 }
 
-GetID :: inline (loc: Source_Code_Location, seed := true) -> ID {
+GetID :: inline (loc: Source_Code_Location, use_seed := true) -> ID {
     id := fnv1a_hash(loc.fully_pathed_filename.data, loc.fully_pathed_filename.count);
     id = fnv1a_hash(cast,no_check(u64, loc.line_number), h=id);
     id = fnv1a_hash(cast,no_check(u64, loc.character_number), h=id);
 
-    if seed && context.omg.id_stack.count > 0 {
+    if use_seed && context.omg.id_stack.count > 0 {
         id = GetID(id, base=context.omg.id_stack[context.omg.id_stack.count - 1]);
     }
 
@@ -785,7 +785,7 @@ TouchNode :: (node: *Node) {
     if !new_entry {
         // When declaring a node, we allow global ID collision if the other node is not declared on the same frame.
         if table_entry.* != node && table_entry.*.last_used_on_frame == context.omg.frame_index {
-            log_error("Global node ID collision (%, text: '%')", node.id, node.text);
+            log_error("Global node ID collision (%, text: '%')", FormatInt.{value=node.id, base=16}, node.text);
             if context.stack_trace {
                 log_stack_trace(context.stack_trace);
             }
