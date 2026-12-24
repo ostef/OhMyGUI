@@ -594,19 +594,12 @@ UnmaximizeButton :: (parent: *Node, width: Size1D, height: Size1D, icon_size: fl
             return false;
         }
 
-        Offset := 0.15;
-
-        center := (node.rect.xy + node.rect.zw) * 0.5;
-        size := node.size * (1 - Offset * 2);
-        half_size := size * 0.5;
-
-        fg_center := center + Vec2f.{-node.size.x * Offset,  node.size.y * Offset};
-        fg_bounds := Vec4f.{xy=ceil(fg_center - half_size), zw=floor(fg_center + half_size)};
+        fg_size := node.size - Vec2f.{2, 2};
+        fg_bounds := Vec4f.{x=node.rect.x, y=node.rect.y + 2, z=node.rect.z - 2, w=node.rect.w};
 
         DrawRectOutline(draw_list, fg_bounds, node.border_colors, node.border_size);
 
-        bg_center := center + Vec2f.{ node.size.x * Offset, -node.size.y * Offset};
-        bg_bounds := Vec4f.{xy=ceil(bg_center - half_size), zw=floor(bg_center + half_size)};
+        bg_bounds := Vec4f.{x=node.rect.x + 2, y=node.rect.y, z=node.rect.z, w=node.rect.w - 2};
         bg_bounds = InflateRect(bg_bounds, -node.border_size * 0.5);
 
         array_add(*draw_list.path, .{position=bg_bounds.xy});
