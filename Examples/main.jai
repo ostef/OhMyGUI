@@ -193,7 +193,15 @@ main :: () {
                         OMG.PushID(OMG.GetID(i));
                         defer OMG.PopID();
 
-                        if OMG.MenuItem(menu, tprint("#%", FormatInt.{value=color, base=16, minimum_digits=8})) {
+                        clicked, item := OMG.MenuItem(menu, 0, 16, tprint("% accent", ifx i < 0 then "Default" else ThemeColors.Color_Names[i]));
+
+                        icon := OMG.FindNode(item, "icon");
+                        if icon {
+                            OMG.SetCornerRadius(icon, 16 * 0.5);
+                            OMG.SetFillColor(icon, color);
+                        }
+
+                        if clicked {
                             SetThemeColors(theme, i);
                         }
                     }

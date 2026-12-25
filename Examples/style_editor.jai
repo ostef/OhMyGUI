@@ -16,6 +16,7 @@ g_theme: OMG.DefaultTheme;
 ThemeColors :: struct {
     surface_color: OMG.RGBA8;
     accent_color: OMG.RGBA8;
+
     pink_color: OMG.RGBA8;
     mauve_color: OMG.RGBA8;
     red_color: OMG.RGBA8;
@@ -23,11 +24,16 @@ ThemeColors :: struct {
     yellow_color: OMG.RGBA8;
     green_color: OMG.RGBA8;
     blue_color: OMG.RGBA8;
+
     text_dark_color: OMG.RGBA8 = 0x0d0d0dff;
     text_light_color: OMG.RGBA8 = 0xf2f2f2ff;
 
     #overlay(pink_color)
     colors: [7]OMG.RGBA8;
+
+    Color_Names: [7]string : .[
+        "Pink", "Mauve", "Red", "Orange", "Yellow", "Green", "Blue",
+    ];
 }
 
 g_themes: struct {
