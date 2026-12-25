@@ -253,6 +253,7 @@ SetupDefaultTheme :: (
         normal.fill.corner_radiuses = rounding_factor * Vec4f.{3,3,3,3};
         normal.handle.corner_radiuses = rounding_factor * Vec4f.{3,3,3,3};
         normal.text = theme.text;
+        normal.text.text_size = xx ceil(normal.text.text_size * 0.8);
 
         focused = normal;
         hot = normal;
@@ -277,6 +278,7 @@ SetupDefaultTheme :: (
         normal.fill.corner_radiuses = rounding_factor * Vec4f.{3,3,3,3};
         normal.handle.corner_radiuses = rounding_factor * Vec4f.{3,3,3,3};
         normal.text = theme.text;
+        normal.text.text_size = xx ceil(normal.text.text_size * 0.8);
 
         focused = normal;
         hot = normal;
@@ -530,6 +532,7 @@ SetupDefaultTheme :: (
 
         tab.button = theme.menu_item.button;
         tab.close_button = theme.button_small;
+        tab.min_width = -FLOAT32_INFINITY;
 
         wheel.padding = .{5,5,5,5};
 
