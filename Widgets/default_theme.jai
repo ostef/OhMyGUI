@@ -385,8 +385,8 @@ SetupDefaultTheme :: (
     {
         using theme.radio_button;
 
-        normal.background.corner_radiuses = rounding_factor * Vec4f.{1,1,1,1};
-        normal.active_mark.corner_radiuses = rounding_factor * Vec4f.{1,1,1,1};
+        normal.background.corner_radiuses = .{FLOAT32_INFINITY, FLOAT32_INFINITY, FLOAT32_INFINITY, FLOAT32_INFINITY};
+        normal.active_mark.corner_radiuses = .{FLOAT32_INFINITY, FLOAT32_INFINITY, FLOAT32_INFINITY, FLOAT32_INFINITY};
         normal.background.padding = .{4,4,4,4};
         SetColors(*normal.background.border_colors, MakeTone(button_base_background_color, 0.3));
         normal.background.border_size = border_factor * 1;
