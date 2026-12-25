@@ -22,6 +22,7 @@ OMG_GL :: #import "OhMyGUI/GL";
 #load "demo.jai";
 
 g_quit := false;
+g_show_stats := false;
 g_window: *Window;
 g_time: float;
 g_delta_time: float;
@@ -207,6 +208,42 @@ main :: () {
                     }
                 }
             }
+        }
+
+        if OMG.MenuItem(menu_bar, "Stats", selected=g_show_stats) {
+            g_show_stats = !g_show_stats;
+        }
+
+        // Stats
+        if g_show_stats {
+            stats_root := OMG.GetPopupNode(window);
+            OMG.SetSize(stats_root, OMG.SizeFill(), OMG.SizeFill());
+            OMG.SetChildAlign(stats_root, 0, 1);
+
+            stats := OMG.GetNode(stats_root);
+            stats.offset = .{10,-10};
+            OMG.SetFillColor(stats, OMG.MakeRGBA8(0.1, 0.1, 0.1, 0.7));
+            OMG.SetSize(stats, OMG.SizeFit(), OMG.SizeFit());
+            OMG.SetLayout(stats, .TopToBottom);
+            OMG.SetPadding(stats, 10, 10);
+
+            text_style := OMG.GetStyle("text", OMG.TextStyle);
+            prev_text_style := text_style.*;
+            defer text_style.* = prev_text_style;
+
+            text_style.text_color = 0xfefefeff;
+
+            OMG.Text(stats, "% nodes", context.omg.node_pool.count);
+            OMG.Text(stats, "FPS: %", cast(int, 1 / g_delta_time));
+            OMG.Text(stats, "CPU: % ms", FormatFloat.{value=(g_user_time + context.omg.total_time_last_frame) * 1000, trailing_width=3});
+            OMG.Text(stats, "\tUser: % ms", FormatFloat.{value=g_user_time * 1000, trailing_width=3});
+            OMG.Text(stats, "\tRender: % ms", FormatFloat.{value=context.omg.total_time_last_frame * 1000, trailing_width=3});
+            OMG.Text(stats, "\t\tLayout: % ms", FormatFloat.{value=context.omg.layout_time_last_frame * 1000, trailing_width=3});
+            OMG.Text(stats, "\t\tDraw: % ms", FormatFloat.{value=context.omg.draw_time_last_frame * 1000, trailing_width=3});
+            OMG.Text(stats, "\t\tOther: % ms", FormatFloat.{value=(context.omg.total_time_last_frame - context.omg.layout_time_last_frame - context.omg.draw_time_last_frame) * 1000, trailing_width=3});
+            OMG.Text(stats, "GPU: % ms", FormatFloat.{value=g_gpu_time * 1000, trailing_width=3});
+            OMG.Text(stats, "Num vertices: %", context.omg.num_vertices_last_frame);
+            OMG.Text(stats, "Num indices: %", context.omg.num_indices_last_frame);
         }
 
         OMG.DockSpace(root, "dock_space");
