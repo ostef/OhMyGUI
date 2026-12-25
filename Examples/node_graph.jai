@@ -836,13 +836,16 @@ NodeGraphDemo :: (window: *OMG.Window) {
     }
     array_reset_keeping_memory(*graph.nodes_to_destroy);
 
-    subwindow := OMG.Subwindow(window, "Node Graph Demo", "node_graph_demo", opened=*opened, initial_size=.{1000, 560});
+    style := OMG.GetStyle("subwindow", OMG.SubwindowStyle).*;
+    style.background.padding = .{};
+    style.docked_background.padding = .{};
+
+    subwindow := OMG.Subwindow(window, "Node Graph Demo", "node_graph_demo", opened=*opened, initial_size=.{1000, 560}, style=*style);
     if !subwindow {
         return;
     }
 
     OMG.SetLayout(subwindow, .None);
-    OMG.SetPadding(subwindow, 0, 0);
 
     background := Canvas(subwindow, *graph.scroll);
 
