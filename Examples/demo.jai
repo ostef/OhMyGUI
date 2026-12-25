@@ -699,7 +699,7 @@ WidgetsDemo :: (window: *OMG.Window) {
         text_node.styling_flags |= OMG.GetNodeStylingFlags(text.text_effects);
     }
 
-    tables_container := OMG.Container(left, "Tables", OMG.SizeFill(), OMG.SizePx(450), flags=.ScrollbarY);
+    tables_container := OMG.Container(left, "Tables", OMG.SizeFill(), OMG.SizePx(450), flags=.ScrollbarY | .ScrollY);
     OMG.SetLayout(tables_container, .TopToBottom);
     {
         if tables.entries.count == 0 {
