@@ -19,6 +19,7 @@ TabStyle :: struct {
     button: ButtonStyle;
     close_button: ButtonStyle;
     close_button_size: float;
+    min_width := 75.0;
 }
 
 /**
@@ -82,6 +83,7 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
     node, is_new := GetNode(parent, str_id);
     {
         SetSize(node, SizeFit(), SizeFill());
+        SetMinWidth(node, style.min_width);
         SetChildAlign(node, 0.5, 0.5);
 
         if is_new {
@@ -150,7 +152,10 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
         state := GetState(node);
 
         Apply(node, style.button.states[state].background);
-        Text(node, "%", label, style=*style.button.states[state].text);
+
+        text := Text(node, "%", label, style=*style.button.states[state].text);
+        SetWidth(text, SizeFill());
+        SetMinWidthFit(text);
 
         if opened && CloseButton(node, style.close_button_size, style=*style.close_button) {
             opened.* = false;

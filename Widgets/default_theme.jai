@@ -805,20 +805,23 @@ SetupDefaultTheme :: (
     {
         using theme.tab_bar;
 
-        child_gap = .{2,0};
+        child_gap = .{4,0};
         padding = .{6,6,6,0};
         SetColors(*fill_colors, surface_color);
 
         styling_flags |= .NoTopBorder | .NoLeftBorder | .NoRightBorder;
         border_size = border_factor * 1;
-        SetColors(*border_colors, accent_color);
+        SetColors(*border_colors, MakeTone(surface_color, 0.4));
     }
     SetStyle(theme, "tab_bar", theme.tab_bar);
 
     {
         using theme.tab;
 
-        button = theme.button_accent;
+        button_color := MakeTone(surface_color, 0.1);
+        button = theme.button;
+        SetColors(*button, button_color, ChooseTextColor(button_color, text_dark_color, text_light_color));
+
         close_button = theme.button_small;
         close_button_size = 20.0;
 
@@ -828,8 +831,22 @@ SetupDefaultTheme :: (
 
         for * button.states {
             it.background.padding = .{8,6,8,6};
-            it.background.corner_radiuses = rounding_factor * Vec4f.{6,6,0,0};
+            it.background.corner_radiuses = rounding_factor * Vec4f.{8,8,0,0};
+
+            it.background.border_size = border_factor * 1;
+            SetColors(*it.background.border_colors, MakeTone(button_color, 0.3));
+            it.background.styling_flags |= .NoBottomBorder;
+
+            it.background.outer_shadow_offset = .{5,4};
+            it.background.outer_shadow_size = 10;
+            it.background.outer_shadow_color = SetAlpha(0, 0.15);
         }
+
+        button.active.background.border_size = border_factor * 2;
+        button.active.background.styling_flags |= .NoBottomBorder;
+        SetColors(*button.active.background.border_colors, accent_color);
+
+        button.active.background.outer_shadow_color = SetAlpha(0, 0.3);
     }
     SetStyle(theme, "tab", theme.tab);
 
