@@ -37,6 +37,8 @@ SetColors :: (using style: *SliderStyle, base_background_color: RGBA8, base_fill
 SliderFlags :: enum_flags {
     NoScrollX;
     NoScrollY;
+
+    NoScroll :: NoScrollX | NoScrollY;
 }
 
 /**
@@ -48,12 +50,12 @@ KnobSlider :: (
     min: T, max: T, step: T,
     axis := Axis.X,
     to_string: (T) -> string = null,
-    style: *SliderStyle = null,
     flags: SliderFlags = 0,
+    style: *SliderStyle = null,
     location := #caller_location
 ) -> bool, slider: *Node, background: *Node, handle: *Node {
     EnsureStyle(*style, "knob_slider");
-    ok, slider, background, handle := Slider(parent, value, min, max, step, axis, to_string, style, flags, location);
+    ok, slider, background, handle := Slider(parent, value, min, max, step, axis, to_string, flags, style, location);
 
     return ok, slider, background, handle;
 }
@@ -67,18 +69,20 @@ FillSlider :: (
     min: T, max: T, step: T,
     axis := Axis.X,
     to_string: (T) -> string = null,
-    style: *SliderStyle = null,
     flags: SliderFlags = 0,
+    style: *SliderStyle = null,
     location := #caller_location
 ) -> bool, slider: *Node, background: *Node, handle: *Node {
     EnsureStyle(*style, "fill_slider");
-    ok, slider, background, handle := Slider(parent, value, min, max, step, axis, to_string, style, flags, location);
+    ok, slider, background, handle := Slider(parent, value, min, max, step, axis, to_string, flags, style, location);
 
     return ok, slider, background, handle;
 }
 
 /**
  * @brief Slider widget.
+ *
+ * Slider widget. High ranges do not work well, consider using a NumberInput instead.
  */
 Slider :: (
     parent: *Node,
@@ -86,8 +90,8 @@ Slider :: (
     min: T, max: T, step: T,
     axis := Axis.X,
     to_string: (T) -> string = null,
-    style: *SliderStyle = null,
     flags: SliderFlags = 0,
+    style: *SliderStyle = null,
     location := #caller_location
 ) -> bool, slider: *Node, background: *Node, handle: *Node {
     EnsureStyle(*style, "slider");
@@ -123,7 +127,7 @@ Slider :: (
             slider.padding.zw[axis] = xx ceil(style.handle_size.x * 0.5);
         }
 
-        if !((flags & .NoScrollX) && (flags & .NoScrollY)) {
+        if !(flags & .NoScrollX) || !(flags & .NoScrollY) {
             scroll := ScrollBehavior(slider);
             if !(flags & .NoScrollY) && scroll.y != 0 {
                 fvalue = clamp(fvalue + sign(fmax - fmin) * sign(scroll.y) * cast(float, step), real_min, real_max);
