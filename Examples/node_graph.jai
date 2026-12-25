@@ -846,22 +846,6 @@ NodeGraphDemo :: (window: *OMG.Window) {
 
     background := Canvas(subwindow, *graph.scroll);
 
-    stats := OMG.GetNode(subwindow);
-    OMG.SetLayout(stats, .TopToBottom);
-    OMG.SetPadding(stats, 20, 20);
-
-    OMG.Text(stats, "% nodes", context.omg.node_pool.count);
-    OMG.Text(stats, "FPS: %", cast(int, 1 / g_delta_time));
-    OMG.Text(stats, "CPU: % ms", (g_user_time + context.omg.total_time_last_frame) * 1000);
-    OMG.Text(stats, "\tUser: % ms", g_user_time * 1000);
-    OMG.Text(stats, "\tRender: % ms", context.omg.total_time_last_frame * 1000);
-    OMG.Text(stats, "\t\tLayout: % ms", context.omg.layout_time_last_frame * 1000);
-    OMG.Text(stats, "\t\tDraw: % ms", context.omg.draw_time_last_frame * 1000);
-    OMG.Text(stats, "\t\tOther: % ms", (context.omg.total_time_last_frame - context.omg.layout_time_last_frame - context.omg.draw_time_last_frame) * 1000);
-    OMG.Text(stats, "GPU: % ms", g_gpu_time * 1000);
-    OMG.Text(stats, "Num vertices: %", context.omg.num_vertices_last_frame);
-    OMG.Text(stats, "Num indices: %", context.omg.num_indices_last_frame);
-
     for graph.nodes {
         for port: it.inputs {
             for other_port: port.connections {
