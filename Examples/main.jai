@@ -162,8 +162,11 @@ main :: () {
             if OMG.MenuItem(demo_menu, "Layout Demo") {
                 g_layout_demo.opened = true;
             }
-            if OMG.MenuItem(demo_menu, "Drawing Demo") {
-                g_drawing_demo.opened = true;
+            if OMG.MenuItem(demo_menu, "Box Drawing Demo") {
+                g_box_drawing_demo.opened = true;
+            }
+            if OMG.MenuItem(demo_menu, "Lines & Shapes Demo") {
+                g_lines_and_shapes_demo.opened = true;
             }
             if OMG.MenuItem(demo_menu, "Node Graph Demo") {
                 g_node_graph_demo.opened = true;
@@ -252,7 +255,8 @@ main :: () {
 
         WidgetsDemo(window);
         LayoutDemo(window);
-        DrawingDemo(window);
+        BoxDrawingDemo(window);
+        LinesAndShapesDemo(window);
         NodeGraphDemo(window);
         ThemeEditorSubwindow(window);
 

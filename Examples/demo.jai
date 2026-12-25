@@ -1,121 +1,3 @@
-g_layout_demo: struct {
-    opened := true;
-
-    layout_mode := OMG.LayoutMode.LeftToRight;
-    padding := OMG.Vec2b.{20,20};
-    child_gap: s8 = 10;
-    child_align := OMG.Vec2f.{0.5,0.5};
-    child_padding := OMG.Vec2b.{20,20};
-    size: OMG.Size2D = .{
-        .{kind=.FillParent, value=1},
-        .{kind=.FitChildren},
-    };
-    min_size := OMG.Vec2f.{-FLOAT32_INFINITY, -FLOAT32_INFINITY};
-    max_size := OMG.Vec2f.{ FLOAT32_INFINITY,  FLOAT32_INFINITY};
-    min_fit_width := false;
-    min_fit_height := false;
-    max_fit_width := false;
-    max_fit_height := false;
-}
-
-g_widgets_demo: struct {
-    opened := true;
-    disable_all_widgets: bool;
-
-    selectables: struct {
-        selected_fruits: [#run type_info(Fruit).values.count]bool;
-        single_fruit: Fruit;
-    }
-
-    sliders: struct {
-        data_type: enum {
-            Float32;
-            Float64;
-            Int8;
-            Int16;
-            Int32;
-            Int64;
-            UInt8;
-            UInt16;
-            UInt32;
-            UInt64;
-        } = .Int8;
-
-        float32_value: SliderValues(float32);
-        float64_value: SliderValues(float64);
-        s8_value: SliderValues(s8);
-        s16_value: SliderValues(s16);
-        s32_value: SliderValues(s32);
-        s64_value: SliderValues(s64);
-        u8_value: SliderValues(u8);
-        u16_value: SliderValues(u16);
-        u32_value: SliderValues(u32);
-        u64_value: SliderValues(u64);
-    }
-
-    text_inputs: struct {
-        show_password := false;
-        float_value := PI;
-        float_input_flags: OMG.NumberInputFlags;
-        color: OMG.Vec4f = .{1,1,1,1};
-        color_input_flags := OMG.ColorInputFlags.IntegerMode;
-    }
-
-    trees: struct {
-        flags: enum_flags {
-            NoIndent :: OMG.TreeNodeFlags.NoIndent;
-            OpenOnArrowClick :: OMG.TreeNodeFlags.OpenOnArrowClick;
-            OpenOnDoubleClick :: OMG.TreeNodeFlags.OpenOnDoubleClick;
-        };
-    }
-
-    text: struct {
-        roboto_extended_font: *OMG.Font;
-        lora_font: *OMG.Font;
-        selected_font: *OMG.Font;
-        text_size: u8 = 14;
-        text_effects: OMG.TextEffects;
-        text_flags := OMG.TextFlags.Wrap | .Justify;
-        language: enum {
-            English;
-            French;
-            Spanish;
-            Italian;
-            German;
-            Russian;
-            Arabic;
-            Greek;
-        }
-        width := 1.0;
-    }
-
-    tables: struct {
-        entries: [..]Entity;
-        flags: OMG.TableFlags;
-    }
-
-    tabs: struct {
-        opened: [4]bool = .[true,true,true,true];
-    }
-}
-
-g_drawing_demo: struct {
-    opened := true;
-
-    box: struct {
-        corner_radiuses := OMG.Vec4f.{10,10,10,10};
-        fill_colors: OMG.BoxColors = .{0xff0013ff, 0xff1f00ff, 0xff9a00ff, 0xff5000ff};
-        border_colors: OMG.BoxColors = .{0xffc000ff, 0xff9200ff, 0xffba00ff, 0xff7400ff};
-        border_size := 6.0;
-        border_inset: float;
-        outer_shadow_offset := OMG.Vec2f.{0,0};
-        outer_shadow_size := 30.0;
-        outer_shadow_color: OMG.RGBA8 = #run OMG.MakeRGBA8(0, 0, 0, 0.5);
-        inner_shadow_size := 30.0;
-        inner_shadow_color: OMG.RGBA8 = #run OMG.MakeRGBA8(0, 0, 0, 0.25);
-    }
-}
-
 SliderValues :: struct(T: Type) {
     min := #run OMG.MinValue(T);
     max := #run OMG.MaxValue(T);
@@ -290,6 +172,26 @@ SizeInput :: (parent: *OMG.Node, size: *OMG.Size1D, min: *float, max: *float, mi
     }
 }
 
+g_layout_demo: struct {
+    opened := true;
+
+    layout_mode := OMG.LayoutMode.LeftToRight;
+    padding := OMG.Vec2b.{20,20};
+    child_gap: s8 = 10;
+    child_align := OMG.Vec2f.{0.5,0.5};
+    child_padding := OMG.Vec2b.{20,20};
+    size: OMG.Size2D = .{
+        .{kind=.FillParent, value=1},
+        .{kind=.FitChildren},
+    };
+    min_size := OMG.Vec2f.{-FLOAT32_INFINITY, -FLOAT32_INFINITY};
+    max_size := OMG.Vec2f.{ FLOAT32_INFINITY,  FLOAT32_INFINITY};
+    min_fit_width := false;
+    min_fit_height := false;
+    max_fit_width := false;
+    max_fit_height := false;
+}
+
 LayoutDemo :: (window: *OMG.Window) {
     using g_layout_demo;
 
@@ -371,6 +273,87 @@ LayoutDemo :: (window: *OMG.Window) {
         OMG.SetLayout(node, .TopToBottom);
 
         OMG.Text(node, "Node %", i, style=*button_style.normal.text);
+    }
+}
+
+g_widgets_demo: struct {
+    opened := true;
+    disable_all_widgets: bool;
+
+    selectables: struct {
+        selected_fruits: [#run type_info(Fruit).values.count]bool;
+        single_fruit: Fruit;
+    }
+
+    sliders: struct {
+        data_type: enum {
+            Float32;
+            Float64;
+            Int8;
+            Int16;
+            Int32;
+            Int64;
+            UInt8;
+            UInt16;
+            UInt32;
+            UInt64;
+        } = .Int8;
+
+        float32_value: SliderValues(float32);
+        float64_value: SliderValues(float64);
+        s8_value: SliderValues(s8);
+        s16_value: SliderValues(s16);
+        s32_value: SliderValues(s32);
+        s64_value: SliderValues(s64);
+        u8_value: SliderValues(u8);
+        u16_value: SliderValues(u16);
+        u32_value: SliderValues(u32);
+        u64_value: SliderValues(u64);
+    }
+
+    text_inputs: struct {
+        show_password := false;
+        float_value := PI;
+        float_input_flags: OMG.NumberInputFlags;
+        color: OMG.Vec4f = .{1,1,1,1};
+        color_input_flags := OMG.ColorInputFlags.IntegerMode;
+    }
+
+    trees: struct {
+        flags: enum_flags {
+            NoIndent :: OMG.TreeNodeFlags.NoIndent;
+            OpenOnArrowClick :: OMG.TreeNodeFlags.OpenOnArrowClick;
+            OpenOnDoubleClick :: OMG.TreeNodeFlags.OpenOnDoubleClick;
+        };
+    }
+
+    text: struct {
+        roboto_extended_font: *OMG.Font;
+        lora_font: *OMG.Font;
+        selected_font: *OMG.Font;
+        text_size: u8 = 14;
+        text_effects: OMG.TextEffects;
+        text_flags := OMG.TextFlags.Wrap | .Justify;
+        language: enum {
+            English;
+            French;
+            Spanish;
+            Italian;
+            German;
+            Russian;
+            Arabic;
+            Greek;
+        }
+        width := 1.0;
+    }
+
+    tables: struct {
+        entries: [..]Entity;
+        flags: OMG.TableFlags;
+    }
+
+    tabs: struct {
+        opened: [4]bool = .[true,true,true,true];
     }
 }
 
@@ -804,12 +787,29 @@ WidgetsDemo :: (window: *OMG.Window) {
     }
 }
 
-DrawingDemo :: (window: *OMG.Window) {
-    using g_drawing_demo;
+g_box_drawing_demo: struct {
+    opened := true;
+
+    box: struct {
+        corner_radiuses := OMG.Vec4f.{10,10,10,10};
+        fill_colors: OMG.BoxColors = .{0xff0013ff, 0xff1f00ff, 0xff9a00ff, 0xff5000ff};
+        border_colors: OMG.BoxColors = .{0xffc000ff, 0xff9200ff, 0xffba00ff, 0xff7400ff};
+        border_size := 6.0;
+        border_inset: float;
+        outer_shadow_offset := OMG.Vec2f.{0,0};
+        outer_shadow_size := 30.0;
+        outer_shadow_color: OMG.RGBA8 = #run OMG.MakeRGBA8(0, 0, 0, 0.5);
+        inner_shadow_size := 30.0;
+        inner_shadow_color: OMG.RGBA8 = #run OMG.MakeRGBA8(0, 0, 0, 0.25);
+    }
+}
+
+BoxDrawingDemo :: (window: *OMG.Window) {
+    using g_box_drawing_demo;
 
     w, h := OMG.GetWindowSize(window);
 
-    subwindow := OMG.Subwindow(window, "Drawing", "drawing", opened=*opened, initial_size=.{w * 0.9, h * 0.9});
+    subwindow := OMG.Subwindow(window, "Box Drawing", "box_drawing", opened=*opened, initial_size=.{w * 0.9, h * 0.9});
     if !subwindow {
         return;
     }
@@ -892,4 +892,158 @@ DrawingDemo :: (window: *OMG.Window) {
 
     OMG.ColorInput(OMG.LabelAndContent(params, "Inner Shadow Color"), *box.inner_shadow_color);
     OMG.SetInnerShadowColor(preview, box.inner_shadow_color);
+}
+
+g_lines_and_shapes_demo: struct {
+    opened := true;
+
+    Drawing :: struct {
+        mode: enum {
+            Lines;
+            ConvexShape;
+            QuadraticBezierCurve;
+            CubicBezierCurve;
+        }
+        closed_line: bool;
+        line_thickness := 4.0;
+
+        points: [..]OMG.Vec2f;
+    }
+
+    using current_drawing: Drawing;
+    drawings: [..]Drawing;
+}
+
+LinesAndShapesDemo :: (window: *OMG.Window) {
+    using g_lines_and_shapes_demo;
+
+    w, h := OMG.GetWindowSize(window);
+
+    subwindow := OMG.Subwindow(window, "Lines & Shapes", "lines_and_shapes", opened=*opened, initial_size=.{w * 0.9, h * 0.9});
+    if !subwindow {
+        return;
+    }
+
+    fields := OMG.GetNode(subwindow);
+    OMG.SetLayout(fields, .TopToBottom);
+    OMG.SetSize(fields, OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetMaxWidth(fields, 400);
+    OMG.SetChildGap(fields, subwindow.child_gap);
+
+    OMG.EnumCombo(OMG.LabelAndContent(fields, "Mode"), *mode);
+    if mode == .Lines {
+        OMG.Checkbox(OMG.LabelAndContent(fields, "Closed"), *closed_line);
+    }
+    if mode != .ConvexShape {
+        OMG.FloatInput(OMG.LabelAndContent(fields, "Line Thickness"), *line_thickness, 0, 100, 1);
+    }
+
+    fields = HorizontalContainer(fields);
+
+    OMG.Text(fields, "Click to add points");
+
+    OMG.Spacing(fields, 20);
+
+    if OMG.Button(fields, "End Drawing") {
+        array_add(*drawings, current_drawing);
+        current_drawing.points.data = null;
+        current_drawing.points.count = 0;
+        current_drawing.points.allocated = 0;
+    }
+
+    if OMG.Button(fields, "Clear") {
+        for * drawings {
+            array_reset(*it.points);
+        }
+
+        array_reset_keeping_memory(*drawings);
+
+        array_reset_keeping_memory(*current_drawing.points);
+    }
+
+    canvas := OMG.Container(subwindow, OMG.SizeFill(), OMG.SizeFill());
+    clicked := OMG.ButtonBehavior(canvas).pressed;
+
+    if OMG.HasMouseFocus(canvas) && OMG.HasCursorControl(canvas) {
+        OMG.SetCursor(OMG.GetSystemCursor(.Hand));
+    }
+
+    if clicked {
+        position := OMG.GetMousePosition(window) - canvas.rect.xy;
+        array_add(*points, position);
+    }
+
+    OMG.SetDraw(canvas, (draw_list: *OMG.DrawList, node: *OMG.Node) -> bool {
+        Draw :: (draw_list: *OMG.DrawList, offset: OMG.Vec2f, drawing: Drawing, color: OMG.RGBA8) {
+            if #complete drawing.mode == {
+            case .Lines;
+                for drawing.points {
+                    array_add(*draw_list.path, .{position=offset + it});
+                }
+
+                OMG.DrawPolygonLine(draw_list, draw_list.path, drawing.closed_line, drawing.line_thickness, color);
+                array_reset_keeping_memory(*draw_list.path);
+
+            case .ConvexShape;
+                for drawing.points {
+                    array_add(*draw_list.path, .{position=offset + it});
+                }
+
+                OMG.DrawConvexPolygon(draw_list, draw_list.path, color);
+                array_reset_keeping_memory(*draw_list.path);
+
+            case .QuadraticBezierCurve;
+                i := 0;
+                while i + 2 < drawing.points.count {
+                    defer i += 2;
+
+                    p0 := offset + drawing.points[i + 0];
+                    p1 := offset + drawing.points[i + 1];
+                    p2 := offset + drawing.points[i + 2];
+
+                    OMG.PathPushBezierQuadratic(*draw_list.path, p0, p1, p2);
+                }
+
+                OMG.DrawPolygonLine(draw_list, draw_list.path, false, drawing.line_thickness, color);
+                array_reset_keeping_memory(*draw_list.path);
+
+            case .CubicBezierCurve;
+                i := 0;
+                while i + 3 < drawing.points.count {
+                    defer i += 3;
+
+                    p0 := offset + drawing.points[i + 0];
+                    p1 := offset + drawing.points[i + 1];
+                    p2 := offset + drawing.points[i + 2];
+                    p3 := offset + drawing.points[i + 3];
+
+                    OMG.PathPushBezierCubic(*draw_list.path, p0, p1, p2, p3);
+                }
+
+                OMG.DrawPolygonLine(draw_list, draw_list.path, false, drawing.line_thickness, color);
+                array_reset_keeping_memory(*draw_list.path);
+            }
+
+            for drawing.points {
+                OMG.DrawLine(draw_list, offset + it - .{0,4}, offset + it + .{0,4}, 2, color);
+                OMG.DrawLine(draw_list, offset + it - .{4,0}, offset + it + .{4,0}, 2, color);
+            }
+        }
+
+        using g_lines_and_shapes_demo;
+
+        accent_color := OMG.GetStyle("accent", OMG.BoxStyle).fill_colors.top_left;
+
+        if OMG.IsClipped(draw_list, node.rect) {
+            return false;
+        }
+
+        for drawings {
+            Draw(draw_list, node.rect.xy, it, 0x543aedff);
+        }
+
+        Draw(draw_list, node.rect.xy, current_drawing, 0xf8d235ff);
+
+        return true;
+    });
 }
