@@ -6,9 +6,14 @@ TreeNodeData :: struct {
         WriteBool(serializer, "opened", opened);
     }
 
-    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) -> bool {
         using _ := cast(*TreeNodeData, data);
-        ReadBool(deserializer, "opened", *opened);
+
+        if !ReadBool(deserializer, "opened", *opened) {
+            return false;
+        }
+
+        return true;
     }
 }
 

@@ -55,16 +55,24 @@ TextInputData :: struct {
         WriteInt(serializer, "edit_history_cursor", edit_history_cursor);
     }
 
-    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) -> bool {
         using input := cast(*TextInputData, data);
 
         ClearTextInputData(input);
 
-        ReadString(deserializer, "buffer", *buffer);
-        ReadInt(deserializer, "selection", *selection);
-        ReadInt(deserializer, "cursor", *cursor);
+        if !ReadString(deserializer, "buffer", *buffer) {
+            return false;
+        }
+        if !ReadInt(deserializer, "selection", *selection) {
+            return false;
+        }
+        if !ReadInt(deserializer, "cursor", *cursor) {
+            return false;
+        }
 
         if BeginArray(deserializer, "edit_history") {
+            defer EndArray(deserializer);
+
             while !IsAtEndOfArray(deserializer) {
                 if !BeginMap(deserializer) {
                     break;
@@ -73,19 +81,31 @@ TextInputData :: struct {
                 defer EndMap(deserializer);
 
                 edit: TextInputEdit;
-                ReadInt(deserializer, "cursor", *edit.cursor);
-                ReadInt(deserializer, "edit_buffer_offset", *edit.edit_buffer_offset);
-                ReadInt(deserializer, "length", *edit.length);
-                ReadEnum(deserializer, "kind", *edit.kind);
+                if !ReadInt(deserializer, "cursor", *edit.cursor) {
+                    return false;
+                }
+                if !ReadInt(deserializer, "edit_buffer_offset", *edit.edit_buffer_offset) {
+                    return false;
+                }
+                if !ReadInt(deserializer, "length", *edit.length) {
+                    return false;
+                }
+                if !ReadEnum(deserializer, "kind", *edit.kind) {
+                    return false;
+                }
 
                 array_add(*edit_history, edit);
             }
-
-            EndArray(deserializer);
         }
 
-        ReadString(deserializer, "edit_buffer", *edit_buffer);
-        ReadInt(deserializer, "edit_history_cursor", *edit_history_cursor);
+        if !ReadString(deserializer, "edit_buffer", *edit_buffer) {
+            return false;
+        }
+        if !ReadInt(deserializer, "edit_history_cursor", *edit_history_cursor) {
+            return false;
+        }
+
+        return true;
     }
 }
 

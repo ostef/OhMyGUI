@@ -8,10 +8,14 @@ TabBarData :: struct {
         WriteInt(serializer, "active_tab", active_tab);
     }
 
-    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) -> bool {
         using _ := cast(*TabBarData, data);
 
-        ReadInt(deserializer, "active_tab", *next_active_tab);
+        if !ReadInt(deserializer, "active_tab", *next_active_tab) {
+            return false;
+        }
+
+        return true;
     }
 }
 

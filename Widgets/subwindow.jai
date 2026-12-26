@@ -2,6 +2,7 @@ SubwindowData :: struct {
     id: ID;
     position: Vec2f;
     size: Vec2f;
+    z_index: s32;
     wants_close: bool;
     wants_collapse: bool;
     wants_expand: bool;
@@ -36,54 +37,65 @@ GlobalSubwindowsData :: struct {
                 WriteInt(serializer, "id", it.id);
                 WriteVector(serializer, "position", it.position);
                 WriteVector(serializer, "size", it.size);
+                WriteInt(serializer, "z_index", it.z_index);
                 WriteBool(serializer, "collapsed", it.collapsed);
             }
         }
     }
 
-    Deserialize :: (deserializer: *Deserializer, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, data: *void) -> bool {
         using _ := cast(*GlobalSubwindowsData, data);
 
-        if BeginArray(deserializer, "entries") {
-            defer EndArray(deserializer);
+        if !BeginArray(deserializer, "entries") {
+            return false;
+        }
 
-            while !IsAtEndOfArray(deserializer) {
-                if !BeginMap(deserializer) {
+        defer EndArray(deserializer);
+
+        while !IsAtEndOfArray(deserializer) {
+            if !BeginMap(deserializer) {
+                return false;
+            }
+
+            defer EndMap(deserializer);
+
+            entry: SubwindowData;
+            if !ReadInt(deserializer, "id", *entry.id) {
+                return false;
+            }
+            if !ReadVector(deserializer, "position", *entry.position) {
+                return false;
+            }
+            if !ReadVector(deserializer, "size", *entry.size) {
+                return false;
+            }
+            if !ReadInt(deserializer, "z_index", *entry.z_index) {
+                return false;
+            }
+            if !ReadBool(deserializer, "collapsed", *entry.collapsed) {
+                return false;
+            }
+
+            // Only add the deserialized entry if it does not already exist
+            exists := false;
+            for entries {
+                if it.id == entry.id {
+                    exists = true;
                     break;
                 }
-                defer EndMap(deserializer);
+            }
 
-                entry: SubwindowData;
-                ReadInt(deserializer, "id", *entry.id);
-                ReadVector(deserializer, "position", *entry.position);
-                ReadVector(deserializer, "size", *entry.size);
-                ReadBool(deserializer, "collapsed", *entry.collapsed);
-
-                // Only add the deserialized entry if it does not already exist
-                exists := false;
-                for entries {
-                    if it.id == entry.id {
-                        exists = true;
-                        break;
-                    }
-                }
-
-                if !exists {
-                    array_add(*entries, entry);
-                }
+            if !exists {
+                array_add(*entries, entry);
             }
         }
+
+        return true;
     }
 }
 
 GetGlobalSubwindowsData :: () -> *GlobalSubwindowsData {
-    global, new := AddGlobalUserData(GlobalSubwindowsData);
-    if new {
-        global.entries.allocator = context.omg.general_purpose_allocator;
-        global.subwindow_spawn_position_cursors.allocator = context.omg.general_purpose_allocator;
-    }
-
-    return global;
+    return AddGlobalUserData(GlobalSubwindowsData);
 }
 
 GetSubwindowData :: (id: ID) -> *SubwindowData, is_new: bool {
@@ -439,16 +451,18 @@ Subwindow :: (
             if !data.collapsed {
                 data.size.y = subwindow.desired_size.y.value - resize_handles_expand.y* 2;
             }
+
+            data.z_index = subwindow.z_index;
         }
 
         subwindow=, is_new := GetPopupNode(window, subwindow_id, is_global_id=true);
         defer data.was_undocked_using_mouse = false;
 
         if is_new {
-            subwindow.z_index = subwindow.parent.num_children;
-
             if !data || is_new_data || data.was_docked {
                 SetSize(subwindow, SizePx(initial_size.x), SizePx(initial_size.y));
+
+                subwindow.z_index = subwindow.parent.num_children;
 
                 global := GetGlobalSubwindowsData();
                 cursor := HashMapInsert(*global.subwindow_spawn_position_cursors, window);
@@ -466,6 +480,7 @@ Subwindow :: (
             } else {
                 SetSize(subwindow, SizePx(data.size.x), SizePx(data.size.y));
                 subwindow.offset = data.position;
+                subwindow.z_index = data.z_index;
             }
 
             subwindow.desired_size.x.value += resize_handles_expand.x * 2;

@@ -284,11 +284,11 @@ UserDataCallbacks :: struct($T: Type) {
     #if T == Context {
         destroy: (*void);
         serialize: (*Serializer, *void);
-        deserialize: (*Deserializer, *void);
+        deserialize: (*Deserializer, *void) -> bool;
     } else {
         destroy: (*T, *void);
         serialize: (*Serializer, *T, *void);
-        deserialize: (*Deserializer, *T, *void);
+        deserialize: (*Deserializer, *T, *void) -> bool;
     }
 }
 

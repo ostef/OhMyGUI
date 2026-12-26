@@ -308,35 +308,41 @@ GlobalDockSpaceData :: struct {
         }
     }
 
-    Deserialize :: (deserializer: *Deserializer, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, data: *void) -> bool {
         using _ := cast(*GlobalDockSpaceData, data);
 
         Destroy(data);
 
-        if BeginArray(deserializer, "root_dock_nodes") {
-            defer EndArray(deserializer);
-
-            while !IsAtEndOfArray(deserializer) {
-                if !BeginMap(deserializer) {
-                    break;
-                }
-
-                defer EndMap(deserializer);
-
-                id: ID;
-                ReadInt(deserializer, "id", *id);
-
-                if !BeginMap(deserializer, "node") {
-                    break;
-                }
-
-                defer EndMap(deserializer);
-
-                node := DeserializeDockNode(deserializer, null);
-
-                HashMapInsert(*root_dock_nodes, id, node);
-            }
+        if !BeginArray(deserializer, "root_dock_nodes") {
+            return false;
         }
+
+        defer EndArray(deserializer);
+
+        while !IsAtEndOfArray(deserializer) {
+            if !BeginMap(deserializer) {
+                return false;
+            }
+
+            defer EndMap(deserializer);
+
+            id: ID;
+            if !ReadInt(deserializer, "id", *id) {
+                return false;
+            }
+
+            if !BeginMap(deserializer, "node") {
+                return false;
+            }
+
+            defer EndMap(deserializer);
+
+            node := DeserializeDockNode(deserializer, null);
+
+            HashMapInsert(*root_dock_nodes, id, node);
+        }
+
+        return true;
     }
 
     Destroy :: (data: *void) {

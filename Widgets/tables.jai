@@ -105,26 +105,35 @@ TableData :: struct {
         }
     }
 
-    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) {
+    Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) -> bool {
         using _ := cast(*TableData, data);
 
-        if BeginArray(deserializer, "sort_params") {
-            defer EndArray(deserializer);
+        if !BeginArray(deserializer, "sort_params") {
+            return false;
+        }
 
-            while !IsAtEndOfArray(deserializer) {
-                if !BeginMap(deserializer) {
-                    break;
-                }
+        defer EndArray(deserializer);
 
-                defer EndMap(deserializer);
-
-                params := array_add(*sort_params.column_params);
-                ReadString(deserializer, "str_id", *params.str_id); // @Todo @Leak
-                ReadEnum(deserializer, "direction", *params.direction);
+        while !IsAtEndOfArray(deserializer) {
+            if !BeginMap(deserializer) {
+                return false;
             }
 
-            sort_params.modified = true;
+            defer EndMap(deserializer);
+
+            params := array_add(*sort_params.column_params);
+            if !ReadString(deserializer, "str_id", *params.str_id) { // @Todo @Leak
+                return false;
+            }
+
+            if !ReadEnum(deserializer, "direction", *params.direction) {
+                return false;
+            }
         }
+
+        sort_params.modified = true;
+
+        return true;
     }
 }
 

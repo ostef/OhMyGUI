@@ -976,18 +976,18 @@ SerializeUserData :: (serializer: *Serializer, data: *GlobalUserData) {
     data.callbacks.serialize(serializer, cast(*void, data + 1));
 }
 
-DeserializeUserData :: (data: *GlobalUserData) {
+DeserializeUserData :: (data: *GlobalUserData) -> bool {
     if !data.callbacks || !data.callbacks.deserialize {
-        return;
+        return false;
     }
 
     if !BeginMap(*context.omg.deserializer, tprint("UserData_%", FormatInt.{value=data.id, base=16})) {
-        return;
+        return false;
     }
 
     defer EndMap(*context.omg.deserializer);
 
-    data.callbacks.deserialize(*context.omg.deserializer, cast(*void, data + 1));
+    return data.callbacks.deserialize(*context.omg.deserializer, cast(*void, data + 1));
 }
 
 SerializeUserData :: (serializer: *Serializer, window: *Window, data: *WindowUserData) {
@@ -1001,24 +1001,24 @@ SerializeUserData :: (serializer: *Serializer, window: *Window, data: *WindowUse
     data.callbacks.serialize(serializer, window, cast(*void, data + 1));
 }
 
-DeserializeUserData :: (window: *Window, data: *WindowUserData) {
+DeserializeUserData :: (window: *Window, data: *WindowUserData) -> bool {
     if !data.callbacks || !data.callbacks.deserialize {
-        return;
+        return false;
     }
 
     if !BeginMap(*context.omg.deserializer, tprint("Window_%", FormatInt.{value=window.id, base=16})) {
-        return;
+        return false;
     }
 
     defer EndMap(*context.omg.deserializer);
 
     if !BeginMap(*context.omg.deserializer, tprint("UserData_%", FormatInt.{value=data.id, base=16})) {
-        return;
+        return false;
     }
 
     defer EndMap(*context.omg.deserializer);
 
-    data.callbacks.deserialize(*context.omg.deserializer, window, cast(*void, data + 1));
+    return data.callbacks.deserialize(*context.omg.deserializer, window, cast(*void, data + 1));
 }
 
 SerializeUserData :: (serializer: *Serializer, node: *Node, data: *NodeUserData) {
@@ -1032,24 +1032,24 @@ SerializeUserData :: (serializer: *Serializer, node: *Node, data: *NodeUserData)
     data.callbacks.serialize(serializer, node, cast(*void, data + 1));
 }
 
-DeserializeUserData :: (node: *Node, data: *NodeUserData) {
+DeserializeUserData :: (node: *Node, data: *NodeUserData) -> bool {
     if !data.callbacks || !data.callbacks.deserialize {
-        return;
+        return false;
     }
 
     if !BeginMap(*context.omg.deserializer, tprint("Node_%", FormatInt.{value=node.id, base=16})) {
-        return;
+        return false;
     }
 
     defer EndMap(*context.omg.deserializer);
 
     if !BeginMap(*context.omg.deserializer, tprint("UserData_%", FormatInt.{value=data.id, base=16})) {
-        return;
+        return false;
     }
 
     defer EndMap(*context.omg.deserializer);
 
-    data.callbacks.deserialize(*context.omg.deserializer, node, cast(*void, data + 1));
+    return data.callbacks.deserialize(*context.omg.deserializer, node, cast(*void, data + 1));
 }
 
 SaveStateToFile :: (filename := "ohmygui.txt") -> bool {
