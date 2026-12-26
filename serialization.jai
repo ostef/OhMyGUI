@@ -522,7 +522,7 @@ ParseProperty :: (lexer: *Lexer) -> *Deserializer.Property {
         return null;
     }
 
-    name := tok.str;
+    name := copy_string(tok.str);
 
     tok = NextToken(lexer);
     if tok.kind != .Equals {
