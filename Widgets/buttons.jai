@@ -64,6 +64,7 @@ ButtonBehavior :: (node: *Node, mouse_button := MouseButton.Left) -> ButtonResul
 ButtonStateStyle :: struct {
     background: BoxStyle;
     text: TextStyle;
+    icon_color: RGBA8;
     cursor: PlatformCursorHandle;
 }
 
@@ -93,6 +94,12 @@ SetColors :: (using style: *ButtonStyle, base_background_color: RGBA8, text_colo
     hot.text.text_color = text_color;
     active.text.text_color = text_color;
     disabled.text.text_color = SetAlpha(text_color, 0.5);
+
+    normal.icon_color = 0xffffffff;
+    focused.icon_color = 0xffffffff;
+    hot.icon_color = 0xffffffff;
+    active.icon_color = 0xffffffff;
+    disabled.icon_color = 0xffffffff;
 }
 
 /**
@@ -157,7 +164,7 @@ Button :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, s
 
     if icon {
         SetImage(icon_node, icon);
-        SetFillColor(icon_node, style.states[state].text.text_color);
+        SetFillColor(icon_node, style.states[state].icon_color);
     }
 
     return clicked, node;
@@ -178,7 +185,7 @@ Button :: (parent: *Node, icon: TextureHandle, icon_size: float, style: *ButtonS
 
     if icon {
         SetImage(icon_node, icon);
-        SetFillColor(icon_node, style.states[state].text.text_color);
+        SetFillColor(icon_node, style.states[state].icon_color);
     }
 
     return clicked, node;
@@ -258,7 +265,7 @@ Toggle :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string, v
 
     if icon {
         SetImage(icon_node, icon);
-        SetFillColor(icon_node, style.states[state].text.text_color);
+        SetFillColor(icon_node, style.states[state].icon_color);
     }
 
     return clicked, node;
@@ -279,7 +286,7 @@ Toggle :: (parent: *Node, icon: TextureHandle, icon_size: float, value: *bool, s
 
     if icon {
         SetImage(icon_node, icon);
-        SetFillColor(icon_node, style.states[state].text.text_color);
+        SetFillColor(icon_node, style.states[state].icon_color);
     }
 
     return clicked, node;

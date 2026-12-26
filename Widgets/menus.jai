@@ -61,7 +61,7 @@ MenuItem :: (parent: *Node, icon: TextureHandle, icon_size: float, text: string,
 
             if icon {
                 SetImage(icon_node, icon);
-                SetFillColor(icon_node, style.button.states[state].text.text_color);
+                SetFillColor(icon_node, style.button.states[state].icon_color);
             }
         }
 
@@ -258,7 +258,7 @@ Menu :: (
 
         if icon && icon_node {
             SetImage(icon_node, icon);
-            SetFillColor(icon_node, menu_item_style.button.states[state].text.text_color);
+            SetFillColor(icon_node, menu_item_style.button.states[state].icon_color);
         }
 
         font := GetFont(text_node.font_id);
