@@ -199,8 +199,6 @@ g_widgets_demo: struct {
     }
 
     text: struct {
-        roboto_extended_font: *OMG.Font;
-        lora_font: *OMG.Font;
         selected_font: *OMG.Font;
         text_size: u8 = 14;
         text_effects: OMG.TextEffects;
@@ -648,23 +646,7 @@ WidgetsDemo :: (window: *OMG.Window) {
             text.selected_font = OMG.GetStyle("text", OMG.TextStyle).font;
         }
 
-        fonts_menu := OMG.ComboMenu(OMG.LabelAndContent(text_container, "Font"), ifx text.selected_font then text.selected_font.name else "None");
-        if fonts_menu {
-            menu_style := OMG.GetStyle("combo", OMG.ComboStyle);
-            selected: *OMG.Font;
-            for :OMG.Fonts context.omg {
-                OMG.PushID(OMG.GetID(it_index));
-                defer OMG.PopID();
-
-                if OMG.MenuItem(fonts_menu, it.name, selected=it == text.selected_font, style=*menu_style.item) {
-                    selected = it;
-                }
-            }
-
-            if selected {
-                text.selected_font = selected;
-            }
-        }
+        FontCombo(OMG.LabelAndContent(text_container, "Font"), *text.selected_font);
 
         flags := OMG.LabelAndContent(text_container, "Flags & Effects");
         OMG.EnumCombo(flags, *text.text_flags);
@@ -1059,4 +1041,28 @@ HorizontalContainer :: (parent: *OMG.Node, location := #caller_location) -> *OMG
     OMG.SetChildGap(container, 10);
 
     return container;
+}
+
+FontCombo :: (parent: *OMG.Node, value: **OMG.Font, location := #caller_location) -> bool {
+    modified: bool;
+    fonts_menu := OMG.ComboMenu(parent, ifx value.* then value.*.name else "None", location=location);
+    if fonts_menu {
+        menu_style := OMG.GetStyle("combo", OMG.ComboStyle);
+        selected: *OMG.Font;
+        for :OMG.Fonts context.omg {
+            OMG.PushID(OMG.GetID(it_index));
+            defer OMG.PopID();
+
+            if OMG.MenuItem(fonts_menu, it.name, selected=it == value.*, style=*menu_style.item) {
+                modified = true;
+                selected = it;
+            }
+        }
+
+        if selected {
+            value.* = selected;
+        }
+    }
+
+    return modified;
 }

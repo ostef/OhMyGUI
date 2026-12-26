@@ -59,6 +59,8 @@ DefaultThemeParameters :: struct {
     base_text_size: u8 = 16;
     rounding_factor: float = 1;
     border_factor: float = 1;
+    font_regular: *Font;
+    font_medium: *Font;
 }
 
 g_default_theme_light: DefaultTheme;
@@ -106,7 +108,7 @@ SetupDefaultTheme :: (
     {
         using theme.text;
 
-        font = GetDefaultFont();
+        font = ifx font_regular then font_regular else GetDefaultFont();
         text_size = base_text_size;
         text_color = ChooseTextColor(surface_color, text_dark_color, text_light_color);
     }
@@ -115,7 +117,7 @@ SetupDefaultTheme :: (
     {
         using theme.header;
 
-        font = GetDefaultFontMedium();
+        font = ifx font_medium then font_medium else GetDefaultFontMedium();
         text_size = xx ceil(base_text_size * 1.1);
         text_color = ChooseTextColor(surface_color, text_dark_color, text_light_color);
     }
@@ -734,7 +736,7 @@ SetupDefaultTheme :: (
         header_sort_icon_size = 10;
 
         header_text = theme.text;
-        header_text.font = GetDefaultFontMedium();
+        header_text.font = ifx font_medium then font_medium else GetDefaultFontMedium();
         header_line_height := (header_text.font.ascent + header_text.font.descent) * header_text.text_size;
 
         header_row.cell_padding = .{8,8,8,8};
@@ -798,7 +800,7 @@ SetupDefaultTheme :: (
         for * tree_item.states {
             it.background.child_gap = .{8,0};
 
-            it.text.font = GetDefaultFontMedium();
+            it.text.font = ifx font_medium then font_medium else GetDefaultFontMedium();
         }
 
         indent = 0;

@@ -1,14 +1,6 @@
-g_style_editor: struct {
+g_theme_editor: struct {
     opened := false;
     theme_parameters: OMG.DefaultThemeParameters;
-    overall_blur_size := 10.0;
-    overall_opacity := 0.3;
-    apply_blur_and_transparency_on: enum_flags {
-        Menus;
-        Subwindows;
-        Inputs;
-        ComboPopups;
-    };
 };
 
 g_theme: OMG.DefaultTheme;
@@ -60,8 +52,8 @@ SetThemeColors :: (params: *OMG.DefaultThemeParameters, colors: ThemeColors, acc
 }
 
 SetThemeColors :: (colors: ThemeColors, accent_color_index := -1) {
-    SetThemeColors(*g_style_editor.theme_parameters, colors, accent_color_index);
-    OMG.SetupDefaultTheme(*g_theme, g_style_editor.theme_parameters);
+    SetThemeColors(*g_theme_editor.theme_parameters, colors, accent_color_index);
+    OMG.SetupDefaultTheme(*g_theme, g_theme_editor.theme_parameters);
 }
 
 InitThemes :: () {
@@ -211,7 +203,7 @@ BoxColorsInput :: (parent: *OMG.Node, colors: *OMG.BoxColors, location := #calle
 }
 
 ThemeEditorSubwindow :: (window: *OMG.Window) {
-    using g_style_editor;
+    using g_theme_editor;
 
     subwindow := OMG.Subwindow(window, "Edit Theme", "theme_editor", opened=*opened, initial_size=.{500,600});
     if !subwindow {
@@ -223,166 +215,6 @@ ThemeEditorSubwindow :: (window: *OMG.Window) {
     }
 }
 
-StyleEditorSubwindow :: (window: *OMG.Window) {
-    /*
-    if !g_style_editor.custom_theme_initialized {
-        OMG.SetupDefaultTheme(*g_style_editor.custom_theme, g_style_editor.base_text_size, g_style_editor.base_background_color, g_style_editor.base_accent_color, g_style_editor.rounding_factor);
-        g_style_editor.custom_theme_initialized = true;
-    }
-
-    subwindow := OMG.Subwindow(window, "Style Editor", "style_editor", initial_size=.{500,600}, opened=*g_style_editor.opened);
-    if !subwindow {
-        return;
-    }
-
-    light_theme, dark_theme := OMG.GetDefaultThemes();
-    current_theme := OMG.GetTheme();
-
-    current_theme_version: enum {
-        Custom;
-        Light;
-        Dark;
-    };
-
-    if current_theme == light_theme {
-        current_theme_version = .Light;
-    } else if current_theme == dark_theme {
-        current_theme_version = .Dark;
-    } else {
-        current_theme_version = .Custom;
-    }
-
-    current_theme_container := OMG.LabelAndContent(subwindow, "Current Theme");
-    if OMG.EnumCombo(current_theme_container, *current_theme_version) {
-        if current_theme_version == {
-        case .Light;  OMG.SetTheme(light_theme);
-        case .Dark;   OMG.SetTheme(dark_theme);
-        case .Custom; OMG.SetTheme(*g_style_editor.custom_theme);
-        }
-    }
-
-    if current_theme == *g_style_editor.custom_theme {
-        OMG.HorizontalSeparatorText(subwindow, "Quick Setup");
-
-        base_text_size := OMG.LabelAndContent(subwindow, "Base Text Size");
-        OMG.IntInput(base_text_size, *g_style_editor.base_text_size, 2, 100, 1);
-
-        base_background_color := OMG.LabelAndContent(subwindow, "Base Background Color");
-        OMG.ColorInput(base_background_color, *g_style_editor.base_background_color);
-
-        base_accent_color := OMG.LabelAndContent(subwindow, "Base Accent Color");
-        OMG.ColorInput(base_accent_color, *g_style_editor.base_accent_color);
-
-        rounding_factor := OMG.LabelAndContent(subwindow, "Rounding Factor");
-        OMG.FloatInput(rounding_factor, *g_style_editor.rounding_factor, 0, 5, 0.1);
-
-        border_factor := OMG.LabelAndContent(subwindow, "Border Factor");
-        OMG.FloatInput(border_factor, *g_style_editor.border_factor, 0, 5, 0.1);
-
-        overall_blur_size := OMG.LabelAndContent(subwindow, "Overall Blur Size");
-        OMG.FloatInput(overall_blur_size, *g_style_editor.overall_blur_size, 0, 32, 0.1);
-
-        overall_opacity := OMG.LabelAndContent(subwindow, "Overall Opacity");
-        OMG.FloatInput(overall_opacity, *g_style_editor.overall_opacity, 0, 1, 0.1);
-
-        apply_blur_effect_on := OMG.LabelAndContent(subwindow, "Apply Blur & Transparency On");
-        OMG.EnumCombo(apply_blur_effect_on, *g_style_editor.apply_blur_and_transparency_on);
-
-        setup, setup_btn := OMG.Button(subwindow, "Apply", style=OMG.GetStyle("button_accent", OMG.ButtonStyle));
-        OMG.SetWidth(setup_btn, OMG.SizeFill());
-
-        if setup {
-            OMG.SetupDefaultTheme(
-                *g_style_editor.custom_theme,
-                g_style_editor.base_text_size,
-                g_style_editor.base_background_color,
-                g_style_editor.base_accent_color,
-                g_style_editor.rounding_factor,
-                g_style_editor.border_factor
-            );
-
-            {
-                using g_style_editor.custom_theme;
-
-                if g_style_editor.apply_blur_and_transparency_on & .Menus {
-                    for * menu_item.button.states {
-                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor.overall_opacity);
-                    }
-                    OMG.SetAlpha(*menu_item.button.normal.background.fill_colors, 0);
-
-                    OMG.SetAlpha(*menu.fill_colors, g_style_editor.overall_opacity);
-                    menu.background_blur_size = g_style_editor.overall_blur_size;
-
-                    OMG.SetAlpha(*color_picker.popup.fill_colors, g_style_editor.overall_opacity);
-                    color_picker.popup.background_blur_size = g_style_editor.overall_blur_size;
-
-                    OMG.SetAlpha(*tooltip.background.fill_colors, g_style_editor.overall_opacity);
-                    tooltip.background.background_blur_size = g_style_editor.overall_blur_size;
-                }
-
-                if g_style_editor.apply_blur_and_transparency_on & .Subwindows {
-                    OMG.SetAlpha(*subwindow.background.fill_colors, g_style_editor.overall_opacity);
-                    subwindow.background.background_blur_size = g_style_editor.overall_blur_size;
-
-                    for * subwindow.title_bar.states {
-                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor.overall_opacity);
-                    }
-                }
-
-                if g_style_editor.apply_blur_and_transparency_on & .ComboPopups {
-                    for * combo.item.button.states {
-                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor.overall_opacity);
-                    }
-                    OMG.SetAlpha(*combo.item.button.normal.background.fill_colors, 0);
-
-                    OMG.SetAlpha(*combo.menu.fill_colors, g_style_editor.overall_opacity);
-                    combo.menu.background_blur_size = g_style_editor.overall_blur_size;
-                }
-
-                if g_style_editor.apply_blur_and_transparency_on & .Inputs {
-                    for * text_input.states {
-                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor.overall_opacity);
-                    }
-
-                    for * color_input.red_input.states {
-                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor.overall_opacity);
-                    }
-                    for * color_input.green_input.states {
-                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor.overall_opacity);
-                    }
-                    for * color_input.blue_input.states {
-                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor.overall_opacity);
-                    }
-                    for * color_input.alpha_input.states {
-                        OMG.SetAlpha(*it.background.fill_colors, g_style_editor.overall_opacity);
-                    }
-                }
-            }
-        }
-    }
-
-    OMG.Separator(subwindow);
-
-    current_theme = OMG.GetTheme();
-
-    styles: [..]struct{name: string; value: Any;};
-    array_reserve(*styles, current_theme.styles.count ,, temp);
-
-    for :OMG.for_expansion current_theme.styles {
-        array_add(*styles, .{it_index, it});
-    }
-
-    quick_sort(styles, (a, b) => compare_strings(a.name, b.name));
-
-    for styles {
-        OMG.PushID(OMG.GetID(it.name));
-        defer OMG.PopID();
-
-        Inspect(subwindow, OMG.Capitalize(it.name ,, temp), it.value);
-    }
-    */
-}
-
 Inspect :: (parent: *OMG.Node, name: string, any: Any) -> bool {
     OMG.PushID(OMG.GetID(any.value_pointer));
     defer OMG.PopID();
@@ -391,7 +223,11 @@ Inspect :: (parent: *OMG.Node, name: string, any: Any) -> bool {
     ptr := any.value_pointer;
 
     modified: bool;
-    if type == type_info(OMG.Vec2f) {
+    if type == type_info(*OMG.Font) {
+        v := cast(**OMG.Font, ptr);
+        container := OMG.LabelAndContent(parent, name);
+        modified |= FontCombo(container, v);
+    } else if type == type_info(OMG.Vec2f) {
         v := cast(*OMG.Vec2f, ptr);
         container := OMG.LabelAndContent(parent, name);
         modified |= OMG.FloatInput(container, *v.x, -1000, 1000, 1, prefix="X");

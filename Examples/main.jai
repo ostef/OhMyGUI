@@ -17,7 +17,7 @@ OMG_GL :: #import "OhMyGUI/GL";
 }
 
 #load "gl.jai";
-#load "style_editor.jai";
+#load "theme.jai";
 #load "node_graph.jai";
 #load "demo.jai";
 
@@ -181,7 +181,7 @@ main :: () {
         theme_menu := OMG.Menu(menu_bar, "Theme");
         if theme_menu {
             if OMG.MenuItem(theme_menu, "Edit Theme") {
-                g_style_editor.opened = true;
+                g_theme_editor.opened = true;
             }
 
             OMG.Separator(theme_menu, 10);
@@ -257,8 +257,6 @@ main :: () {
         }
 
         OMG.DockSpace(root, "dock_space");
-
-        StyleEditorSubwindow(window);
 
         WidgetsDemo(window);
         LayoutDemo(window);
