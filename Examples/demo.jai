@@ -1,3 +1,233 @@
+g_layout_demo: struct {
+    opened := true;
+
+    layout_mode := OMG.LayoutMode.LeftToRight;
+    padding := OMG.Vec2b.{20,20};
+    child_gap: s8 = 10;
+    child_align := OMG.Vec2f.{0.5,0.5};
+    child_padding := OMG.Vec2b.{20,20};
+    size: OMG.Size2D = .{
+        .{kind=.FillParent, value=1},
+        .{kind=.FitChildren},
+    };
+    min_size := OMG.Vec2f.{0, 0};
+    max_size := OMG.Vec2f.{10000, 10000};
+    min_width_fit := false;
+    min_height_fit := false;
+    max_width_fit := false;
+    max_height_fit := false;
+}
+
+SizeInput :: (parent: *OMG.Node, size: *OMG.Size1D, min: *float, max: *float, min_fit: *bool, max_fit: *bool, location := #caller_location) {
+    OMG.PushID(OMG.GetID(location));
+    defer OMG.PopID();
+
+    if OMG.EnumCombo(parent, *size.kind) {
+        if size.kind == {
+        case .Pixels;
+            size.value = 50;
+        case .ParentPercent;
+            size.value = 0.1;
+        case .FillParent;
+            size.value = 1;
+        }
+    }
+
+    if size.kind == .Pixels {
+        OMG.FloatInput(parent, *size.value, 0, 10000, 1, suffix="px");
+    } else if size.kind == .ParentPercent {
+        OMG.FloatInputPercent(parent, *size.value, suffix="%");
+    }
+
+    min_container := OMG.LabelAndContent(parent, "Min", label_width=OMG.SizeFit());
+    OMG.FloatInput(min_container, min, 0, 10000, 1, suffix="px");
+    OMG.Checkbox(OMG.LabelAndContent(min_container, "Fit", label_width=OMG.SizeFit()), min_fit);
+
+    max_container := OMG.LabelAndContent(parent, "Max", label_width=OMG.SizeFit());
+    OMG.FloatInput(max_container, max, 0, 10000, 1, suffix="px");
+    OMG.Checkbox(OMG.LabelAndContent(max_container, "Fit", label_width=OMG.SizeFit()), max_fit);
+}
+
+LayoutDemo :: (window: *OMG.Window) {
+    using g_layout_demo;
+
+    w, h := OMG.GetWindowSize(window);
+
+    subwindow := OMG.Subwindow(window, "Layout", "layout", opened=*opened, initial_size=.{w * 0.9, h * 0.9});
+    if !subwindow {
+        return;
+    }
+
+    container := HorizontalContainer(subwindow);
+    prev_layout_mode := layout_mode;
+    if OMG.EnumCombo(OMG.LabelAndContent(container, "Layout Mode", label_width=OMG.SizeFit()), *layout_mode) {
+        if layout_mode != .None && OMG.GetLayoutAxis(prev_layout_mode) != OMG.GetLayoutAxis(layout_mode) {
+            swap(*child_align.x, *child_align.y);
+            swap(*child_padding.x, *child_padding.y);
+            swap(*size.x, *size.y);
+            swap(*min_size.x, *min_size.y);
+            swap(*max_size.x, *max_size.y);
+            swap(*min_width_fit, *min_height_fit);
+            swap(*max_width_fit, *max_height_fit);
+        }
+    }
+
+    if subwindow.size.x < 400 {
+        container = HorizontalContainer(subwindow);
+    }
+
+    align_container := OMG.LabelAndContent(container, "Align", label_width=OMG.SizeFit());
+    OMG.FloatInputPercent(align_container, *child_align.x, prefix="X", suffix="%");
+    OMG.FloatInputPercent(align_container, *child_align.y, prefix="Y", suffix="%");
+
+    if subwindow.size.x < 600 {
+        container = HorizontalContainer(subwindow);
+    }
+
+    padding_container := OMG.LabelAndContent(container, "Padding", label_width=OMG.SizeFit());
+    OMG.IntInput(padding_container, *padding.x, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="X", suffix="px");
+    OMG.IntInput(padding_container, *padding.y, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="Y", suffix="px");
+
+    if subwindow.size.x < 800 {
+        container = HorizontalContainer(subwindow);
+    }
+
+    OMG.IntInput(OMG.LabelAndContent(container, "Gap", label_width=OMG.SizeFit()), *child_gap, OMG.MinValue(s8), OMG.MaxValue(s8), suffix="px");
+
+    OMG.Spacing(subwindow, 15);
+
+    container = HorizontalContainer(subwindow);
+    OMG.SetMaxWidth(container, 350);
+
+    child_padding_container := OMG.LabelAndContent(container, "Child Padding", label_width=OMG.SizeFit());
+    OMG.IntInput(child_padding_container, *child_padding.x, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="X", suffix="px");
+    OMG.IntInput(child_padding_container, *child_padding.y, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="Y", suffix="px");
+
+    container = HorizontalContainer(subwindow);
+    SizeInput(OMG.LabelAndContent(container, "Width", label_width=OMG.SizeFit()), *size.x, *min_size.x, *max_size.x, *min_width_fit, *max_width_fit);
+
+    if subwindow.size.x < 1100 {
+        container = HorizontalContainer(subwindow);
+    }
+
+    SizeInput(OMG.LabelAndContent(container, "Height", label_width=OMG.SizeFit()), *size.y, *min_size.y, *max_size.y, *min_height_fit, *max_height_fit);
+
+    OMG.Spacing(subwindow, 15);
+
+    content := OMG.Container(subwindow, OMG.SizeFill(), OMG.SizeFill());
+    OMG.SetLayout(content, layout_mode);
+    OMG.SetPadding(content, padding.x, padding.y);
+    OMG.SetChildAlign(content, child_align);
+    OMG.SetChildGap(content, child_gap);
+
+    button_style := OMG.GetStyle("button_accent", OMG.ButtonStyle);
+    for i: 0..4 {
+        OMG.PushID(OMG.GetID(i));
+        defer OMG.PopID();
+
+        node := OMG.GetNode(content);
+        OMG.SetSize(node, size);
+        OMG.SetMinWidth(node, min_size.x);
+        OMG.SetMinWidthFit(node, min_width_fit);
+        OMG.SetMaxWidth(node, max_size.x);
+        OMG.SetMaxWidthFit(node, max_width_fit);
+        OMG.SetMinHeight(node, min_size.y);
+        OMG.SetMinHeightFit(node, min_height_fit);
+        OMG.SetMaxHeight(node, max_size.y);
+        OMG.SetMaxHeightFit(node, max_height_fit);
+        OMG.SetFillColors(node, button_style.normal.background.fill_colors);
+        OMG.SetCornerRadius(node, 5);
+        OMG.SetOuterShadowSize(node, 10);
+        OMG.SetOuterShadowOpacity(node, 0.3);
+        OMG.SetChildAlign(node, 0.5, 0.5);
+        OMG.SetPadding(node, child_padding.x, child_padding.y);
+        OMG.SetLayout(node, .TopToBottom);
+
+        OMG.Text(node, "Node %", i, style=*button_style.normal.text);
+    }
+}
+
+g_widgets_demo: struct {
+    opened := true;
+    disable_all_widgets: bool;
+
+    selectables: struct {
+        selected_fruits: [#run type_info(Fruit).values.count]bool;
+        single_fruit: Fruit;
+    }
+
+    sliders: struct {
+        data_type: enum {
+            Float32;
+            Float64;
+            Int8;
+            Int16;
+            Int32;
+            Int64;
+            UInt8;
+            UInt16;
+            UInt32;
+            UInt64;
+        } = .Int8;
+
+        float32_value: SliderValues(float32);
+        float64_value: SliderValues(float64);
+        s8_value: SliderValues(s8);
+        s16_value: SliderValues(s16);
+        s32_value: SliderValues(s32);
+        s64_value: SliderValues(s64);
+        u8_value: SliderValues(u8);
+        u16_value: SliderValues(u16);
+        u32_value: SliderValues(u32);
+        u64_value: SliderValues(u64);
+    }
+
+    text_inputs: struct {
+        show_password := false;
+        float_value := PI;
+        float_input_flags: OMG.NumberInputFlags;
+        color: OMG.Vec4f = .{1,1,1,1};
+        color_input_flags := OMG.ColorInputFlags.IntegerMode;
+    }
+
+    trees: struct {
+        flags: enum_flags {
+            NoIndent :: OMG.TreeNodeFlags.NoIndent;
+            OpenOnArrowClick :: OMG.TreeNodeFlags.OpenOnArrowClick;
+            OpenOnDoubleClick :: OMG.TreeNodeFlags.OpenOnDoubleClick;
+        };
+    }
+
+    text: struct {
+        roboto_extended_font: *OMG.Font;
+        lora_font: *OMG.Font;
+        selected_font: *OMG.Font;
+        text_size: u8 = 14;
+        text_effects: OMG.TextEffects;
+        text_flags := OMG.TextFlags.Wrap | .Justify;
+        language: enum {
+            English;
+            French;
+            Spanish;
+            Italian;
+            German;
+            Russian;
+            Arabic;
+            Greek;
+        }
+        width := 1.0;
+    }
+
+    tables: struct {
+        entries: [..]Entity;
+        flags: OMG.TableFlags;
+    }
+
+    tabs: struct {
+        opened: [4]bool = .[true,true,true,true];
+    }
+}
+
 SliderValues :: struct(T: Type) {
     min := #run OMG.MinValue(T);
     max := #run OMG.MaxValue(T);
@@ -129,233 +359,6 @@ Lorem_Ipsum1 :: "Sed ut perspiciatis unde omnis iste natus error sit voluptatem 
 Lorem_Ipsum2 :: "At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident, similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et dolorum fuga. Et harum quidem rerum facilis est et expedita distinctio. Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus id quod maxime placeat facere possimus, omnis voluptas assumenda est, omnis dolor repellendus. Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet ut et voluptates repudiandae sint et molestiae non recusandae. Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores alias consequatur aut perferendis doloribus asperiores repellat.";
 
 Lorem_Ipsum3 :: "Proin sagittis quis risus et venenatis. Nulla blandit nulla ac pretium dignissim. Integer viverra ligula in augue maximus malesuada. Cras non elit sed lacus pulvinar imperdiet vitae quis ipsum. Maecenas bibendum vel lectus sit amet auctor. Pellentesque lobortis fringilla pulvinar. Maecenas vel sapien ac eros tempor fermentum. Suspendisse maximus risus sed magna ullamcorper, vitae convallis eros iaculis. Nullam placerat sapien eu lorem rhoncus, a elementum ligula ultricies. Aliquam fringilla metus justo, et commodo felis condimentum vitae. Sed maximus pretium sollicitudin. Praesent a odio eget ex pulvinar euismod. Nunc gravida lectus vitae porta varius. Cras gravida libero vitae dolor malesuada convallis. Etiam eget iaculis tortor. Donec tristique ligula ac maximus congue. ";
-
-HorizontalContainer :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
-    container := OMG.GetNode(parent, location);
-    OMG.SetLayout(container, .LeftToRight);
-    OMG.SetSize(container, OMG.SizeFill(), OMG.SizeFit());
-    OMG.SetChildAlign(container, 0, 0.5);
-    OMG.SetChildGap(container, 10);
-
-    return container;
-}
-
-// EnumSelect :: (parent: *OMG.Node, axis: Axis, value: *$T, location := #caller_location) -> bool {
-//     use_radio := type_info(T).enum_type_flags & .FLAGS != 0;
-
-//     if axis == .X {
-//         container := HorizontalContainer(parent, location);
-//     } else {
-
-//     }
-// }
-
-SizeInput :: (parent: *OMG.Node, size: *OMG.Size1D, min: *float, max: *float, min_fit: *bool, max_fit: *bool, location := #caller_location) {
-    OMG.PushID(OMG.GetID(location));
-    defer OMG.PopID();
-
-    if OMG.EnumCombo(parent, *size.kind) {
-        if size.kind == {
-        case .Pixels;
-            size.value = 50;
-        case .ParentPercent;
-            size.value = 0.1;
-        case .FillParent;
-            size.value = 1;
-        }
-    }
-
-    if size.kind == .Pixels {
-        OMG.FloatInput(parent, *size.value, 0, 10000, 1, suffix="px");
-    } else if size.kind == .ParentPercent {
-        OMG.FloatInputPercent(parent, *size.value, suffix="%");
-    }
-}
-
-g_layout_demo: struct {
-    opened := true;
-
-    layout_mode := OMG.LayoutMode.LeftToRight;
-    padding := OMG.Vec2b.{20,20};
-    child_gap: s8 = 10;
-    child_align := OMG.Vec2f.{0.5,0.5};
-    child_padding := OMG.Vec2b.{20,20};
-    size: OMG.Size2D = .{
-        .{kind=.FillParent, value=1},
-        .{kind=.FitChildren},
-    };
-    min_size := OMG.Vec2f.{-FLOAT32_INFINITY, -FLOAT32_INFINITY};
-    max_size := OMG.Vec2f.{ FLOAT32_INFINITY,  FLOAT32_INFINITY};
-    min_fit_width := false;
-    min_fit_height := false;
-    max_fit_width := false;
-    max_fit_height := false;
-}
-
-LayoutDemo :: (window: *OMG.Window) {
-    using g_layout_demo;
-
-    w, h := OMG.GetWindowSize(window);
-
-    subwindow := OMG.Subwindow(window, "Layout", "layout", opened=*opened, initial_size=.{w * 0.9, h * 0.9});
-    if !subwindow {
-        return;
-    }
-
-    container := HorizontalContainer(subwindow);
-    prev_layout_mode := layout_mode;
-    if OMG.EnumCombo(OMG.LabelAndContent(container, "Layout Mode", label_width=OMG.SizeFit()), *layout_mode) {
-        if layout_mode != .None && OMG.GetLayoutAxis(prev_layout_mode) != OMG.GetLayoutAxis(layout_mode) {
-            swap(*child_align.x, *child_align.y);
-            swap(*child_padding.x, *child_padding.y);
-            swap(*size.x, *size.y);
-        }
-    }
-
-    if subwindow.size.x < 400 {
-        container = HorizontalContainer(subwindow);
-    }
-
-    align_container := OMG.LabelAndContent(container, "Align", label_width=OMG.SizeFit());
-    OMG.FloatInputPercent(align_container, *child_align.x, prefix="X", suffix="%");
-    OMG.FloatInputPercent(align_container, *child_align.y, prefix="Y", suffix="%");
-
-    if subwindow.size.x < 600 {
-        container = HorizontalContainer(subwindow);
-    }
-
-    padding_container := OMG.LabelAndContent(container, "Padding", label_width=OMG.SizeFit());
-    OMG.IntInput(padding_container, *padding.x, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="X", suffix="px");
-    OMG.IntInput(padding_container, *padding.y, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="Y", suffix="px");
-
-    if subwindow.size.x < 800 {
-        container = HorizontalContainer(subwindow);
-    }
-
-    OMG.IntInput(OMG.LabelAndContent(container, "Gap", label_width=OMG.SizeFit()), *child_gap, OMG.MinValue(s8), OMG.MaxValue(s8), suffix="px");
-
-    OMG.Spacing(subwindow, 15);
-
-    container = HorizontalContainer(subwindow);
-
-    child_padding_container := OMG.LabelAndContent(container, "Child Padding", label_width=OMG.SizeFit());
-    OMG.IntInput(child_padding_container, *child_padding.x, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="X", suffix="px");
-    OMG.IntInput(child_padding_container, *child_padding.y, OMG.MinValue(s8), OMG.MaxValue(s8), prefix="Y", suffix="px");
-
-    if subwindow.size.x < 600 {
-        container = HorizontalContainer(subwindow);
-    }
-
-    SizeInput(OMG.LabelAndContent(container, "Width", label_width=OMG.SizeFit()), *size.x, *min_size.x, *max_size.x, *min_fit_width, *max_fit_width);
-    SizeInput(OMG.LabelAndContent(container, "Height", label_width=OMG.SizeFit()), *size.y, *min_size.y, *max_size.y, *min_fit_height, *max_fit_height);
-
-    OMG.Spacing(subwindow, 15);
-
-    content := OMG.Container(subwindow, OMG.SizeFill(), OMG.SizeFill());
-    OMG.SetLayout(content, layout_mode);
-    OMG.SetPadding(content, padding.x, padding.y);
-    OMG.SetChildAlign(content, child_align);
-    OMG.SetChildGap(content, child_gap);
-
-    button_style := OMG.GetStyle("button_accent", OMG.ButtonStyle);
-    for i: 0..4 {
-        OMG.PushID(OMG.GetID(i));
-        defer OMG.PopID();
-
-        node := OMG.GetNode(content);
-        OMG.SetSize(node, size);
-        OMG.SetFillColors(node, button_style.normal.background.fill_colors);
-        OMG.SetCornerRadius(node, 5);
-        OMG.SetOuterShadowSize(node, 10);
-        OMG.SetOuterShadowOpacity(node, 0.3);
-        OMG.SetChildAlign(node, 0.5, 0.5);
-        OMG.SetPadding(node, child_padding.x, child_padding.y);
-        OMG.SetLayout(node, .TopToBottom);
-
-        OMG.Text(node, "Node %", i, style=*button_style.normal.text);
-    }
-}
-
-g_widgets_demo: struct {
-    opened := true;
-    disable_all_widgets: bool;
-
-    selectables: struct {
-        selected_fruits: [#run type_info(Fruit).values.count]bool;
-        single_fruit: Fruit;
-    }
-
-    sliders: struct {
-        data_type: enum {
-            Float32;
-            Float64;
-            Int8;
-            Int16;
-            Int32;
-            Int64;
-            UInt8;
-            UInt16;
-            UInt32;
-            UInt64;
-        } = .Int8;
-
-        float32_value: SliderValues(float32);
-        float64_value: SliderValues(float64);
-        s8_value: SliderValues(s8);
-        s16_value: SliderValues(s16);
-        s32_value: SliderValues(s32);
-        s64_value: SliderValues(s64);
-        u8_value: SliderValues(u8);
-        u16_value: SliderValues(u16);
-        u32_value: SliderValues(u32);
-        u64_value: SliderValues(u64);
-    }
-
-    text_inputs: struct {
-        show_password := false;
-        float_value := PI;
-        float_input_flags: OMG.NumberInputFlags;
-        color: OMG.Vec4f = .{1,1,1,1};
-        color_input_flags := OMG.ColorInputFlags.IntegerMode;
-    }
-
-    trees: struct {
-        flags: enum_flags {
-            NoIndent :: OMG.TreeNodeFlags.NoIndent;
-            OpenOnArrowClick :: OMG.TreeNodeFlags.OpenOnArrowClick;
-            OpenOnDoubleClick :: OMG.TreeNodeFlags.OpenOnDoubleClick;
-        };
-    }
-
-    text: struct {
-        roboto_extended_font: *OMG.Font;
-        lora_font: *OMG.Font;
-        selected_font: *OMG.Font;
-        text_size: u8 = 14;
-        text_effects: OMG.TextEffects;
-        text_flags := OMG.TextFlags.Wrap | .Justify;
-        language: enum {
-            English;
-            French;
-            Spanish;
-            Italian;
-            German;
-            Russian;
-            Arabic;
-            Greek;
-        }
-        width := 1.0;
-    }
-
-    tables: struct {
-        entries: [..]Entity;
-        flags: OMG.TableFlags;
-    }
-
-    tabs: struct {
-        opened: [4]bool = .[true,true,true,true];
-    }
-}
 
 WidgetsDemo :: (window: *OMG.Window) {
     using g_widgets_demo;
@@ -1046,4 +1049,14 @@ LinesAndShapesDemo :: (window: *OMG.Window) {
 
         return true;
     });
+}
+
+HorizontalContainer :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node {
+    container := OMG.GetNode(parent, location);
+    OMG.SetLayout(container, .LeftToRight);
+    OMG.SetSize(container, OMG.SizeFill(), OMG.SizeFit());
+    OMG.SetChildAlign(container, 0, 0.5);
+    OMG.SetChildGap(container, 10);
+
+    return container;
 }
