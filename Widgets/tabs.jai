@@ -20,6 +20,10 @@ TabStyle :: struct {
     close_button: ButtonStyle;
     close_button_size: float;
     min_width := 75.0;
+    move_when: enum {
+        Down;     ///> Move the tab continuously while the mouse button is down.
+        Released; ///> Move the tab upon mouse release, show a hint with the disabled style while it's down.
+    };
 }
 
 /**
@@ -112,29 +116,54 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
 
         // Move tab
         if down {
-            delta := GetMousePosition().x - context.omg.mouse_captured_at.x;
-            if abs(delta) > 6 {
+            if style.move_when == {
+            case .Down;
+                delta := GetMousePosition().x - context.omg.mouse_captured_at.x;
+                if abs(delta) > 6 {
+                    mouse := GetMousePosition(node.window);
+
+                    prev: *Node;
+                    for :PrevFrameChildren node.parent {
+                        if it.tree_last_frame.next_sibling == node {
+                            prev = it;
+                            break;
+                        }
+                    }
+
+                    // Move the tab left only if the mouse enters where the rect would be, otherwise
+                    // it can cause the tab to move left then right then left... each frame
+                    if prev {
+                        prev_limit := prev.rect.x + node.size.x;
+                        if mouse.x < prev_limit {
+                            node.z_index -= 3; // Decrease by 3 so our index is one below the tab on the left
+                        }
+                    }
+
+                    if mouse.x > node.rect.z {
+                        node.z_index += 3; // Increase by 3 so our index is one above the tab on the right
+                    }
+                }
+
+            case .Released;
                 mouse := GetMousePosition(node.window);
 
-                prev: *Node;
+                hint_z_index := -1;
                 for :PrevFrameChildren node.parent {
-                    if it.tree_last_frame.next_sibling == node {
-                        prev = it;
-                        break;
+                    if mouse.x > it.rect.x + it.size.x * 0.5 {
+                        hint_z_index = it_index * 2 + 1;
                     }
                 }
 
-                // Move the tab left only if the mouse enters where the rect would be, otherwise
-                // it can cause the tab to move left then right then left... each frame
-                if prev {
-                    prev_limit := prev.rect.x + node.size.x;
-                    if mouse.x < prev_limit {
-                        node.z_index -= 3; // Decrease by 3 so our index is one below the tab on the left
-                    }
-                }
+                if hint_z_index != node.z_index - 1 && hint_z_index != node.z_index + 1 {
+                    if IsMouseButtonReleased(.Left) {
+                        node.z_index = xx hint_z_index;
+                    } else {
+                        hint := GetNode(parent, "tab_hint");
+                        SetSize(hint, SizePx(style.min_width), SizeFill());
+                        Apply(hint, style.button.disabled.background);
 
-                if mouse.x > node.rect.z {
-                    node.z_index += 3; // Increase by 3 so our index is one above the tab on the right
+                        hint.z_index = xx hint_z_index;
+                    }
                 }
             }
         }
