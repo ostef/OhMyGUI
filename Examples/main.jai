@@ -234,6 +234,8 @@ main :: () {
             OMG.SetSize(stats, OMG.SizeFit(), OMG.SizeFit());
             OMG.SetLayout(stats, .TopToBottom);
             OMG.SetPadding(stats, 10, 10);
+            OMG.SetBackgroundBlurSize(stats, 10);
+            OMG.SetCornerRadius(stats, 5);
 
             text_style := OMG.GetStyle("text", OMG.TextStyle);
             prev_text_style := text_style.*;
