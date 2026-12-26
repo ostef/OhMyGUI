@@ -158,18 +158,23 @@ main :: () {
         if demo_menu {
             if OMG.MenuItem(demo_menu, "Widgets Demo") {
                 g_widgets_demo.opened = true;
+                OMG.FocusSubwindow("widgets");
             }
             if OMG.MenuItem(demo_menu, "Layout Demo") {
                 g_layout_demo.opened = true;
+                OMG.FocusSubwindow("layout");
             }
             if OMG.MenuItem(demo_menu, "Box Drawing Demo") {
                 g_box_drawing_demo.opened = true;
+                OMG.FocusSubwindow("box_drawing");
             }
             if OMG.MenuItem(demo_menu, "Lines & Shapes Demo") {
                 g_lines_and_shapes_demo.opened = true;
+                OMG.FocusSubwindow("lines_and_shapes");
             }
             if OMG.MenuItem(demo_menu, "Node Graph Demo") {
                 g_node_graph_demo.opened = true;
+                OMG.FocusSubwindow("node_graph_demo");
             }
         }
 

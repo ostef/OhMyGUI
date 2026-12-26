@@ -168,3 +168,14 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
         return active, node;
     }
 }
+
+SetActiveTab :: (tab_bar: *Node, str_id: string) {
+    SetActiveTab(tab_bar, GetID(str_id));
+}
+
+SetActiveTab :: (tab_bar: *Node, id: ID) {
+    data := GetUserData(tab_bar, TabBarData);
+    assert(data != null);
+
+    data.next_active_tab = id;
+}

@@ -146,11 +146,13 @@ DockSubwindow :: (node: *DockNode, subwindow_id: ID, split: DockNodeSplit = .Non
     if split != .None {
         node.split_request = split;
         array_add_if_unique(*node.split_dock_requests, subwindow_id);
+        FocusSubwindow(subwindow_id);
 
         return true;
     }
 
     array_add_if_unique(*node.docked_subwindows, subwindow_id);
+    FocusSubwindow(subwindow_id);
 
     return true;
 }

@@ -5,6 +5,7 @@ SubwindowData :: struct {
     wants_close: bool;
     wants_collapse: bool;
     wants_expand: bool;
+    wants_focus: bool;
     collapsed: bool;
     was_docked: bool;
     was_undocked_using_mouse: bool;
@@ -483,6 +484,11 @@ Subwindow :: (
 
         subwindow.flags |= .Focusable | .Scrollable; // Prevent the mouse from getting used through the window
 
+        if data.wants_focus {
+            BringForward(subwindow);
+            data.wants_focus = false;
+        }
+
         // Bring forward on mouse press of any element inside the window
         if IsAnyMouseButtonPressed() && IsInTree(context.omg.mouse_hovered_node, subwindow) {
             BringForward(subwindow);
@@ -559,6 +565,11 @@ Subwindow :: (
 
         tab_opened := true;
         tab_active, tab := Tab(tab_bar, title, tprint("tab.%", str_id), ifx opened then *tab_opened);
+
+        if data.wants_focus {
+            SetActiveTab(tab_bar, tab.id);
+            data.wants_focus = false;
+        }
 
         if opened && !tab_opened {
             data.wants_close = true;
@@ -656,4 +667,15 @@ Subwindow :: (
     }
 
     return content, menu_container, subwindow;
+}
+
+FocusSubwindow :: (str_id: string) {
+    FocusSubwindow(GetID(str_id));
+}
+
+FocusSubwindow :: (id: ID) {
+    subwindow_data := GetSubwindowData(id);
+    if subwindow_data {
+        subwindow_data.wants_focus = true;
+    }
 }
