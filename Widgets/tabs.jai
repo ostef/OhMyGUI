@@ -1,18 +1,48 @@
 TabBarData :: struct {
     active_tab: ID;
     next_active_tab: ID;
+    tab_order: [..]ID;
+
+    Destroy :: (node: *Node, data: *void) {
+        using _ := cast(*TabBarData, data);
+        array_reset(*tab_order);
+    }
 
     Serialize :: (serializer: *Serializer, node: *Node, data: *void) {
         using _ := cast(*TabBarData, data);
 
         WriteInt(serializer, "active_tab", active_tab);
+
+        BeginArray(serializer, "tab_order");
+        defer EndArray(serializer);
+
+        for tab_order {
+            WriteInt(serializer, it);
+        }
     }
 
     Deserialize :: (deserializer: *Deserializer, node: *Node, data: *void) -> bool {
         using _ := cast(*TabBarData, data);
 
+        array_reset_keeping_memory(*tab_order);
+
         if !ReadInt(deserializer, "active_tab", *next_active_tab) {
             return false;
+        }
+
+        if !BeginArray(deserializer, "tab_order") {
+            return false;
+        }
+
+        defer EndArray(deserializer);
+
+        while !IsAtEndOfArray(deserializer) {
+            id: ID;
+            if !ReadInt(deserializer, *id) {
+                return false;
+            }
+
+            array_add(*tab_order, id);
         }
 
         return true;
@@ -66,9 +96,17 @@ TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *BoxStyle = null) ->
         SetSize(node, SizeFill(), SizePx(size));
         node.flags |= .SortChildren;
 
-        data := AddUserData(node, TabBarData, recycle=true);
+        data, is_new := AddUserData(node, TabBarData, recycle=true);
         data.active_tab = data.next_active_tab;
         data.next_active_tab = 0;
+
+        if !is_new {
+            array_reset_keeping_memory(*data.tab_order);
+
+            for :PrevFrameChildren node {
+                array_add(*data.tab_order, it.id);
+            }
+        }
 
         Apply(node, style);
     }
@@ -88,6 +126,9 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
         return false, null;
     }
 
+    data := GetUserData(parent, TabBarData);
+    assert(data != null);
+
     node, is_new := GetNode(parent, str_id);
     {
         SetSize(node, SizeFit(), SizeFill());
@@ -96,13 +137,17 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
 
         if is_new {
             node.z_index = parent.num_children;
+
+            for data.tab_order {
+                if it == node.id {
+                    node.z_index = xx it_index;
+                    break;
+                }
+            }
         }
 
         // z_index must be even to leave room when we move tabs
         node.z_index *= 2;
-
-        data := GetUserData(parent, TabBarData);
-        assert(data != null);
 
         if data && data.active_tab == 0 {
             data.active_tab = node.id;
