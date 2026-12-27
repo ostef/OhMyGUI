@@ -1049,13 +1049,18 @@ FontCombo :: (parent: *OMG.Node, value: **OMG.Font, location := #caller_location
     if fonts_menu {
         menu_style := OMG.GetStyle("combo", OMG.ComboStyle);
         selected: *OMG.Font;
-        for :OMG.Fonts context.omg {
+        for :OMG.Fonts font: context.omg {
             OMG.PushID(OMG.GetID(it_index));
             defer OMG.PopID();
 
-            if OMG.MenuItem(fonts_menu, it.name, selected=it == value.*, style=*menu_style.item) {
+            item_style := menu_style.item;
+            for * item_style.button.states {
+                it.text.font = font;
+            }
+
+            if OMG.MenuItem(fonts_menu, font.name, selected=font == value.*, style=*item_style) {
                 modified = true;
-                selected = it;
+                selected = font;
             }
         }
 
