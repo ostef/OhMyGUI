@@ -11,6 +11,9 @@ OMG_GL :: #import "OhMyGUI/GL";
 
 #import "SDL";
 #import "GL";
+#import "File";
+#import "File_Utilities";
+#import "String";
 
 #if #exists(__Tracy) {
     Tracy :: __Tracy;
@@ -48,7 +51,6 @@ LoadFonts :: () {
         .{0xa0, 0x24f}, // Latin
         .{0x20A0, 0x20CF}, // Currency symbols
         .{0x400, 0x4ff}, // Russian
-        .{0x600, 0x6ff}, // Arabic
         .{0x370, 0x3ff}, // Greek
         .{0x1f00, 0x1fff}, // Greek extended
     ];
@@ -56,7 +58,15 @@ LoadFonts :: () {
     config.atlas_height = 2048;
 
     OMG.LoadFontFromMemory("Roboto-Regular", OMG.Roboto_Regular, config);
-    OMG.LoadFontFromFile("Assets/Lora-Regular.ttf", config);
+
+    font_files := file_list("Assets");
+    for font_files {
+        if path_extension(it) == {
+        case "ttf"; #through;
+        case "otf";
+            OMG.LoadFontFromFile(it, config);
+        }
+    }
 }
 
 LoadIcons :: () {
