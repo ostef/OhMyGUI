@@ -1044,10 +1044,16 @@ HorizontalContainer :: (parent: *OMG.Node, location := #caller_location) -> *OMG
 }
 
 FontCombo :: (parent: *OMG.Node, value: **OMG.Font, location := #caller_location) -> bool {
+    menu_style := OMG.GetStyle("combo", OMG.ComboStyle).*;
+    if value.* {
+        for * menu_style.button.states {
+            it.text.font = value.*;
+        }
+    }
+
     modified: bool;
-    fonts_menu := OMG.ComboMenu(parent, ifx value.* then value.*.name else "None", location=location);
+    fonts_menu := OMG.ComboMenu(parent, ifx value.* then value.*.name else "None", style=*menu_style, location=location);
     if fonts_menu {
-        menu_style := OMG.GetStyle("combo", OMG.ComboStyle);
         selected: *OMG.Font;
         for :OMG.Fonts font: context.omg {
             OMG.PushID(OMG.GetID(it_index));
