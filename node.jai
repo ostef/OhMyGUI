@@ -2,7 +2,10 @@
 
 ID :: u64;
 
-NodeFlags :: enum_flags u32 {
+/**
+ * @brief General node flags.
+ */
+NodeFlags :: enum_flags u16 {
     TextNode;     ///> Perform specific logic for hit test, layout, ...
     WrapText;     ///> Wrap the text when it goes outside the node width. Requires the TextNode flag.
     JustifyText;  ///> When wrapping text, stretch the spaces between words so that wrapped lines span the full node width. Requires the WrapText flag.
@@ -11,6 +14,19 @@ NodeFlags :: enum_flags u32 {
     SortChildren; ///> Before laying out nodes, sort the children based on `Node.z_index`.
     NoClip;       ///> Don't clip nodes when drawing children nodes.
     PadClipBox;   ///> Pad the clip box.
+
+}
+
+/**
+ * @brief Node animation flags for layout properties.
+ */
+NodeLayoutAnimFlags :: enum_flags u16 {
+    AnimateRelativeX;
+    AnimateRelativeY;
+    AnimateAbsoluteX;
+    AnimateAbsoluteY;
+    AnimateSizeX;
+    AnimateSizeY;
 }
 
 NodeStylingFlags :: enum_flags u8 {
@@ -212,6 +228,17 @@ Node :: struct {
     } #no_padding;
 
     /**
+     * @brief Layout data for the previous frame.
+     *
+     * Layout data for the previous frame. Mostly used for animations.
+     */
+    prev_frame_layout: struct {
+        size: Vec2f;
+        relative_position: Vec2f;
+        absolute_position: Vec2f;
+    } #no_padding;
+
+    /**
      * @brief Layout properties.
      *
      * User controlled properties that affect the layout, reset each frame except for scroll and offset
@@ -220,6 +247,8 @@ Node :: struct {
         text: string; ///> Text used for drawing, layout and hit test. Owned by `Context.node_text_pool`.
 
         flags: NodeFlags;
+        layout_anim_flags: NodeLayoutAnimFlags;
+        layout_anim_lerp_factor: float = 0.5; ///> Animation lerp factor.
 
         offset: Vec2f;      ///> Offset relative to the parent, after scroll is applied. Not reset each frame.
         scroll: Vec2f;      ///> Scroll, additional offset applied to children. Not reset each frame.

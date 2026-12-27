@@ -388,11 +388,34 @@ LayoutPosition :: (node: *Node) #no_abc {
         remaining_size := node.size - ToVec2f(node.padding.xy) - ToVec2f(node.padding.zw) - node.children_size;
 
         for :Children node {
+            if it.layout_anim_flags & .AnimateSizeX {
+                it.size.x = Animate(it.prev_frame_layout.size.x, it.size.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            }
+
+            if it.layout_anim_flags & .AnimateSizeY {
+                it.size.y = Animate(it.prev_frame_layout.size.y, it.size.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            }
+
             it.relative_position = ceil(ToVec2f(node.padding.xy) + Scale(node.size - it.size, node.child_align));
             it.relative_position += Round(it.offset);
             it.relative_position += Round(node.scroll);
 
+            if it.layout_anim_flags & .AnimateRelativeX && !(it.layout_anim_flags & .AnimateAbsoluteX) {
+                it.relative_position.x = Animate(it.prev_frame_layout.relative_position.x, it.relative_position.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            }
+            if it.layout_anim_flags & .AnimateRelativeY && !(it.layout_anim_flags & .AnimateAbsoluteY){
+                it.relative_position.y = Animate(it.prev_frame_layout.relative_position.y, it.relative_position.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            }
+
             it.rect.xy = node.rect.xy + it.relative_position;
+
+            if it.layout_anim_flags & .AnimateAbsoluteX {
+                it.rect.x = Animate(it.prev_frame_layout.absolute_position.x, it.rect.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            }
+            if it.layout_anim_flags & .AnimateAbsoluteY {
+                it.rect.y = Animate(it.prev_frame_layout.absolute_position.y, it.rect.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            }
+
             it.rect.zw = node.rect.xy + it.relative_position + it.size;
             it.clipped_rect = ClipRect(it.rect, node.clipped_rect);
 
@@ -426,6 +449,14 @@ LayoutPosition :: (node: *Node) #no_abc {
             cursor = floor(cursor);
         }
 
+        if it.layout_anim_flags & .AnimateSizeX {
+            it.size.x = Animate(it.prev_frame_layout.size.x, it.size.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+        }
+
+        if it.layout_anim_flags & .AnimateSizeY {
+            it.size.y = Animate(it.prev_frame_layout.size.y, it.size.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+        }
+
         it.relative_position[axis] = cursor;
         it.relative_position[cross] = ceil(node.padding.xy[cross] + (cross_size - it.size[cross]) * node.child_align[cross]);
 
@@ -437,8 +468,24 @@ LayoutPosition :: (node: *Node) #no_abc {
         it.relative_position += Round(it.offset);
         it.relative_position += Round(node.scroll);
 
+        if it.layout_anim_flags & .AnimateRelativeX && !(it.layout_anim_flags & .AnimateAbsoluteX) {
+            it.relative_position.x = Animate(it.prev_frame_layout.relative_position.x, it.relative_position.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+        }
+        if it.layout_anim_flags & .AnimateRelativeY && !(it.layout_anim_flags & .AnimateAbsoluteY){
+            it.relative_position.y = Animate(it.prev_frame_layout.relative_position.y, it.relative_position.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+        }
+
         it.rect.xy = node.rect.xy + it.relative_position;
+
+        if it.layout_anim_flags & .AnimateAbsoluteX {
+            it.rect.x = Animate(it.prev_frame_layout.absolute_position.x, it.rect.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+        }
+        if it.layout_anim_flags & .AnimateAbsoluteY {
+            it.rect.y = Animate(it.prev_frame_layout.absolute_position.y, it.rect.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+        }
+
         it.rect.zw = node.rect.xy + it.relative_position + it.size;
+
         it.clipped_rect = ClipRect(it.rect, node.clipped_rect);
 
         LayoutPosition(it);
@@ -462,3 +509,20 @@ LayoutWrapText :: (node: *Node) #no_abc {
         LayoutWrapText(it);
     }
 } @Profile
+
+Animate :: inline (current: float, target: float, lerp_factor: float) -> float {
+    if lerp_factor <= 0 || lerp_factor >= 1 {
+        return target;
+    }
+
+    if abs(current - target) < 0.00001 {
+        return target;
+    }
+
+    current = lerp(current, target, lerp_factor);
+    if abs(current - target) < 0.00001 {
+        current = target;
+    }
+
+    return current;
+}

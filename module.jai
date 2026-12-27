@@ -68,6 +68,8 @@ Context :: struct {
     global_polygon_resolution := 1.0; ///> Global polygon resolution multiplier.
     anti_alias_margin := 1.0;         ///> Margin used for anti-aliasing. Drawings are anti-aliased with additional polygons at the edges of shapes.
 
+    global_animation_speed := 1.0; ///> Global animation speed factor.
+
     mouse_hovered_nodes: [..]*Node; ///> All the nodes under the mouse in the current frame.
     mouse_hovered_node: *Node; ///> Node directly under the mouse in the current frame.
     mouse_hover_time: float;
@@ -1028,6 +1030,10 @@ Render :: () {
     }
 
     for * omg.node_pool {
+        it.prev_frame_layout.size = it.size;
+        it.prev_frame_layout.relative_position = it.relative_position;
+        it.prev_frame_layout.absolute_position = it.rect.xy;
+
         it.layout = .{};
     }
 
