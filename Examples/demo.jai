@@ -344,8 +344,6 @@ Pangrams :: string.[
     "Victor jagt zwölf Boxkämpfer quer über den großen Sylter Deich.",
     // Russian
     "Съешь ещё этих мягких французских булок, да выпей же чаю", // 0x400 - 0x4ff
-    // Arabic
-    "نص حكيم له سر قاطع وذو شأن عظيم مكتوب على ثوب أخضر ومغلف بجلد أزرق", // 0x600 - 0x6ff
     // Greek
     "Ξεσκεπάζω την ψυχοφθόρα σας βδελυγμία",
 ];
