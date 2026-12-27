@@ -311,25 +311,7 @@ ComboMenu :: (
             combo.state_flags |= .Active;
         }
 
-        should_deactivate := IsKeyPressed(.Escape);
-        should_deactivate |= menu_data != null && menu_data.wants_close;
-
-        if prev_frame_menu && (combo.state_flags & .ActiveLastFrame) && !(combo.state_flags & .Focused) && IsAnyMouseButtonPressed() {
-            is_in_menu := IsInTree(context.omg.mouse_hovered_node, prev_frame_menu);
-
-            if menu_data && !is_in_menu {
-                for menu_data.submenus {
-                    if IsInTree(context.omg.mouse_hovered_node, it) {
-                        is_in_menu = true;
-                        break;
-                    }
-                }
-            }
-
-            should_deactivate = !is_in_menu;
-        }
-
-        if should_deactivate {
+        if (combo.state_flags & .Active) && ShouldCloseMenu(prev_frame_menu) {
             combo.state_flags &= ~.Active;
         }
 

@@ -111,6 +111,28 @@ MenuData :: struct {
     }
 }
 
+/**
+ * @brief Walk up the menu tree to find the root menu.
+ */
+FindRootMenu :: (menu: *MenuData) -> *Node, *MenuData {
+    root_menu := menu.parent_menu;
+    root_menu_data := ifx root_menu then GetUserData(root_menu, MenuData);
+    while root_menu_data && root_menu_data.parent_menu {
+        parent_data := GetUserData(root_menu_data.parent_menu, MenuData);
+        if !parent_data {
+            break;
+        }
+
+        root_menu = root_menu_data.parent_menu;
+        root_menu_data = parent_data;
+    }
+
+    return root_menu, root_menu_data;
+}
+
+/**
+ * @brief Request close of a menu. The menu is closed on the next frame.
+ */
 CloseMenu :: (node: *Node) {
     data := GetUserData(node, MenuData);
     if data {
@@ -156,7 +178,7 @@ IsInMenuOrSubmenus :: (node: *Node, of: *Node) -> bool {
 MenuStyle :: struct {
     using background: BoxStyle;
     min_width_px := 50.0;
-    max_width_px := 150.0;
+    max_width_px := 300.0;
     max_height_px := FLOAT32_INFINITY;
 }
 
@@ -213,41 +235,11 @@ Menu :: (
         button := ButtonBehavior(menu_item);
         if button.released || menu_item.state_flags & .ActiveLastFrame {
             menu_item.state_flags |= .Active;
-        } else if parent_menu_data && HasMouseFocus(menu_item) && context.omg.mouse_focus_time > 0.5 {
+        }
+
+        if parent_menu_data && HasMouseFocus(menu_item) && context.omg.mouse_focus_time > 0.5 {
             menu_item.state_flags |= .Active;
-        }
-
-        // Deactivate the menu if we pressed escape
-        should_deactivate := IsKeyPressed(.Escape);
-        should_deactivate |= menu_data != null && menu_data.wants_close;
-
-        // Deactivate the menu if we pressed outside of it, or if we hovered another menu for too long
-        if prev_frame_menu && menu_item.state_flags & .ActiveLastFrame && !(menu_item.state_flags & .Focused)
-        && (IsAnyMouseButtonPressed() || context.omg.mouse_hover_time > 0.5) {
-            is_in_menu := IsInMenuOrSubmenus(context.omg.mouse_hovered_node, prev_frame_menu);
-
-            if IsAnyMouseButtonPressed() {
-                should_deactivate |= !is_in_menu;
-            } else {
-                root_menu := menu_data.parent_menu;
-                root_menu_data := ifx root_menu then GetUserData(root_menu, MenuData);
-                while root_menu_data && root_menu_data.parent_menu {
-                    parent_data := GetUserData(root_menu_data.parent_menu, MenuData);
-                    if !parent_data {
-                        break;
-                    }
-
-                    root_menu = root_menu_data.parent_menu;
-                    root_menu_data = parent_data;
-                }
-
-                is_in_parent_menu := ifx root_menu_data then IsInMenuOrSubmenus(context.omg.mouse_hovered_node, root_menu);
-
-                should_deactivate |= is_in_parent_menu && !is_in_menu;
-            }
-        }
-
-        if should_deactivate {
+        } else if (menu_item.state_flags & .Active) && ShouldCloseMenu(prev_frame_menu) {
             menu_item.state_flags &= ~.Active;
         }
 
@@ -336,16 +328,11 @@ ContextMenu :: (parent: *Node, style: *MenuStyle = null, location := #caller_loc
     prev_frame_menu := FindPrevFrameNode(popup_root, menu_id);
     menu_data := ifx prev_frame_menu then GetUserData(prev_frame_menu, MenuData);
 
-    should_deactivate := IsKeyPressed(.Escape);
-    should_deactivate |= menu_data != null && menu_data.wants_close;
-
     if button.released {
         opened = true;
-    } else if opened && IsAnyMouseButtonPressed() && prev_frame_menu != null {
-        should_deactivate = !IsInMenuOrSubmenus(context.omg.mouse_hovered_node, prev_frame_menu);
     }
 
-    if should_deactivate {
+    if opened && ShouldCloseMenu(prev_frame_menu) {
         opened = false;
     }
 
@@ -356,8 +343,6 @@ ContextMenu :: (parent: *Node, style: *MenuStyle = null, location := #caller_loc
         {
             SetLayout(menu, .TopToBottom);
             SetSize(menu, SizeFit(), SizeFit());
-            SetMinWidth(menu, 50);
-            SetMaxWidth(menu, 150);
 
             BringForward(menu);
 
@@ -375,4 +360,58 @@ ContextMenu :: (parent: *Node, style: *MenuStyle = null, location := #caller_loc
     }
 
     return menu;
+}
+
+/**
+ * @brief Should a menu be closed?
+ *
+ * Check if a menu should be closed. A menu is closed when clicking outside of it, pressing escape,
+ * or when a menu higher up in the menu tree is opened by hovering.
+ */
+ShouldCloseMenu :: (window: *Window, id: ID) -> bool {
+    popup_root := GetPopupRoot(window);
+    menu := FindPrevFrameNode(popup_root, id);
+    if !menu {
+        return false;
+    }
+
+    return ShouldCloseMenu(menu);
+}
+
+/**
+ * @brief Should a menu be closed?
+ *
+ * Check if a menu should be closed. A menu is closed when clicking outside of it, pressing escape,
+ * or when a menu higher up in the menu tree is opened by hovering.
+ */
+ShouldCloseMenu :: (menu: *Node) -> bool {
+    if !menu {
+        return false;
+    }
+
+    menu_data := GetUserData(menu, MenuData);
+    if !menu_data {
+        return false;
+    }
+
+    if IsKeyPressed(.Escape) || menu_data.wants_close {
+        return true;
+    }
+
+    if IsAnyMouseButtonPressed() {
+        return !IsInMenuOrSubmenus(context.omg.mouse_hovered_node, menu);
+    }
+
+    if context.omg.mouse_hover_time > 0.5 {
+        if IsInMenuOrSubmenus(context.omg.mouse_hovered_node, menu) {
+            return false;
+        }
+
+        root_menu, root_menu_data := FindRootMenu(menu_data);
+        if root_menu_data && IsInMenuOrSubmenus(context.omg.mouse_hovered_node, root_menu) {
+            return true;
+        }
+    }
+
+    return false;
 }
