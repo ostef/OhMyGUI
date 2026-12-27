@@ -292,6 +292,12 @@ Tooltip :: (window: *Window = null) -> *Node {
         node.offset = mouse_pos + .{16, 16};
 
         Apply(node, style.background);
+        if style.animate & .Width {
+            node.layout_anim_flags |= .AnimateWidth;
+        }
+        if style.animate & .Height {
+            node.layout_anim_flags |= .AnimateHeight;
+        }
     }
 
     return node;
@@ -299,6 +305,10 @@ Tooltip :: (window: *Window = null) -> *Node {
 
 TooltipStyle :: struct {
     background: BoxStyle;
+    animate: enum_flags {
+        Width;
+        Height;
+    } = .Width | .Height;
     text: TextStyle;
 }
 

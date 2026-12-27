@@ -180,6 +180,10 @@ MenuStyle :: struct {
     min_width_px := 50.0;
     max_width_px := 300.0;
     max_height_px := FLOAT32_INFINITY;
+    animate: enum_flags {
+        Width;
+        Height;
+    } = .Height;
 }
 
 Apply :: inline (node: *Node, style: MenuStyle) {
@@ -188,6 +192,13 @@ Apply :: inline (node: *Node, style: MenuStyle) {
     SetMinWidth(node, style.min_width_px);
     SetMaxWidth(node, style.max_width_px);
     SetMaxHeight(node, style.max_height_px);
+
+    if style.animate & .Width {
+        node.layout_anim_flags |= .AnimateWidth;
+    }
+    if style.animate & .Height {
+        node.layout_anim_flags |= .AnimateHeight;
+    }
 }
 
 /**

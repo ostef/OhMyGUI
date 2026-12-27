@@ -28,6 +28,10 @@ HSVTriangleWheelStyle :: struct {
 
 ColorPickerStyle :: struct {
     popup: BoxStyle;
+    animate_popup: enum_flags {
+        Width;
+        Height;
+    } = .Width | .Height;
     tab_bar: BoxStyle;
     tab: TabStyle;
 
@@ -819,7 +823,7 @@ ColorPicker :: (
     SetSize(tab_content, SizeFill(), SizeFill());
     SetLayout(tab_content, .TopToBottom);
 
-    tab_bar := TabBar(tab_content, "input_type", style=*style.tab_bar);
+    tab_bar := TabBar(tab_content, "input_type", flags=.NoReorder, style=*style.tab_bar);
     SetChildAlign(tab_bar, 0.5, 0.5);
 
     if !(flags & .NoAlpha) {
@@ -1009,6 +1013,12 @@ ColorPickerPopup :: (parent: *Node, color: *Vec4f, flags: ColorPickerFlags = 0, 
     }
 
     Apply(popup, style.popup);
+    if style.animate_popup & .Width {
+        popup.layout_anim_flags |= .AnimateWidth;
+    }
+    if style.animate_popup & .Height {
+        popup.layout_anim_flags |= .AnimateHeight;
+    }
 
     DragBehavior(popup, popup);
 

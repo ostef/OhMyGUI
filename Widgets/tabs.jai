@@ -1,4 +1,5 @@
 TabBarData :: struct {
+    flags: TabBarFlags;
     active_tab: ID;
     next_active_tab: ID;
     tab_order: [..]ID;
@@ -57,7 +58,15 @@ TabStyle :: struct {
     move_when: enum {
         Down;     ///> Move the tab continuously while the mouse button is down.
         Released; ///> Move the tab upon mouse release, show a hint with the disabled style while it's down.
-    };
+    } = .Down;
+    animate: enum_flags {
+        X;
+        Width;
+    } = .X | .Width;
+}
+
+TabBarFlags :: enum_flags {
+    NoReorder;
 }
 
 /**
@@ -65,8 +74,8 @@ TabStyle :: struct {
  *
  * @see Tab
  */
-TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *BoxStyle = null) -> *Node {
-    return TabBar(parent, GetID(str_id), size, style);
+TabBar :: inline (parent: *Node, str_id: string, size := 0.0, flags: TabBarFlags = 0, style: *BoxStyle = null) -> *Node {
+    return TabBar(parent, GetID(str_id), size, flags, style);
 }
 
 /**
@@ -74,8 +83,8 @@ TabBar :: inline (parent: *Node, str_id: string, size := 0.0, style: *BoxStyle =
  *
  * @see Tab
  */
-TabBar :: inline (parent: *Node, size := 0.0, style: *BoxStyle = null, location := #caller_location) -> *Node {
-    return TabBar(parent, GetID(location), size, style);
+TabBar :: inline (parent: *Node, size := 0.0, flags: TabBarFlags = 0, style: *BoxStyle = null, location := #caller_location) -> *Node {
+    return TabBar(parent, GetID(location), size, flats, style);
 }
 
 /**
@@ -83,7 +92,7 @@ TabBar :: inline (parent: *Node, size := 0.0, style: *BoxStyle = null, location 
  *
  * @see Tab
  */
-TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *BoxStyle = null) -> *Node {
+TabBar :: (parent: *Node, local_id: ID, size := 0.0, flags: TabBarFlags = 0, style: *BoxStyle = null) -> *Node {
     EnsureStyle(*style, "tab_bar");
 
     if size <= 0 {
@@ -97,6 +106,7 @@ TabBar :: (parent: *Node, local_id: ID, size := 0.0, style: *BoxStyle = null) ->
         node.flags |= .SortChildren;
 
         data, is_new := AddUserData(node, TabBarData, recycle=true);
+        data.flags = flags;
         data.active_tab = data.next_active_tab;
         data.next_active_tab = 0;
 
@@ -135,6 +145,13 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
         SetMinWidth(node, style.min_width);
         SetChildAlign(node, 0.5, 0.5);
 
+        if style.animate & .X {
+            node.layout_anim_flags |= .AnimateRelativeX;
+        }
+        if style.animate & .Width {
+            node.layout_anim_flags |= .AnimateWidth;
+        }
+
         if is_new {
             node.z_index = parent.num_children;
 
@@ -164,7 +181,7 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
         }
 
         // Move tab
-        if down {
+        if down && !(data.flags & .NoReorder) {
             if style.move_when == {
             case .Down;
                 delta := GetMousePosition().x - context.omg.mouse_captured_at.x;

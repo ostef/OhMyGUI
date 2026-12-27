@@ -210,6 +210,8 @@ ThemeEditorSubwindow :: (window: *OMG.Window) {
         return;
     }
 
+    OMG.FloatInput(OMG.LabelAndContent(subwindow, "Anim Speed"), *context.omg.global_animation_speed, 0, 4, 0.1);
+
     if Inspect(subwindow, "", theme_parameters) {
         OMG.SetupDefaultTheme(*g_theme, theme_parameters);
     }

@@ -25,6 +25,10 @@ TreeNodeStyle :: struct {
         Chevron;
     };
     indent: s8;
+    animate: enum_flags {
+        ContentWidth;
+        ContentHeight;
+    } = .ContentHeight;
 }
 
 TreeNodeFlags :: enum_flags {
@@ -155,6 +159,13 @@ TreeNode :: (parent: *Node, text: string, flags: TreeNodeFlags = 0, style: *Tree
             SetLayout(contents, .TopToBottom);
 
             SetChildGap(contents, parent.child_gap);
+
+            if style.animate & .ContentWidth {
+                contents.layout_anim_flags |= .AnimateWidth;
+            }
+            if style.animate & .ContentHeight {
+                contents.layout_anim_flags |= .AnimateHeight;
+            }
 
             if !(flags & .NoIndent) {
                 contents.padding.x = style.indent;

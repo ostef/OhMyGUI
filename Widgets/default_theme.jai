@@ -532,6 +532,7 @@ SetupDefaultTheme :: (
         tab_bar.child_gap = .{6,6};
         tab_bar.padding = .{6,6,6,6};
 
+        tab.animate = 0;
         tab.button = theme.menu_item.button;
         tab.close_button = theme.button_small;
         tab.min_width = -FLOAT32_INFINITY;

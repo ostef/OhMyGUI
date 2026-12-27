@@ -27,6 +27,9 @@ NodeLayoutAnimFlags :: enum_flags u16 {
     AnimateAbsoluteY;
     AnimateSizeX;
     AnimateSizeY;
+
+    AnimateWidth :: AnimateSizeX;
+    AnimateHeight :: AnimateSizeY;
 }
 
 NodeStylingFlags :: enum_flags u8 {
