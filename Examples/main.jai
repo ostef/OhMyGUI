@@ -140,6 +140,16 @@ main :: () {
             }
 
             OMG_SDL.HandleEvent(event);
+
+            closed := #ifx SDL_MAJOR_VERSION == 3
+                then event.type == xx SDL_EventType.WINDOW_CLOSE_REQUESTED
+                else event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE;
+            if closed {
+                sdl_window := SDL_GetWindowFromID(event.window.windowID);
+                if sdl_window == g_window.sdl_window {
+                    g_quit = true;
+                }
+            }
         }
 
         #if #exists(Tracy) {
