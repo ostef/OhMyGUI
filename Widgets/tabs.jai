@@ -55,11 +55,14 @@ TabStyle :: struct {
     close_button: ButtonStyle;
     close_button_size: float;
     min_width := 75.0;
+
     move_when: enum {
         Down;     ///> Move the tab continuously while the mouse button is down.
         Released; ///> Move the tab upon mouse release, show a hint with the disabled style while it's down.
     } = .Down;
+
     animate: enum_flags {
+        OnEnter;
         X;
         Width;
     } = .X | .Width;
@@ -145,11 +148,13 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
         SetMinWidth(node, style.min_width);
         SetChildAlign(node, 0.5, 0.5);
 
-        if style.animate & .X {
-            node.layout_anim_flags |= .AnimateRelativeX;
-        }
-        if style.animate & .Width {
-            node.layout_anim_flags |= .AnimateWidth;
+        if !is_new || (style.animate & .OnEnter) {
+            if style.animate & .X {
+                node.layout_anim_flags |= .AnimateRelativeX;
+            }
+            if style.animate & .Width {
+                node.layout_anim_flags |= .AnimateWidth;
+            }
         }
 
         if is_new {
