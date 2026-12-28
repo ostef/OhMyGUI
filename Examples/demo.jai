@@ -169,6 +169,7 @@ g_widgets_demo: struct {
             UInt32;
             UInt64;
         } = .Int8;
+        flags: OMG.SliderFlags = .NoScroll;
 
         float32_value: SliderValues(float32);
         float64_value: SliderValues(float64);
@@ -476,6 +477,7 @@ WidgetsDemo :: (window: *OMG.Window) {
     OMG.SetLayout(sliders_container, .TopToBottom);
 
     OMG.EnumCombo(OMG.LabelAndContent(sliders_container, "Type"), *sliders.data_type);
+    OMG.EnumCombo(OMG.LabelAndContent(sliders_container, "Flags"), *sliders.flags);
 
     Sliders :: (parent: *OMG.Node, using values: *SliderValues) {
         min_max_step_container := OMG.LabelAndContent(parent, "Min, Max, Step");
@@ -495,9 +497,9 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.SetSize(sliders_x, OMG.SizeFill(), OMG.SizeFit());
         OMG.SetLayout(sliders_x, .TopToBottom);
 
-        OMG.Slider(OMG.LabelAndContent(sliders_x, "Normal", label_width=OMG.SizeFill(0.2)), *value, min, max, step, axis=.X);
-        OMG.KnobSlider(OMG.LabelAndContent(sliders_x, "Knob style", label_width=OMG.SizeFill(0.2)), *value, min, max, step, axis=.X);
-        OMG.FillSlider(OMG.LabelAndContent(sliders_x, "Fill style", label_width=OMG.SizeFill(0.2)), *value, min, max, step, axis=.X);
+        OMG.Slider(OMG.LabelAndContent(sliders_x, "Normal", label_width=OMG.SizeFill(0.2)), *value, min, max, step, flags=g_widgets_demo.sliders.flags, axis=.X);
+        OMG.KnobSlider(OMG.LabelAndContent(sliders_x, "Knob style", label_width=OMG.SizeFill(0.2)), *value, min, max, step, flags=g_widgets_demo.sliders.flags, axis=.X);
+        OMG.FillSlider(OMG.LabelAndContent(sliders_x, "Fill style", label_width=OMG.SizeFill(0.2)), *value, min, max, step, flags=g_widgets_demo.sliders.flags, axis=.X);
 
         sliders_y := OMG.GetNode(sliders_container);
         OMG.SetChildGap(sliders_y, parent.child_gap);
@@ -511,7 +513,7 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.SetChildGap(normal, parent.child_gap);
 
         OMG.Text(normal, "Normal");
-        OMG.Slider(normal, *value, min, max, step, axis=.Y);
+        OMG.Slider(normal, *value, min, max, step, flags=g_widgets_demo.sliders.flags, axis=.Y);
 
         knob := OMG.GetNode(sliders_y);
         OMG.SetLayout(knob, .TopToBottom);
@@ -520,7 +522,7 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.SetChildGap(knob, parent.child_gap);
 
         OMG.Text(knob, "Knob style");
-        OMG.KnobSlider(knob, *value, min, max, step, axis=.Y);
+        OMG.KnobSlider(knob, *value, min, max, step, flags=g_widgets_demo.sliders.flags, axis=.Y);
 
         fill := OMG.GetNode(sliders_y);
         OMG.SetLayout(fill, .TopToBottom);
@@ -529,7 +531,7 @@ WidgetsDemo :: (window: *OMG.Window) {
         OMG.SetChildGap(fill, parent.child_gap);
 
         OMG.Text(fill, "Fill style");
-        OMG.FillSlider(fill, *value, min, max, step, axis=.Y);
+        OMG.FillSlider(fill, *value, min, max, step, flags=g_widgets_demo.sliders.flags, axis=.Y);
     }
 
     if #complete sliders.data_type == {
