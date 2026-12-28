@@ -6,7 +6,7 @@ Enable_Memory_Debugger :: false;
 OMG :: #import "OhMyGUI";
 using,only(.["*"]) OMG;
 
-OMG_SDL :: #import "OhMyGUI/SDL2";
+OMG_SDL :: #import "OhMyGUI/SDL";
 OMG_GL :: #import "OhMyGUI/GL";
 
 #import "SDL";
@@ -133,18 +133,13 @@ main :: () {
 
         event: SDL_Event;
         while SDL_PollEvent(*event) {
+            SDL_QUIT :: 256;
+
             if event.type == SDL_QUIT {
                 g_quit = true;
             }
 
             OMG_SDL.HandleEvent(event);
-
-            if event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE {
-                sdl_window := SDL_GetWindowFromID(event.window.windowID);
-                if sdl_window == g_window.sdl_window {
-                    g_quit = true;
-                }
-            }
         }
 
         #if #exists(Tracy) {
@@ -333,9 +328,8 @@ TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node, *OMG
             SDL_MinimizeWindow(window.platform_handle);
         }
 
-        flags := SDL_GetWindowFlags(window.platform_handle);
-        is_maximized := (flags & SDL_WINDOW_MAXIMIZED) != 0;
-        if is_maximized {
+        flags := OMG.GetWindowFlags(window.platform_handle);
+        if flags & .Maximized {
             if OMG.UnmaximizeButton(title_bar, Btn_Size, style=*button_style) {
                 SDL_RestoreWindow(window.platform_handle);
             }

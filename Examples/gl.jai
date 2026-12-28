@@ -12,11 +12,15 @@ g_windows: [..]*Window;
 g_dummy_window: Window;
 
 InitGL :: () {
-    g_dummy_window.sdl_window = SDL_CreateWindow("dummy", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 10, 10, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    #if SDL_MAJOR_VERSION == 3 {
+        g_dummy_window.sdl_window = SDL_CreateWindow("dummy", 10, 10, .OPENGL | .HIDDEN);
+    } else {
+        g_dummy_window.sdl_window = SDL_CreateWindow("dummy", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 10, 10, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN);
+    }
 
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, xx SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(.SDL_GL_CONTEXT_PROFILE_MASK, xx SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(.SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(.SDL_GL_CONTEXT_MINOR_VERSION, 3);
 
     g_dummy_window.gl_context = SDL_GL_CreateContext(g_dummy_window.sdl_window);
     assert(g_dummy_window.gl_context != null, "Could not create OpenGL 4.3 context: %", to_string(SDL_GetError()));
@@ -25,7 +29,11 @@ InitGL :: () {
 }
 
 TerminateGL :: () {
-    SDL_GL_DeleteContext(g_dummy_window.gl_context);
+    #if SDL_MAJOR_VERSION == 3 {
+        SDL_GL_DestroyContext(g_dummy_window.gl_context);
+    } else {
+        SDL_GL_DeleteContext(g_dummy_window.gl_context);
+    }
     SDL_DestroyWindow(g_dummy_window.sdl_window);
 }
 
@@ -33,12 +41,16 @@ CreateWindow :: (title: string, str_id: string, width: s32, height: s32, enable_
     window := New(Window);
     array_add(*g_windows, window);
 
-    window.sdl_window = SDL_CreateWindow(to_c_string(title ,, temp), SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN);
+    #if SDL_MAJOR_VERSION == 3 {
+        window.sdl_window = SDL_CreateWindow(to_c_string(title ,, temp), width, height, .OPENGL | .HIDDEN | .RESIZABLE);
+    } else {
+        window.sdl_window = SDL_CreateWindow(to_c_string(title ,, temp), SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, width, height, SDL_WINDOW_OPENGL | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE);
+    }
 
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, xx SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1); // Share objects with the dummy context
+    SDL_GL_SetAttribute(.SDL_GL_CONTEXT_PROFILE_MASK, xx SDL_GL_CONTEXT_PROFILE_CORE);
+    SDL_GL_SetAttribute(.SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(.SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(.SDL_GL_SHARE_WITH_CURRENT_CONTEXT, 1); // Share objects with the dummy context
 
     window.gl_context = SDL_GL_CreateContext(window.sdl_window);
 
@@ -81,7 +93,11 @@ DestroyWindow :: (window: *Window) {
         SDL_GL_MakeCurrent(g_dummy_window.sdl_window, g_dummy_window.gl_context);
     }
 
-    SDL_GL_DeleteContext(window.gl_context);
+    #if SDL_MAJOR_VERSION == 3 {
+        SDL_GL_DestroyContext(window.gl_context);
+    } else {
+        SDL_GL_DeleteContext(window.gl_context);
+    }
     SDL_DestroyWindow(window.sdl_window);
 
     array_ordered_remove_by_value(*g_windows, window);

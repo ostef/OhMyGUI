@@ -84,29 +84,52 @@ GetPlatformFuncs :: () -> PlatformFunctions {
         flags := SDL_GetWindowFlags(window.platform_handle);
 
         result: PlatformWindowFlags;
-        if flags & SDL_WINDOW_MINIMIZED {
-            result |= .Minimized;
-        }
-        if flags & SDL_WINDOW_MAXIMIZED {
-            result |= .Maximized;
-        }
-        if flags & SDL_WINDOW_RESIZABLE {
-            result |= .Resizable;
-        }
-        if flags & SDL_WINDOW_MOUSE_FOCUS {
-            result |= .HasMouseFocus;
-        }
-        if flags & SDL_WINDOW_INPUT_FOCUS {
-            result |= .HasInputFocus;
+        #if SDL_MAJOR_VERSION == 3 {
+            if flags & .MINIMIZED {
+                result |= .Minimized;
+            }
+            if flags & .MAXIMIZED {
+                result |= .Maximized;
+            }
+            if flags & .RESIZABLE {
+                result |= .Resizable;
+            }
+            if flags & .MOUSE_FOCUS {
+                result |= .HasMouseFocus;
+            }
+            if flags & .INPUT_FOCUS {
+                result |= .HasInputFocus;
+            }
+        } else {
+            if flags & SDL_WINDOW_MINIMIZED {
+                result |= .Minimized;
+            }
+            if flags & SDL_WINDOW_MAXIMIZED {
+                result |= .Maximized;
+            }
+            if flags & SDL_WINDOW_RESIZABLE {
+                result |= .Resizable;
+            }
+            if flags & SDL_WINDOW_MOUSE_FOCUS {
+                result |= .HasMouseFocus;
+            }
+            if flags & SDL_WINDOW_INPUT_FOCUS {
+                result |= .HasInputFocus;
+            }
         }
 
         return result;
     }
 
     funcs.GetMousePosition = () -> int, int {
-        mx, my: s32;
-        SDL_GetGlobalMouseState(*mx, *my);
-        return mx, my;
+        #if SDL_MAJOR_VERSION == 3 {
+            mx, my: float;
+            SDL_GetGlobalMouseState(*mx, *my);
+        } else {
+            mx, my: s32;
+            SDL_GetGlobalMouseState(*mx, *my);
+        }
+        return xx mx, xx my;
     }
 
     funcs.CaptureMouse = (capture: bool) {
@@ -118,11 +141,16 @@ GetPlatformFuncs :: () -> PlatformFunctions {
     }
 
     funcs.CreateRGBA8Cursor = (pixels: *void, width: u32, height: u32, hot_x_01: float, hot_y_01: float) -> PlatformCursorHandle {
-        SDL_PIXELFORMAT_RGBA8888 :: 0x16462004;
-        SDL_PIXELFORMAT_ABGR8888 :: 0x16762004;
+        #if SDL_MAJOR_VERSION == 3 {
+            surface := SDL_CreateSurfaceFrom(xx width, xx height, .ABGR8888, pixels, xx (width * 4));
+            defer SDL_DestroySurface(surface);
+        } else {
+            SDL_PIXELFORMAT_RGBA8888 :: 0x16462004;
+            SDL_PIXELFORMAT_ABGR8888 :: 0x16762004;
 
-        surface := SDL_CreateRGBSurfaceWithFormatFrom(pixels, width, height, 4, width * 4, SDL_PIXELFORMAT_ABGR8888);
-        defer SDL_FreeSurface(surface);
+            surface := SDL_CreateRGBSurfaceWithFormatFrom(pixels, width, height, 4, width * 4, SDL_PIXELFORMAT_ABGR8888);
+            defer SDL_FreeSurface(surface);
+        }
 
         if !surface {
             log_error("Could not create SDL surface for cursor image");
@@ -142,29 +170,55 @@ GetPlatformFuncs :: () -> PlatformFunctions {
     }
 
     funcs.CreateSystemCursor = (system_cursor: SystemCursor) -> PlatformCursorHandle {
-        SDL_Cursors :: SDL_SystemCursor.[
-            ARROW,
-            IBEAM,
-            WAIT,
-            CROSSHAIR,
-            WAITARROW,
-            SIZENWSE,
-            SIZENESW,
-            SIZEWE,
-            SIZENS,
-            SIZEALL,
-            NO,
-            HAND,
-        ];
+        #if SDL_MAJOR_VERSION == 3 {
+            SDL_Cursors :: SDL_SystemCursor.[
+                .DEFAULT,
+                .TEXT,
+                .WAIT,
+                .CROSSHAIR,
+                .PROGRESS,
+                .NWSE_RESIZE,
+                .NESW_RESIZE,
+                .EW_RESIZE,
+                .NS_RESIZE,
+                .MOVE,
+                .NOT_ALLOWED,
+                .POINTER,
+            ];
+        } else {
+            SDL_Cursors :: SDL_SystemCursor.[
+                ARROW,
+                IBEAM,
+                WAIT,
+                CROSSHAIR,
+                WAITARROW,
+                SIZENWSE,
+                SIZENESW,
+                SIZEWE,
+                SIZENS,
+                SIZEALL,
+                NO,
+                HAND,
+            ];
+        }
+
         return xx SDL_CreateSystemCursor(SDL_Cursors[system_cursor]);
     }
 
     funcs.DestroyCursor = (cursor: PlatformCursorHandle) {
-        SDL_FreeCursor(xx cursor);
+        #if SDL_MAJOR_VERSION == 3 {
+            SDL_DestroyCursor(xx cursor);
+        } else {
+            SDL_FreeCursor(xx cursor);
+        }
     }
 
     funcs.GetClipboardText = () -> string {
-        SDL_free :: (ptr: *void) #foreign SDL2;
+        #if SDL_MAJOR_VERSION == 3 {
+            SDL_free :: (ptr: *void) #foreign SDL3;
+        } else {
+            SDL_free :: (ptr: *void) #foreign SDL2;
+        }
 
         ctext := SDL_GetClipboardText();
         defer SDL_free(ctext);
@@ -187,10 +241,17 @@ GetPlatformFuncs :: () -> PlatformFunctions {
 HandleEvent :: (event: SDL_Event) {
     omg := context.omg;
 
+    KEY_DOWN          :: #ifx SDL_MAJOR_VERSION == 3 then cast(u32, SDL_EventType.KEY_DOWN) else SDL_KEYDOWN;
+    KEY_UP            :: #ifx SDL_MAJOR_VERSION == 3 then cast(u32, SDL_EventType.KEY_UP) else SDL_KEYUP;
+    MOUSE_BUTTON_DOWN :: #ifx SDL_MAJOR_VERSION == 3 then cast(u32, SDL_EventType.MOUSE_BUTTON_DOWN) else SDL_MOUSEBUTTONDOWN;
+    MOUSE_BUTTON_UP   :: #ifx SDL_MAJOR_VERSION == 3 then cast(u32, SDL_EventType.MOUSE_BUTTON_UP) else SDL_MOUSEBUTTONUP;
+    MOUSE_WHEEL       :: #ifx SDL_MAJOR_VERSION == 3 then cast(u32, SDL_EventType.MOUSE_WHEEL) else SDL_MOUSEWHEEL;
+    TEXT_INPUT        :: #ifx SDL_MAJOR_VERSION == 3 then cast(u32, SDL_EventType.TEXT_INPUT) else SDL_TEXTINPUT;
+
     if event.type == {
-    case SDL_KEYDOWN;
-        key_code := SDLScancodeToKeyCode(event.key.keysym.scancode);
-        flag := ifx event.key.repeat > 0 then KeyState.Repeated | .Down else .Pressed | .Down;
+    case KEY_DOWN;
+        key_code := #ifx SDL_MAJOR_VERSION == 3 then SDLScancodeToKeyCode(event.key.scancode) else SDLScancodeToKeyCode(event.key.keysym.scancode);
+        flag := ifx event.key.repeat then KeyState.Repeated | .Down else .Pressed | .Down;
 
         omg.input.key_states[key_code] |= flag;
 
@@ -204,8 +265,8 @@ HandleEvent :: (event: SDL_Event) {
             omg.input.key_states[KeyCode.Alt] |= flag;
         }
 
-    case SDL_KEYUP;
-        key_code := SDLScancodeToKeyCode(event.key.keysym.scancode);
+    case KEY_UP;
+        key_code := #ifx SDL_MAJOR_VERSION == 3 then SDLScancodeToKeyCode(event.key.scancode) else SDLScancodeToKeyCode(event.key.keysym.scancode);
         omg.input.key_states[key_code] &= ~.Down;
         omg.input.key_states[key_code] |= .Released;
 
@@ -222,7 +283,7 @@ HandleEvent :: (event: SDL_Event) {
             omg.input.key_states[KeyCode.Alt] |= .Released;
         }
 
-    case SDL_MOUSEBUTTONDOWN;
+    case MOUSE_BUTTON_DOWN;
         mouse_button, ok := SDLMouseButtonToMouseButton(event.button.button);
         if ok {
             if (event.button.clicks % 2) == 0 {
@@ -232,14 +293,14 @@ HandleEvent :: (event: SDL_Event) {
             }
         }
 
-    case SDL_MOUSEBUTTONUP;
+    case MOUSE_BUTTON_UP;
         mouse_button, ok := SDLMouseButtonToMouseButton(event.button.button);
         if ok {
             omg.input.mouse_button_states[mouse_button] &= ~.Down;
             omg.input.mouse_button_states[mouse_button] |= .Released;
         }
 
-    case SDL_MOUSEWHEEL;
+    case MOUSE_WHEEL;
         if event.wheel.direction == xx SDL_MouseWheelDirection.SDL_MOUSEWHEEL_FLIPPED {
             omg.input.mouse_wheel.x -= event.wheel.x * context.omg.mouse_wheel_multiplier;
             omg.input.mouse_wheel.y -= event.wheel.y * context.omg.mouse_wheel_multiplier;
@@ -248,8 +309,8 @@ HandleEvent :: (event: SDL_Event) {
             omg.input.mouse_wheel.y += event.wheel.y * context.omg.mouse_wheel_multiplier;
         }
 
-    case SDL_TEXTINPUT;
-        text := to_string(cast(*u8, event.text.text.data));
+    case TEXT_INPUT;
+        text := to_string(cast(*u8, *event.text.text[0]));
 
         offset := 0;
         while offset < text.count {
