@@ -182,54 +182,26 @@ Tab :: (parent: *Node, label: string, str_id: string, opened: *bool = null, styl
 
         // Move tab
         if down && !(data.flags & .NoReorder) {
-            if style.move_when == {
-            case .Down;
-                delta := GetMousePosition().x - context.omg.mouse_captured_at.x;
-                if abs(delta) > 6 {
-                    mouse := GetMousePosition(node.window);
+            mouse := GetMousePosition(node.window);
 
-                    prev: *Node;
-                    for :PrevFrameChildren node.parent {
-                        if it.tree_last_frame.next_sibling == node {
-                            prev = it;
-                            break;
-                        }
-                    }
-
-                    // Move the tab left only if the mouse enters where the rect would be, otherwise
-                    // it can cause the tab to move left then right then left... each frame
-                    if prev {
-                        prev_limit := prev.rect.x + node.size.x;
-                        if mouse.x < prev_limit {
-                            node.z_index -= 3; // Decrease by 3 so our index is one below the tab on the left
-                        }
-                    }
-
-                    if mouse.x > node.rect.z {
-                        node.z_index += 3; // Increase by 3 so our index is one above the tab on the right
-                    }
+            new_z_index := -1;
+            for :PrevFrameChildren node.parent {
+                if mouse.x > it.rect.x + it.size.x * 0.5 {
+                    new_z_index = it_index * 2 + 1;
                 }
+            }
 
-            case .Released;
-                mouse := GetMousePosition(node.window);
+            if new_z_index != node.z_index - 1 && new_z_index != node.z_index + 1 {
+                if style.move_when == .Down {
+                    node.z_index = xx new_z_index;
+                } else if IsMouseButtonReleased(.Left) {
+                    node.z_index = xx new_z_index;
+                } else {
+                    hint := GetNode(parent, "tab_hint");
+                    SetSize(hint, SizePx(style.min_width), SizeFill());
+                    Apply(hint, style.button.disabled.background);
 
-                hint_z_index := -1;
-                for :PrevFrameChildren node.parent {
-                    if mouse.x > it.rect.x + it.size.x * 0.5 {
-                        hint_z_index = it_index * 2 + 1;
-                    }
-                }
-
-                if hint_z_index != node.z_index - 1 && hint_z_index != node.z_index + 1 {
-                    if IsMouseButtonReleased(.Left) {
-                        node.z_index = xx hint_z_index;
-                    } else {
-                        hint := GetNode(parent, "tab_hint");
-                        SetSize(hint, SizePx(style.min_width), SizeFill());
-                        Apply(hint, style.button.disabled.background);
-
-                        hint.z_index = xx hint_z_index;
-                    }
+                    hint.z_index = xx new_z_index;
                 }
             }
         }
