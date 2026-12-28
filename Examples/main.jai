@@ -1,5 +1,10 @@
 Enable_Memory_Debugger :: false;
 
+Graphics_Backend: enum {
+    GL;
+    Vulkan;
+} : .GL;
+
 #import "Basic"()(MEMORY_DEBUGGER=Enable_Memory_Debugger);
 #import "Math";
 
@@ -7,7 +12,14 @@ OMG :: #import "OhMyGUI";
 using,only(.["*"]) OMG;
 
 OMG_SDL :: #import "OhMyGUI/SDL";
-OMG_GL :: #import "OhMyGUI/GL";
+
+#if Graphics_Backend == .GL {
+    OMG_Renderer :: #import "OhMyGUI/GL";
+    #load "gl.jai";
+} else #if Graphics_Backend == .Vulkan {
+    OMG_Renderer :: #import "OhMyGUI/Vulkan";
+    #load "vulkan.jai";
+}
 
 #import "SDL";
 #import "GL";
@@ -19,7 +31,6 @@ OMG_GL :: #import "OhMyGUI/GL";
     Tracy :: __Tracy;
 }
 
-#load "gl.jai";
 #load "theme.jai";
 #load "node_graph.jai";
 #load "demo.jai";
@@ -94,16 +105,17 @@ main :: () {
         }
     }
 
-    InitGL();
+    InitRenderer();
+    defer TerminateRenderer();
 
-    OMG.Init(OMG_SDL.GetPlatformFuncs(), OMG_GL.GetRendererFuncs());
+    OMG.Init(OMG_SDL.GetPlatformFuncs(), OMG_Renderer.GetRendererFuncs());
     defer OMG.Terminate();
 
     g_window = CreateWindow("OhMyGUI", "main_window", 1600, 900, enable_custom_window_decorations=true);
     defer DestroyWindow(g_window);
 
-    OMG_GL.Init();
-    defer OMG_GL.Terminate();
+    OMG_Renderer.Init();
+    defer OMG_Renderer.Terminate();
 
     InitThemes();
     LoadFonts();

@@ -11,7 +11,7 @@ g_windows: [..]*Window;
 // If we don't have this then no texture or shader can be created unless there is a window which means OMG cannot be initialized.
 g_dummy_window: Window;
 
-InitGL :: () {
+InitRenderer :: () {
     #if SDL_MAJOR_VERSION == 3 {
         g_dummy_window.sdl_window = SDL_CreateWindow("dummy", 10, 10, .OPENGL | .HIDDEN);
     } else {
@@ -28,7 +28,7 @@ InitGL :: () {
     gl_load(*gl);
 }
 
-TerminateGL :: () {
+TerminateRenderer :: () {
     #if SDL_MAJOR_VERSION == 3 {
         SDL_GL_DestroyContext(g_dummy_window.gl_context);
     } else {
@@ -128,7 +128,7 @@ RenderWindows :: () {
         SDL_GetWindowSize(it.sdl_window, *w, *h);
 
         omg_window := OMG.GetWindow(it.sdl_window);
-        OMG_GL.Render(omg_window, xx w, xx h);
+        OMG_Renderer.Render(omg_window, xx w, xx h);
 
         glQueryCounter(it.timestamp_queries[it.current_timestamp_query][1], GL_TIMESTAMP);
 
