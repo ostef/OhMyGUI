@@ -182,7 +182,7 @@ LoadShader :: (name: string, vertex_source: string, fragment_source: string) -> 
 #scope_export
 
 /**
- * @brief Initialize the renderer.
+ * @brief Initialize the OpenGL renderer. Can be called before or after OhMyGUI's Init function.
  *
  * Initialize the renderer. Must be called with an active GL context. Shaders and textures are created once
  * and used by all windows, so every GL context passed to Render must share objects with this context (e.g.
@@ -266,9 +266,6 @@ Render :: (window: *Window, viewport_w: u32, viewport_h: u32) {
     }
 
     draw_list := *window.draw_list;
-    if draw_list.indices.count <= 0 {
-        return;
-    }
 
     glViewport(0, 0, xx viewport_w, xx viewport_h);
 

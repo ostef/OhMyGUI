@@ -1,3 +1,5 @@
+#import "GL";
+
 Window :: struct {
     sdl_window: *SDL_Window;
     gl_context: SDL_GLContext;
@@ -26,9 +28,13 @@ InitRenderer :: () {
     assert(g_dummy_window.gl_context != null, "Could not create OpenGL 4.3 context: %", to_string(SDL_GetError()));
 
     gl_load(*gl);
+
+    OMG_Renderer.Init();
 }
 
 TerminateRenderer :: () {
+    OMG_Renderer.Terminate();
+
     #if SDL_MAJOR_VERSION == 3 {
         SDL_GL_DestroyContext(g_dummy_window.gl_context);
     } else {

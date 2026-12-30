@@ -3,7 +3,7 @@ Enable_Memory_Debugger :: false;
 Graphics_Backend: enum {
     GL;
     Vulkan;
-} : .GL;
+} : .Vulkan;
 
 #import "Basic"()(MEMORY_DEBUGGER=Enable_Memory_Debugger);
 #import "Math";
@@ -22,7 +22,6 @@ OMG_SDL :: #import "OhMyGUI/SDL";
 }
 
 #import "SDL";
-#import "GL";
 #import "File";
 #import "File_Utilities";
 #import "String";
@@ -113,9 +112,6 @@ main :: () {
 
     g_window = CreateWindow("OhMyGUI", "main_window", 1600, 900, enable_custom_window_decorations=true);
     defer DestroyWindow(g_window);
-
-    OMG_Renderer.Init();
-    defer OMG_Renderer.Terminate();
 
     InitThemes();
     LoadFonts();
