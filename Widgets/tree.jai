@@ -160,11 +160,13 @@ TreeNode :: (parent: *Node, text: string, flags: TreeNodeFlags = 0, style: *Tree
 
             SetChildGap(contents, parent.child_gap);
 
-            if style.animate & .ContentWidth {
-                contents.layout_anim_flags |= .AnimateWidth;
-            }
-            if style.animate & .ContentHeight {
-                contents.layout_anim_flags |= .AnimateHeight;
+            if !is_new {
+                if style.animate & .ContentWidth {
+                    contents.layout_anim_flags |= .AnimateWidth;
+                }
+                if style.animate & .ContentHeight {
+                    contents.layout_anim_flags |= .AnimateHeight;
+                }
             }
 
             if !(flags & .NoIndent) {
