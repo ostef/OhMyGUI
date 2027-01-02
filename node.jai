@@ -251,7 +251,7 @@ Node :: struct {
 
         flags: NodeFlags;
         layout_anim_flags: NodeLayoutAnimFlags;
-        layout_anim_lerp_factor: float = 0.5; ///> Animation lerp factor.
+        layout_anim_lerp_factor: float = 0.5; ///> Animation lerp factor per frame (reference FPS is 60).
 
         offset: Vec2f;      ///> Offset relative to the parent, after scroll is applied. Not reset each frame.
         scroll: Vec2f;      ///> Scroll, additional offset applied to children. Not reset each frame.

@@ -384,16 +384,18 @@ LayoutFillAndPercentSizing :: (node: *Node, axis: Axis) #no_abc {
 } @Profile
 
 LayoutPosition :: (node: *Node) #no_abc {
+    anim_delta_time_factor := context.omg.delta_time / Reference_Delta_Time;
+
     if node.child_layout_mode == .None {
         remaining_size := node.size - ToVec2f(node.padding.xy) - ToVec2f(node.padding.zw) - node.children_size;
 
         for :Children node {
             if it.layout_anim_flags & .AnimateSizeX {
-                it.size.x = Animate(it.prev_frame_layout.size.x, it.size.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+                it.size.x = Animate(it.prev_frame_layout.size.x, it.size.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
             }
 
             if it.layout_anim_flags & .AnimateSizeY {
-                it.size.y = Animate(it.prev_frame_layout.size.y, it.size.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+                it.size.y = Animate(it.prev_frame_layout.size.y, it.size.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
             }
 
             it.relative_position = ceil(ToVec2f(node.padding.xy) + Scale(node.size - it.size, node.child_align));
@@ -401,19 +403,19 @@ LayoutPosition :: (node: *Node) #no_abc {
             it.relative_position += Round(node.scroll);
 
             if it.layout_anim_flags & .AnimateRelativeX && !(it.layout_anim_flags & .AnimateAbsoluteX) {
-                it.relative_position.x = Animate(it.prev_frame_layout.relative_position.x, it.relative_position.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+                it.relative_position.x = Animate(it.prev_frame_layout.relative_position.x, it.relative_position.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
             }
             if it.layout_anim_flags & .AnimateRelativeY && !(it.layout_anim_flags & .AnimateAbsoluteY){
-                it.relative_position.y = Animate(it.prev_frame_layout.relative_position.y, it.relative_position.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+                it.relative_position.y = Animate(it.prev_frame_layout.relative_position.y, it.relative_position.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
             }
 
             it.rect.xy = node.rect.xy + it.relative_position;
 
             if it.layout_anim_flags & .AnimateAbsoluteX {
-                it.rect.x = Animate(it.prev_frame_layout.absolute_position.x, it.rect.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+                it.rect.x = Animate(it.prev_frame_layout.absolute_position.x, it.rect.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
             }
             if it.layout_anim_flags & .AnimateAbsoluteY {
-                it.rect.y = Animate(it.prev_frame_layout.absolute_position.y, it.rect.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+                it.rect.y = Animate(it.prev_frame_layout.absolute_position.y, it.rect.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
             }
 
             it.rect.zw = node.rect.xy + it.relative_position + it.size;
@@ -450,11 +452,11 @@ LayoutPosition :: (node: *Node) #no_abc {
         }
 
         if it.layout_anim_flags & .AnimateSizeX {
-            it.size.x = Animate(it.prev_frame_layout.size.x, it.size.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            it.size.x = Animate(it.prev_frame_layout.size.x, it.size.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
         }
 
         if it.layout_anim_flags & .AnimateSizeY {
-            it.size.y = Animate(it.prev_frame_layout.size.y, it.size.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            it.size.y = Animate(it.prev_frame_layout.size.y, it.size.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
         }
 
         it.relative_position[axis] = cursor;
@@ -469,19 +471,19 @@ LayoutPosition :: (node: *Node) #no_abc {
         it.relative_position += Round(node.scroll);
 
         if it.layout_anim_flags & .AnimateRelativeX && !(it.layout_anim_flags & .AnimateAbsoluteX) {
-            it.relative_position.x = Animate(it.prev_frame_layout.relative_position.x, it.relative_position.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            it.relative_position.x = Animate(it.prev_frame_layout.relative_position.x, it.relative_position.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
         }
         if it.layout_anim_flags & .AnimateRelativeY && !(it.layout_anim_flags & .AnimateAbsoluteY){
-            it.relative_position.y = Animate(it.prev_frame_layout.relative_position.y, it.relative_position.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            it.relative_position.y = Animate(it.prev_frame_layout.relative_position.y, it.relative_position.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
         }
 
         it.rect.xy = node.rect.xy + it.relative_position;
 
         if it.layout_anim_flags & .AnimateAbsoluteX {
-            it.rect.x = Animate(it.prev_frame_layout.absolute_position.x, it.rect.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            it.rect.x = Animate(it.prev_frame_layout.absolute_position.x, it.rect.x, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
         }
         if it.layout_anim_flags & .AnimateAbsoluteY {
-            it.rect.y = Animate(it.prev_frame_layout.absolute_position.y, it.rect.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed);
+            it.rect.y = Animate(it.prev_frame_layout.absolute_position.y, it.rect.y, it.layout_anim_lerp_factor * context.omg.global_animation_speed * anim_delta_time_factor);
         }
 
         it.rect.zw = node.rect.xy + it.relative_position + it.size;

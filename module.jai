@@ -19,6 +19,9 @@
 
 #load "Widgets/widgets.jai";
 
+Reference_FPS :: 60;
+Reference_Delta_Time :: 1 / cast(float, Reference_FPS);
+
 /**
  * @brief Global OhMyGUI context.
  */
