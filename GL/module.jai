@@ -282,7 +282,7 @@ Render :: (window: *Window, viewport_w: u32, viewport_h: u32) {
 
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, data.clip_boxes_buffer);
     clip_boxes_size := draw_list.clip_boxes.count * size_of(ClipBox);
-    glBufferData(GL_SHADER_STORAGE_BUFFER, xx clip_boxes_size, draw_list.clip_boxes.data, GL_STREAM_DRAW);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, xx clip_boxes_size, draw_list.clip_boxes.data, GL_DYNAMIC_DRAW);
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
 
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, data.clip_boxes_buffer);
@@ -298,10 +298,10 @@ Render :: (window: *Window, viewport_w: u32, viewport_h: u32) {
     }
 
     vertices_size := draw_list.vertices.count * size_of(Vertex);
-    glBufferData(GL_ARRAY_BUFFER, xx vertices_size, draw_list.vertices.data, GL_STREAM_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, xx vertices_size, draw_list.vertices.data, GL_DYNAMIC_DRAW);
 
     indices_size := draw_list.indices.count * size_of(u32);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, xx indices_size, draw_list.indices.data, GL_STREAM_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, xx indices_size, draw_list.indices.data, GL_DYNAMIC_DRAW);
 
     current_texture: GLuint;
     current_shader: GLuint;
