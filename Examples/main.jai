@@ -314,7 +314,7 @@ TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node, *OMG
         title_bar.flags |= .Focusable;
 
         if OMG.HasMouseFocus(title_bar) {
-            parent.window.hovered_area = .Draggable;
+            window.hovered_area = .Draggable;
         }
 
         title_container := OMG.GetNode(title_bar);
@@ -338,7 +338,7 @@ TitleBar :: (parent: *OMG.Node, location := #caller_location) -> *OMG.Node, *OMG
             SDL_MinimizeWindow(window.platform_handle);
         }
 
-        flags := OMG.GetWindowFlags(window.platform_handle);
+        flags := OMG.GetWindowFlags(window);
         if flags & .Maximized {
             if OMG.UnmaximizeButton(title_bar, Btn_Size, style=*button_style) {
                 SDL_RestoreWindow(window.platform_handle);
