@@ -14,23 +14,25 @@ MakeUtf8String :: inline (count: s64, data: *u8) -> Utf8String {
     return .{count, data};
 }
 
-for_expansion :: (str: Utf8String, body: Code, flags: For_Flags) #expand {
-    `it_index := 0;
+for_expansion :: (str: Utf8String, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it_index := 0;
+
     byte_index := 0;
     while byte_index < str.count {
-        `it, len := DecodeUtf8Character(cast([]u8, str.as_string), byte_index);
+        it, len := DecodeUtf8Character(cast([]u8, str.as_string), byte_index);
 
         defer {
             it_index += 1;
             byte_index += len;
         }
 
-        #insert body;
+        #scope_bind(iterators)(it, it_index);
+        #insert,scope(body_scope) body;
     }
 }
 
 // for_expansion
-ByWord :: (str: Utf8String, body: Code, flags: For_Flags) #expand {
+ByWord :: (str: Utf8String, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     Word :: struct {
         start_byte_index, end_byte_index: s64;
         str: Utf8String;
@@ -38,8 +40,9 @@ ByWord :: (str: Utf8String, body: Code, flags: For_Flags) #expand {
         spaces: bool;
     }
 
-    `it: Word;
-    `it_index := 0;
+    it: Word;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
 
     while it.end_byte_index < str.count {
         codepoint, codepoint_len := DecodeUtf8Character(cast([]u8, str.as_string), it.end_byte_index);
@@ -56,7 +59,7 @@ ByWord :: (str: Utf8String, body: Code, flags: For_Flags) #expand {
         } else if it.spaces != space {
             it.str.data = str.data + it.start_byte_index;
             it.str.count = it.end_byte_index - it.start_byte_index;
-            #insert body;
+            #insert,scope(body_scope) body;
 
             it.start_byte_index = it.end_byte_index;
             it.length = 0;
@@ -67,7 +70,7 @@ ByWord :: (str: Utf8String, body: Code, flags: For_Flags) #expand {
     if it.start_byte_index != it.end_byte_index {
         it.str.data = str.data + it.start_byte_index;
         it.str.count = it.end_byte_index - it.start_byte_index;
-        #insert body;
+        #insert,scope(body_scope) body;
     }
 }
 

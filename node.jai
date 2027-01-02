@@ -303,13 +303,14 @@ Node :: struct {
 /**
  * @brief Iterate over a node's children.
  */
-Children :: (node: *Node, body: Code, flags: For_Flags) #expand {
+Children :: (node: *Node, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #if flags & .REVERSE {
         #assert false "Reverse iteration is not supported.";
     }
 
-    `it := node.first_child;
-    `it_index := 0;
+    it := node.first_child;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
 
     while it {
         next := it.next_sibling;
@@ -318,20 +319,21 @@ Children :: (node: *Node, body: Code, flags: For_Flags) #expand {
             it = next;
         }
 
-        #insert body;
+        #insert,scope(body_scope) body;
     }
 }
 
 /**
  * @brief Iterate over a node's previous frame children.
  */
-PrevFrameChildren :: (node: *Node, body: Code, flags: For_Flags) #expand {
+PrevFrameChildren :: (node: *Node, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     #if flags & .REVERSE {
         #assert false "Reverse iteration is not supported.";
     }
 
-    `it := node.tree_last_frame.first_child;
-    `it_index := 0;
+    it := node.tree_last_frame.first_child;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
 
     while it {
         next := it.tree_last_frame.next_sibling;
@@ -340,7 +342,7 @@ PrevFrameChildren :: (node: *Node, body: Code, flags: For_Flags) #expand {
             it = next;
         }
 
-        #insert body;
+        #insert,scope(body_scope) body;
     }
 }
 
@@ -473,9 +475,10 @@ IsInTree :: (node: *Node, of: ID) -> bool {
 /**
  * @brief Iterate over a node's attached user data.
  */
-AttachedUserData :: (node: *Node, body: Code, flags: For_Flags) #expand {
-    `it := node.user_data;
-    `it_index := 0;
+AttachedUserData :: (node: *Node, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it := node.user_data;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
 
     while it {
         next := it.next;
@@ -484,7 +487,7 @@ AttachedUserData :: (node: *Node, body: Code, flags: For_Flags) #expand {
             it_index += 1;
         }
 
-        #insert body;
+        #insert,scope(body_scope) body;
     }
 }
 

@@ -243,9 +243,11 @@ SetTheme :: inline (theme: *Theme) {
 /**
  * @brief Iterate over the fonts.
  */
-Fonts :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
-    `it := ctx.fonts;
-    `it_index := 0;
+Fonts :: (ctx: *Context, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it := ctx.fonts;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
+
     while it {
         next := it.next;
         defer {
@@ -253,7 +255,7 @@ Fonts :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
             it_index += 1;
         }
 
-        #insert body;
+        #insert,scope(body_scope) body;
     }
 }
 
@@ -313,9 +315,10 @@ GetUserDataCallbacks :: inline ($AttachedTo: Type, $T: Type) -> *UserDataCallbac
 /**
  * @brief Iterate over the user data attached to the context.
  */
-AttachedUserData :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
-    `it := ctx.user_data;
-    `it_index := 0;
+AttachedUserData :: (ctx: *Context, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it := ctx.user_data;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
 
     while it {
         next := it.next;
@@ -324,7 +327,7 @@ AttachedUserData :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
             it_index += 1;
         }
 
-        #insert body;
+        #insert,scope(body_scope) body;
     }
 }
 
@@ -439,9 +442,11 @@ Window :: struct {
 /**
  * @brief Iterate over the Windows.
  */
-Windows :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
-    `it := ctx.windows;
-    `it_index := 0;
+Windows :: (ctx: *Context, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it := ctx.windows;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
+
     while it {
         next := it.next;
         defer {
@@ -449,16 +454,17 @@ Windows :: (ctx: *Context, body: Code, flags: For_Flags) #expand {
             it_index += 1;
         }
 
-        #insert body;
+        #insert,scope(body_scope) body;
     }
 }
 
 /**
  * @brief Iterate over the user data attached to a `Window`.
  */
-AttachedUserData :: (window: *Window, body: Code, flags: For_Flags) #expand {
-    `it := window.user_data;
-    `it_index := 0;
+AttachedUserData :: (window: *Window, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it := window.user_data;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
 
     while it {
         next := it.next;
@@ -467,7 +473,7 @@ AttachedUserData :: (window: *Window, body: Code, flags: For_Flags) #expand {
             it_index += 1;
         }
 
-        #insert body;
+        #insert,scope(body_scope) body;
     }
 }
 

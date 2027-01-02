@@ -437,17 +437,17 @@ DrawRect :: (
     // that does not work well with gradients
     // What we do instead is create stacked horizontal strips from top to bottom that follow the rect's outline
 
-    PushVertex :: (draw_list: *DrawList, position: Vec2f) -> *Vertex #expand {
-        tx := InverseLerp(`bounds.x, `bounds.z, position.x);
-        ty := InverseLerp(`bounds.y, `bounds.w, position.y);
+    PushVertex :: (draw_list: *DrawList, position: Vec2f, scope := #scope_caller) -> *Vertex #expand {
+        tx := InverseLerp(scope.bounds.x, scope.bounds.z, position.x);
+        ty := InverseLerp(scope.bounds.y, scope.bounds.w, position.y);
         tx = clamp(tx, 0, 1);
         ty = clamp(ty, 0, 1);
 
         v := PushVertex(draw_list);
         v.position = position;
 
-        a := MixColors(`color_top_left, `color_top_right, tx);
-        b := MixColors(`color_bottom_left, `color_bottom_right, tx);
+        a := MixColors(scope.color_top_left, scope.color_top_right, tx);
+        b := MixColors(scope.color_bottom_left, scope.color_bottom_right, tx);
 
         v.color = MixColors(a, b, ty);
         v.tex_coords = .{lerp(uv_bounds.x, uv_bounds.z, tx), lerp(uv_bounds.y, uv_bounds.w, ty)};
@@ -506,7 +506,7 @@ DrawRect :: (
     bottom_right.x -= min(max(radiuses.w, half_blur), max_radius);
     bottom_right.y -= min(max(radiuses.w, half_blur), max_radius);
 
-    PushCornerVertices :: (draw_list: *DrawList, left: Vec2f, right: Vec2f, left_radius: float, right_radius: float, bottom: bool) -> num_segments: int #expand {
+    PushCornerVertices :: (draw_list: *DrawList, left: Vec2f, right: Vec2f, left_radius: float, right_radius: float, bottom: bool, scope := #scope_caller) -> num_segments: int #expand {
         #if #exists(context._Tracy) {
             context._Tracy.ZoneScoped("PushCornerVertices");
         }
@@ -517,7 +517,7 @@ DrawRect :: (
                 n.y = -n.y;
             }
 
-            v := PushVertex(draw_list, left + n * `blur_size);
+            v := PushVertex(draw_list, left + n * scope.blur_size);
             v.color &= 0xffffff00;
 
             PushVertex(draw_list, left);
@@ -525,7 +525,7 @@ DrawRect :: (
 
             n.x = -n.x;
 
-            v = PushVertex(draw_list, right + n * `blur_size);
+            v = PushVertex(draw_list, right + n * scope.blur_size);
             v.color &= 0xffffff00;
 
             return 0;
@@ -878,17 +878,17 @@ DrawRectOutline :: (
     // We don't use path + DrawPolygonLine here because this produces geometry
     // that can overlap when a corner radius is smaller than the thickness
 
-    PushVertex :: (draw_list: *DrawList, position: Vec2f) -> *Vertex #expand {
-        tx := InverseLerp(`bounds.x, `bounds.z, position.x);
-        ty := InverseLerp(`bounds.y, `bounds.w, position.y);
+    PushVertex :: (draw_list: *DrawList, position: Vec2f, scope := #scope_caller) -> *Vertex #expand {
+        tx := InverseLerp(scope.bounds.x, scope.bounds.z, position.x);
+        ty := InverseLerp(scope.bounds.y, scope.bounds.w, position.y);
         tx = clamp(tx, 0, 1);
         ty = clamp(ty, 0, 1);
 
         v := PushVertex(draw_list);
         v.position = position;
 
-        a := MixColors(`color_top_left, `color_top_right, tx);
-        b := MixColors(`color_bottom_left, `color_bottom_right, tx);
+        a := MixColors(scope.color_top_left, scope.color_top_right, tx);
+        b := MixColors(scope.color_bottom_left, scope.color_bottom_right, tx);
 
         v.color = MixColors(a, b, ty);
         v.tex_coords = .{lerp(uv_bounds.x, uv_bounds.z, tx), lerp(uv_bounds.y, uv_bounds.w, ty)};
@@ -955,13 +955,9 @@ DrawRectOutline :: (
         draw_list: *DrawList,
         position: Vec2f, outer_radius: float,
         $start_angle: float,
-        cut_first: bool, cut_last: bool
+        cut_first: bool, cut_last: bool,
+        scope := #scope_caller
     ) -> num_outer_segments: u32, num_inner_segments: u32, num_inner_blur_segments: u32, cap_start_index: u32 #expand {
-        `outer_blur;
-        `inner_blur;
-        `cut_blur;
-        `thickness;
-
         if cut_first && cut_last {
             return 0, 0, 0, 0;
         }
@@ -984,25 +980,25 @@ DrawRectOutline :: (
 
                 normal := ifx remaining_is_horizontal then Vec2f.{0, s.y} else Vec2f.{s.x, 0};
                 cut_direction := ifx remaining_is_horizontal then Vec2f.{s.x, 0} else Vec2f.{0, s.y};
-                cap_offset := cut_direction * cut_blur;
+                cap_offset := cut_direction * scope.cut_blur;
 
-                if outer_blur > 0 {
-                    v := PushVertex(draw_list, position + outer_blur * normal);
+                if scope.outer_blur > 0 {
+                    v := PushVertex(draw_list, position + scope.outer_blur * normal);
                     v.color &= 0xffffff00;
                 }
 
                 PushVertex(draw_list, position);
-                PushVertex(draw_list, position - thickness * normal);
+                PushVertex(draw_list, position - scope.thickness * normal);
 
-                if inner_blur > 0 {
-                    v := PushVertex(draw_list, position - (thickness + inner_blur) * normal);
+                if scope.inner_blur > 0 {
+                    v := PushVertex(draw_list, position - (scope.thickness + scope.inner_blur) * normal);
                     v.color &= 0xffffff00;
                 }
 
                 zero_cap_start := GetCurrentIndex(draw_list);
 
-                if outer_blur > 0 {
-                    v := PushVertex(draw_list, position + outer_blur * normal + cap_offset);
+                if scope.outer_blur > 0 {
+                    v := PushVertex(draw_list, position + scope.outer_blur * normal + cap_offset);
                     v.color &= 0xffffff00;
                 }
 
@@ -1012,28 +1008,28 @@ DrawRectOutline :: (
                 }
 
                 {
-                    v := PushVertex(draw_list, position - thickness * normal + cap_offset);
+                    v := PushVertex(draw_list, position - scope.thickness * normal + cap_offset);
                     v.color &= 0xffffff00;
                 }
 
-                if inner_blur > 0 {
-                    v := PushVertex(draw_list, position - (thickness + inner_blur) * normal + cap_offset);
+                if scope.inner_blur > 0 {
+                    v := PushVertex(draw_list, position - (scope.thickness + scope.inner_blur) * normal + cap_offset);
                     v.color &= 0xffffff00;
                 }
 
                 return 0, 0, 0, zero_cap_start;
             }
 
-            if outer_blur > 0 {
-                v := PushVertex(draw_list, position + outer_blur * sign(diagonal));
+            if scope.outer_blur > 0 {
+                v := PushVertex(draw_list, position + scope.outer_blur * sign(diagonal));
                 v.color &= 0xffffff00;
             }
 
             PushVertex(draw_list, position);
-            PushVertex(draw_list, position - thickness * sign(diagonal));
+            PushVertex(draw_list, position - scope.thickness * sign(diagonal));
 
-            if inner_blur > 0 {
-                v := PushVertex(draw_list, position - (thickness + inner_blur) * sign(diagonal));
+            if scope.inner_blur > 0 {
+                v := PushVertex(draw_list, position - (scope.thickness + scope.inner_blur) * sign(diagonal));
                 v.color &= 0xffffff00;
             }
 
@@ -1041,17 +1037,17 @@ DrawRectOutline :: (
         }
 
         center := position - .{sign(diagonal.x) * outer_radius, sign(diagonal.y) * outer_radius};
-        inner_radius := outer_radius - thickness;
+        inner_radius := outer_radius - scope.thickness;
 
         // A cut corner only draws half of the arc
-        num_full_segments: u32 = xx GetNumSegmentsForCircle(outer_radius + outer_blur, 0.25);
+        num_full_segments: u32 = xx GetNumSegmentsForCircle(outer_radius + scope.outer_blur, 0.25);
         num_segments := ifx has_cut then max((num_full_segments + 1) / 2, 1) else num_full_segments;
 
         t_begin := ifx cut_first then 0.5 else 0.0;
         t_end   := ifx cut_last  then 0.5 else 1.0;
 
         num_inner_segments: u32 = xx ifx inner_radius > 0 then num_segments else 0;
-        num_inner_blur_segments: u32 = xx ifx thickness + inner_blur < outer_radius then num_segments else 0;
+        num_inner_blur_segments: u32 = xx ifx scope.thickness + scope.inner_blur < outer_radius then num_segments else 0;
 
         // Index of the sample that lies on the cut
         cut_sample: u32 = ifx cut_first then cast(u32, 0) else num_segments;
@@ -1066,8 +1062,8 @@ DrawRectOutline :: (
                 cut_p = p;
             }
 
-            if outer_blur > 0 {
-                v := PushVertex(draw_list, center + (outer_radius + outer_blur) * p);
+            if scope.outer_blur > 0 {
+                v := PushVertex(draw_list, center + (outer_radius + scope.outer_blur) * p);
                 v.color &= 0xffffff00;
             }
 
@@ -1078,17 +1074,17 @@ DrawRectOutline :: (
             }
 
             if num_inner_blur_segments > 0 {
-                v := PushVertex(draw_list, center + (inner_radius - inner_blur) * p);
+                v := PushVertex(draw_list, center + (inner_radius - scope.inner_blur) * p);
                 v.color &= 0xffffff00;
             }
         }
 
         if num_inner_segments == 0 {
-            PushVertex(draw_list, position - thickness * sign(diagonal));
+            PushVertex(draw_list, position - scope.thickness * sign(diagonal));
         }
 
-        if inner_blur > 0 && num_inner_blur_segments == 0 {
-            v := PushVertex(draw_list, position - (thickness + inner_blur) * sign(diagonal));
+        if scope.inner_blur > 0 && num_inner_blur_segments == 0 {
+            v := PushVertex(draw_list, position - (scope.thickness + scope.inner_blur) * sign(diagonal));
             v.color &= 0xffffff00;
         }
 
@@ -1098,10 +1094,10 @@ DrawRectOutline :: (
             arc_cap_start = GetCurrentIndex(draw_list);
 
             tangent := Vec2f.{cut_p.y, -cut_p.x};
-            cap_offset := ifx cut_first then -cut_blur * tangent else cut_blur * tangent;
+            cap_offset := ifx cut_first then -scope.cut_blur * tangent else scope.cut_blur * tangent;
 
-            if outer_blur > 0 {
-                v := PushVertex(draw_list, center + (outer_radius + outer_blur) * cut_p + cap_offset);
+            if scope.outer_blur > 0 {
+                v := PushVertex(draw_list, center + (outer_radius + scope.outer_blur) * cut_p + cap_offset);
                 v.color &= 0xffffff00;
             }
 
@@ -1113,16 +1109,16 @@ DrawRectOutline :: (
             {
                 inner_position := ifx num_inner_segments > 0
                     then center + inner_radius * cut_p
-                    else position - thickness * sign(diagonal);
+                    else position - scope.thickness * sign(diagonal);
 
                 v := PushVertex(draw_list, inner_position + cap_offset);
                 v.color &= 0xffffff00;
             }
 
-            if inner_blur > 0 {
+            if scope.inner_blur > 0 {
                 inner_blur_position := ifx num_inner_blur_segments > 0
-                    then center + (inner_radius - inner_blur) * cut_p
-                    else position - (thickness + inner_blur) * sign(diagonal);
+                    then center + (inner_radius - scope.inner_blur) * cut_p
+                    else position - (scope.thickness + scope.inner_blur) * sign(diagonal);
 
                 v := PushVertex(draw_list, inner_blur_position + cap_offset);
                 v.color &= 0xffffff00;
@@ -1172,11 +1168,9 @@ DrawRectOutline :: (
         draw_list: *DrawList,
         start_index: u32,
         num_outer_segments: u32, num_inner_segments: u32, num_inner_blur_segments: u32,
-        cut_first: bool, cut_last: bool
+        cut_first: bool, cut_last: bool,
+        scope := #scope_caller
     ) -> CornerIndices #expand {
-        `outer_blur;
-        `inner_blur;
-
         // Corner is not drawn
         if cut_first && cut_last {
             return .{};
@@ -1186,9 +1180,9 @@ DrawRectOutline :: (
 
         if num_outer_segments == 0 {
             first_outer_blur = start_index;
-            first_outer = ifx outer_blur > 0 then first_outer_blur + 1 else first_outer_blur;
+            first_outer = ifx scope.outer_blur > 0 then first_outer_blur + 1 else first_outer_blur;
             first_inner = first_outer + 1;
-            first_inner_blur = ifx inner_blur > 0 then first_inner + 1 else first_inner;
+            first_inner_blur = ifx scope.inner_blur > 0 then first_inner + 1 else first_inner;
 
             last_outer_blur = first_outer_blur;
             last_outer = first_outer;
@@ -1198,7 +1192,7 @@ DrawRectOutline :: (
             return result;
         }
 
-        num_vertices_per_segment: u32 = xx ifx outer_blur > 0 then 2 else 1;
+        num_vertices_per_segment: u32 = xx ifx scope.outer_blur > 0 then 2 else 1;
         if num_inner_segments > 0 {
             num_vertices_per_segment += 1;
         }
@@ -1207,19 +1201,19 @@ DrawRectOutline :: (
         }
 
         first_outer_blur = start_index;
-        first_outer = ifx outer_blur > 0 then first_outer_blur + 1 else first_outer_blur;
+        first_outer = ifx scope.outer_blur > 0 then first_outer_blur + 1 else first_outer_blur;
         last_outer_blur = first_outer_blur + num_outer_segments * num_vertices_per_segment;
-        last_outer = ifx outer_blur > 0 then last_outer_blur + 1 else last_outer_blur;
+        last_outer = ifx scope.outer_blur > 0 then last_outer_blur + 1 else last_outer_blur;
 
         first_inner = ifx num_inner_segments > 0 then first_outer + 1 else last_outer + 1;
-        first_inner_blur = ifx num_inner_blur_segments > 0 then first_outer + 2 else ifx inner_blur > 0 then last_outer + 2 else last_outer + 1;
+        first_inner_blur = ifx num_inner_blur_segments > 0 then first_outer + 2 else ifx scope.inner_blur > 0 then last_outer + 2 else last_outer + 1;
         last_inner = last_outer + 1;
-        last_inner_blur = ifx inner_blur > 0 then last_inner + 1 else last_inner;
+        last_inner_blur = ifx scope.inner_blur > 0 then last_inner + 1 else last_inner;
 
         for i: 0..num_outer_segments - 1 {
             offset := i * num_vertices_per_segment;
 
-            if outer_blur > 0 {
+            if scope.outer_blur > 0 {
                 PushIndex(draw_list, first_outer_blur + offset);
                 PushIndex(draw_list, first_outer + offset);
                 PushIndex(draw_list, first_outer_blur + offset + num_vertices_per_segment);
@@ -1238,7 +1232,7 @@ DrawRectOutline :: (
                 PushIndex(draw_list, first_inner + offset);
                 PushIndex(draw_list, first_inner + offset + num_vertices_per_segment);
 
-                if inner_blur > 0 {
+                if scope.inner_blur > 0 {
                     if num_inner_blur_segments > 0 {
                         PushIndex(draw_list, first_inner + offset);
                         PushIndex(draw_list, first_inner_blur + offset);
@@ -1267,11 +1261,9 @@ DrawRectOutline :: (
         draw_list: *DrawList,
         indices: CornerIndices,
         cap_start_index: u32,
-        cut_first: bool, cut_last: bool
+        cut_first: bool, cut_last: bool,
+        scope := #scope_caller
     ) #expand {
-        `outer_blur;
-        `inner_blur;
-
         if cut_first == cut_last {
             return;
         }
@@ -1280,7 +1272,7 @@ DrawRectOutline :: (
         count := 0;
 
         if cut_first {
-            if outer_blur > 0 {
+            if scope.outer_blur > 0 {
                 profile[count] = indices.first_outer_blur;
                 count += 1;
             }
@@ -1291,12 +1283,12 @@ DrawRectOutline :: (
             profile[count] = indices.first_inner;
             count += 1;
 
-            if inner_blur > 0 {
+            if scope.inner_blur > 0 {
                 profile[count] = indices.first_inner_blur;
                 count += 1;
             }
         } else {
-            if outer_blur > 0 {
+            if scope.outer_blur > 0 {
                 profile[count] = indices.last_outer_blur;
                 count += 1;
             }
@@ -1307,7 +1299,7 @@ DrawRectOutline :: (
             profile[count] = indices.last_inner;
             count += 1;
 
-            if inner_blur > 0 {
+            if scope.inner_blur > 0 {
                 profile[count] = indices.last_inner_blur;
                 count += 1;
             }
@@ -1322,7 +1314,7 @@ DrawRectOutline :: (
             // p0 is transparent in the first strip of the exterior blur, p1 in the last strip of the
             // interior blur. The diagonal must start at the opaque one. For strips where both
             // are opaque, either diagonal works.
-            p1_is_blur := inner_blur > 0 && k == count - 2;
+            p1_is_blur := scope.inner_blur > 0 && k == count - 2;
 
             if cut_first {
                 // The cap lies in front of the cross section
@@ -1370,8 +1362,8 @@ DrawRectOutline :: (
         }
     }
 
-    PushEdgeIndices :: (draw_list: *DrawList, a: CornerIndices, b: CornerIndices) #expand {
-        if `outer_blur > 0 {
+    PushEdgeIndices :: (draw_list: *DrawList, a: CornerIndices, b: CornerIndices, scope := #scope_caller) #expand {
+        if scope.outer_blur > 0 {
             PushIndex(draw_list, a.first_outer_blur);
             PushIndex(draw_list, b.last_outer_blur);
             PushIndex(draw_list, a.first_outer);
@@ -1389,7 +1381,7 @@ DrawRectOutline :: (
         PushIndex(draw_list, b.last_outer);
         PushIndex(draw_list, b.last_inner);
 
-        if `inner_blur > 0 {
+        if scope.inner_blur > 0 {
             PushIndex(draw_list, a.first_inner);
             PushIndex(draw_list, b.last_inner);
             PushIndex(draw_list, a.first_inner_blur);

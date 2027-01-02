@@ -226,7 +226,7 @@ HashMapGet :: inline (map: *HashMap, key: map.Key) -> map.Value, found: bool {
     return default_value, false;
 }
 
-for_expansion :: (map: *HashMap, body: Code, flags: For_Flags) #expand {
+for_expansion :: (map: *HashMap, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     entries: []map.Entry = ---;
     entries.data = map.entries;
     entries.count = map.allocated;
@@ -236,13 +236,15 @@ for_expansion :: (map: *HashMap, body: Code, flags: For_Flags) #expand {
             continue;
         }
 
-        `it_index := entry.key;
+        it_index := entry.key;
         #if (flags & .POINTER) {
-            `it := *entry.value;
+            it := *entry.value;
         } else {
-            `it := entry.value;
+            it := entry.value;
         }
 
-        #insert(remove = { entry.hash = Hash_Map_Removed_Hash; map.count -= 1; }) body;
+        #scope_bind(iterators)(it, it_index);
+
+        #insert,scope(body_scope)(remove = { entry.hash = Hash_Map_Removed_Hash; map.count -= 1; }) body;
     }
 }

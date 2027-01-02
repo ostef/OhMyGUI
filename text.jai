@@ -466,8 +466,8 @@ Newline :: (iter: *TextGlyphIterator) {
 /**
  * @brief Iterate over text glyphs.
  */
-for_expansion :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
-    `it: *Glyph;
+for_expansion :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it: *Glyph;
 
     if !iter.font {
         return;
@@ -478,13 +478,15 @@ for_expansion :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expan
         iter.pen.y = iter.font.ascent * iter.font_size;
     }
 
-    for codepoint, `it_index: MakeUtf8String(iter.text) {
+    for codepoint, it_index: MakeUtf8String(iter.text) {
+        #scope_bind(iterators)(it, it_index);
+
         if codepoint == {
         case #char "\n";
             if iter.include_newlines || iter.include_all_characters {
                 dummy_glyph := Glyph.{codepoint=codepoint};
                 it = *dummy_glyph;
-                #insert body;
+                #insert,scope(#scope_make(body_scope)) body;
             }
 
             Newline(iter);
@@ -493,7 +495,7 @@ for_expansion :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expan
             if iter.include_all_characters {
                 dummy_glyph := Glyph.{codepoint=codepoint};
                 it = *dummy_glyph;
-                #insert body;
+                #insert,scope(#scope_make(body_scope)) body;
             }
 
             iter.pen.x = SnapUp(iter.pen.x + iter.font.space_advance * iter.font_size, iter.font.space_advance * 4 * iter.font_size);
@@ -507,7 +509,7 @@ for_expansion :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expan
             }
 
             it = glyph;
-            #insert body;
+            #insert,scope(#scope_make(body_scope)) body;
 
             iter.computed_size.x = max(iter.computed_size.x, iter.pen.x + glyph.hori_advance * iter.font_size, iter.pen.x + (glyph.hori_bearing.x + glyph.size.x) * iter.font_size);
             iter.computed_size.y = max(iter.computed_size.y, iter.pen.y + iter.font.descent * iter.font_size);
@@ -576,7 +578,7 @@ ComputeJustifiedLineSpacing :: (iter: *TextGlyphIterator, text: string) -> extra
 /**
  * @brief Iterate over word wrapped text glyphs.
  */
-WordWrap :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
+WordWrap :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
     if !iter.font {
         return;
     }
@@ -596,8 +598,10 @@ WordWrap :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
     justify_line_has_word := false;
     justify_word_fits := false;
 
-    `it: *Glyph;
-    `it_index := 0;
+    it: *Glyph;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
+
     for :ByWord word, word_index: MakeUtf8String(original_text) {
         if !word.spaces {
             word_text_length := 0.0;
@@ -631,7 +635,7 @@ WordWrap :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
             defer it_index += 1;
 
             it = glyph;
-            #insert body;
+            #insert,scope(#scope_make(body_scope)) body;
         }
 
         if iter.justify {
@@ -652,12 +656,13 @@ WordWrap :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
 /**
  * @brief Iterate over text lines.
  */
-Lines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
-    `it: struct {
+Lines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it: struct {
         line_pen_start: Vec2f;
         line_pen_end: Vec2f;
     };
-    `it_index := 0;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
 
     prev_include_newlines := iter.include_newlines;
     defer iter.include_newlines = prev_include_newlines;
@@ -675,7 +680,7 @@ Lines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
     prev_pen := iter.pen;
     for glyph, glyph_index: iter {
         if it.line_pen_end != iter.pen && iter.pen.x == 0 {
-            #insert body;
+            #insert,scope(#scope_make(body_scope)) body;
 
             it.line_pen_start = iter.pen;
         }
@@ -685,23 +690,24 @@ Lines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
     }
 
     if it.line_pen_end != iter.pen && iter.pen.x == 0 {
-        #insert body;
+        #insert,scope(#scope_make(body_scope)) body;
     } else if it.line_pen_start != it.line_pen_end {
         it.line_pen_end = iter.pen;
 
-        #insert body;
+        #insert,scope(#scope_make(body_scope)) body;
     }
 }
 
 /**
  * @brief Iterate over text word wrapped lines.
  */
-WordWrappedLines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #expand {
-    `it: struct {
+WordWrappedLines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags, iterators: Scope, body_scope: Scope) #expand {
+    it: struct {
         line_pen_start: Vec2f;
         line_pen_end: Vec2f;
     };
-    `it_index := 0;
+    it_index := 0;
+    #scope_bind(iterators)(it, it_index);
 
     prev_include_newlines := iter.include_newlines;
     defer iter.include_newlines = prev_include_newlines;
@@ -719,7 +725,7 @@ WordWrappedLines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #ex
     prev_pen := iter.pen;
     for :WordWrap glyph, glyph_index: iter {
         if it.line_pen_end != iter.pen && iter.pen.x == 0 {
-            #insert body;
+            #insert,scope(#scope_make(body_scope)) body;
 
             it.line_pen_start = iter.pen;
         }
@@ -729,11 +735,11 @@ WordWrappedLines :: (iter: *TextGlyphIterator, body: Code, flags: For_Flags) #ex
     }
 
     if it.line_pen_end != iter.pen && iter.pen.x == 0 {
-        #insert body;
+        #insert,scope(#scope_make(body_scope)) body;
     } else if it.line_pen_start != it.line_pen_end {
         it.line_pen_end = iter.pen;
 
-        #insert body;
+        #insert,scope(#scope_make(body_scope)) body;
     }
 }
 
