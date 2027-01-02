@@ -210,6 +210,11 @@ ThemeEditorSubwindow :: (window: *OMG.Window) {
         return;
     }
 
+    OMG.FloatInput(OMG.LabelAndContent(subwindow, "Polygon Resolution"), *context.omg.global_polygon_resolution, 0.1, 2, 0.1);
+    OMG.FloatInput(OMG.LabelAndContent(subwindow, "Anti Alias Margin"), *context.omg.anti_alias_margin, 0, 10, 0.1, suffix="px");
+
+    OMG.Spacing(subwindow, 20);
+
     OMG.FloatInput(OMG.LabelAndContent(subwindow, "Anim Speed"), *context.omg.global_animation_speed, 0, 4, 0.1);
 
     if Inspect(subwindow, "", theme_parameters) {
