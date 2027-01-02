@@ -469,6 +469,23 @@ LineIntersection :: (a_p0: Vec2f, a_p1: Vec2f, b_p0: Vec2f, b_p1: Vec2f) -> bool
     return true, a_p0 + t * Vec2f.{ax, ay};
 }
 
+GetBezierQuadraticNumSegments :: (p0: Vec2f, p1: Vec2f, p2: Vec2f) -> int {
+    a := Vec2f.{abs(p0.x - p1.x), abs(p0.y - p1.y)};
+    b := Vec2f.{abs(p1.x - p2.x), abs(p1.y - p2.y)};
+    max_dist := max(a.x, a.y, b.x, b.y);
+
+    return xx max(max_dist / 5 * context.omg.global_polygon_resolution, 5);
+}
+
+GetBezierCubicNumSegments :: (p0: Vec2f, p1: Vec2f, p2: Vec2f, p3: Vec2f) -> int {
+    a := Vec2f.{abs(p0.x - p1.x), abs(p0.y - p1.y)};
+    b := Vec2f.{abs(p1.x - p2.x), abs(p1.y - p2.y)};
+    c := Vec2f.{abs(p2.x - p3.x), abs(p2.y - p3.y)};
+    max_dist := max(a.x, a.y, b.x, b.y, c.x, c.y);
+
+    return xx max(max_dist / 5 * context.omg.global_polygon_resolution, 5);
+}
+
 BezierQuadratic :: inline (p0: Vec2f, p1: Vec2f, p2: Vec2f, t: float) -> Vec2f {
     u := 1 - t;
     w0 := u * u;
@@ -491,11 +508,7 @@ BezierQuadraticNormal :: inline (p0: Vec2f, p1: Vec2f, p2: Vec2f, t: float) -> V
 
 ClosestPointOnBezierQuadratic :: (p0: Vec2f, p1: Vec2f, p2: Vec2f, point: Vec2f, num_segments := 0) -> Vec2f {
     if num_segments <= 0 {
-        a := Vec2f.{abs(p0.x - p1.x), abs(p0.y - p1.y)};
-        b := Vec2f.{abs(p1.x - p2.x), abs(p1.y - p2.y)};
-        max_dist := max(a.x, a.y, b.x, b.y);
-
-        num_segments = xx max(max_dist / 5 * context.omg.global_polygon_resolution, 5);
+        num_segments = GetBezierQuadraticNumSegments(p0, p1, p2);
     }
 
     current_p := p0;
@@ -565,12 +578,7 @@ BezierCubicNormal :: inline (p0: Vec2f, p1: Vec2f, p2: Vec2f, p3: Vec2f, t: floa
 
 ClosestPointOnBezierCubic :: (p0: Vec2f, p1: Vec2f, p2: Vec2f, p3: Vec2f, point: Vec2f, num_segments := 0) -> Vec2f {
     if num_segments <= 0 {
-        a := Vec2f.{abs(p0.x - p1.x), abs(p0.y - p1.y)};
-        b := Vec2f.{abs(p1.x - p2.x), abs(p1.y - p2.y)};
-        c := Vec2f.{abs(p2.x - p3.x), abs(p2.y - p3.y)};
-        max_dist := max(a.x, a.y, b.x, b.y, c.x, c.y);
-
-        num_segments = xx max(max_dist / 5 * context.omg.global_polygon_resolution, 5);
+        num_segments = GetBezierCubicNumSegments(p0, p1, p2, p3);
     }
 
     current_p := p0;

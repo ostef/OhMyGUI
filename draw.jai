@@ -388,7 +388,7 @@ SetTexture :: (draw_list: *DrawList, texture: DrawCommandTexture) -> previous: D
  * @brief Calculate the number of segments to draw an arc.
  */
 GetNumSegmentsForCircle :: inline (radius: float, circle_ratio: float) -> int {
-    return xx max(radius * context.omg.global_polygon_resolution * 4 * circle_ratio, 4 * circle_ratio * 3, 3);
+    return xx max(radius * context.omg.global_polygon_resolution * 2 * circle_ratio, 2 * circle_ratio * 3, 3);
 }
 
 /**
